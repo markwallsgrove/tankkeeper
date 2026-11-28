@@ -120,7 +120,7 @@ async def _photos(call: Caller, **args: JsonValueType) -> list[JsonObjectType]:
     return [dict_of(item) for item in list_of((await call.ok("list_photos", **args))["photos"])]
 
 
-def _photo_alerts(calls: list[ServiceCall]) -> list[dict[str, object]]:
+def _photo_alerts(calls: list[ServiceCall]) -> list[JsonObjectType]:
     return [dict(item.data) for item in calls if str(dict_of(item.data["data"])["tag"]).startswith("tankkeeper-photo")]
 
 
