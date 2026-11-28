@@ -9,6 +9,7 @@ from typing import cast
 from PIL import Image
 import pytest
 
+from custom_components.tankkeeper.domain import Record
 from custom_components.tankkeeper.photos import (
     MAX_CHECKS,
     MAX_DISMISSED,
@@ -97,7 +98,7 @@ def test_a_check_with_an_area_and_a_question_survives_storage() -> None:
 
 
 def test_a_stored_area_that_is_wrong_is_ignored() -> None:
-    stored = {**_check(1).to_json(), "area": {"x": "left", "y": 0, "width": 1, "height": 1}, "question": 3}
+    stored: Record = {**_check(1).to_json(), "area": {"x": "left", "y": 0, "width": 1, "height": 1}, "question": 3}
 
     assert PhotoCheck.from_json(stored) == _check(1)
 
