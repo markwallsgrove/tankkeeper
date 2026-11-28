@@ -153,3 +153,28 @@ async def test_the_list_moves_to_the_next_day_at_midnight(
     await hass.async_block_till_done()
 
     assert [item["summary"] for item in await _items(hass)] == ["Tomorrow"]
+
+
+async def test_the_edit_dialog_sends_the_due_time_back(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, call: Caller
+) -> None:
+    task_id = await _task(call, "Test water")
+    await hass.async_block_till_done()
+
+    await _update(hass, task_id, status="completed", description="pH 7.2", due_datetime="2026-11-26T09:00:00+00:00")
+
+    task = _task_record(loaded_entry, task_id)
+    assert (task["state"], task["date"], task["note"]) == ("complete", "2026-11-26", "pH 7.2")
+
+
+async def test_a_changed_due_time_does_not_reschedule(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, call: Caller
+) -> None:
+    task_id = await _task(call, "Test water")
+    await hass.async_block_till_done()
+    before = _task_record(loaded_entry, task_id)
+
+    with pytest.raises(HomeAssistantError, match="Move a task in the plan calendar"):
+        await _update(hass, task_id, status="completed", due_datetime="2026-11-27T09:00:00+00:00")
+
+    assert _task_record(loaded_entry, task_id) == before
