@@ -225,7 +225,8 @@ export const CHAT = "tk-chat";
 
 /** What the chat starts with: an item to discuss, named only by its id, or a saved conversation to go on with. */
 export interface ChatStart {
-  kind: "proposal" | "photo" | "review" | "status" | "resume";
+  /** An ask carries the owner's words as its id, and the chat sends them. */
+  kind: "proposal" | "photo" | "review" | "status" | "note" | "ask" | "resume";
   id: string;
 }
 
@@ -233,6 +234,15 @@ export interface ChatStart {
 export function openChat(from: HTMLElement, start: ChatStart): void {
   from.dispatchEvent(
     new CustomEvent<ChatStart>(CHAT, { detail: start, bubbles: true, composed: true }),
+  );
+}
+
+export const PAGE = "tk-page";
+
+/** Ask the panel to open one of its pages, from an element inside it. */
+export function openPage(from: HTMLElement, page: string): void {
+  from.dispatchEvent(
+    new CustomEvent<string>(PAGE, { detail: page, bubbles: true, composed: true }),
   );
 }
 

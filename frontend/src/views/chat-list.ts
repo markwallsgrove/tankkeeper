@@ -3,7 +3,7 @@ import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import { TkView, shared } from "../base";
 import { RENAME, iconButton } from "../buttons";
-import { relativeTime, sourceText } from "../format";
+import { relativeTime, shortTime, sourceText } from "../format";
 import { snippet } from "../search";
 import { DELETED } from "../tk-delete-conversation";
 import "../tk-delete-conversation";
@@ -171,7 +171,10 @@ export class TkChatList extends TkView {
       </form>`;
     }
     const readOnly = !conversation.id.startsWith(PANEL_CHAT);
-    const when = relativeTime(conversation.updated);
+    const twin = (this.conversations ?? []).some(
+      (other) => other.id !== conversation.id && other.name === conversation.name,
+    );
+    const when = twin ? shortTime(conversation.updated) : relativeTime(conversation.updated);
     return html`<button
       class="open"
       aria-current=${conversation.id === this.active ? "true" : "false"}

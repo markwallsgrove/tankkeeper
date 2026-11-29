@@ -280,6 +280,14 @@ export interface ConversationDetail extends Conversation {
   changes: HistoryEntry[];
 }
 
+export interface Note {
+  id: string;
+  kind: "question" | "assumption";
+  topic: string;
+  text: string;
+  how_to_resolve: string;
+}
+
 export interface Decision {
   number: number;
   title: string;
