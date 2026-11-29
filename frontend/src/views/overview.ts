@@ -23,26 +23,20 @@ import {
 } from "../buttons";
 import {
   cycleChart,
-  lightRows,
   parameterCharts,
   renderChart,
-  renderLightChart,
   renderSpark,
   trendTiles,
   type TrendTile,
 } from "../charts";
 import { addDays, changeText, isoDate, shortTime, sourceText } from "../format";
-import { facts } from "../settings";
 import "../tk-history";
 import { kindOf } from "../tk-week";
 import "./camera";
 import type {
   CameraInfo,
   ClaudeSettings,
-  Field,
   Level,
-  Light,
-  LightSchedule,
   PhotoCheck,
   LightInfo,
   LogEntry,
@@ -74,51 +68,7 @@ const TASK_ICONS: Record<ReturnType<typeof kindOf>, string> = {
 /** A tile's level in a word. */
 const TILE_WORDS: Record<Level, string> = { on_course: "OK", watch: "Watch", act: "Act" };
 
-const TANK_FIELDS: Field[] = [
-  { name: "name", label: "Name", type: "text" },
-  { name: "volume_litres", label: "Volume (litres)", type: "number" },
-  { name: "dosing_volume_litres", label: "Water volume for doses (litres)", type: "number" },
-  { name: "temperature_c", label: "Target temperature (°C)", type: "number" },
-  { name: "stage", label: "Stage", type: "select", options: ["cycling", "cycled"] },
-  { name: "notes", label: "Notes", type: "textarea" },
-];
-
-const WATER_FIELDS: Field[] = [
-  { name: "source", label: "Values come from", type: "select", options: ["supplier", "tap_test"] },
-  { name: "ph", label: "pH", type: "number" },
-  { name: "kh", label: "KH (dKH)", type: "number" },
-  { name: "gh", label: "GH (dGH)", type: "number" },
-  { name: "nitrate", label: "Nitrate (mg/l)", type: "number" },
-  { name: "phosphate", label: "Phosphate (mg/l)", type: "number" },
-  { name: "notes", label: "Notes", type: "textarea" },
-];
-
-const RULE_FIELDS: Field[] = [
-  { name: "nitrogen_watch", label: "Ammonia or nitrite Watch above (ppm)", type: "number" },
-  { name: "nitrogen_act", label: "Ammonia or nitrite Act above (ppm)", type: "number" },
-  { name: "ph_watch", label: "pH Watch under, while cycling", type: "number" },
-  { name: "ph_act", label: "pH Act under, while cycling", type: "number" },
-  {
-    name: "stall_watch_days",
-    label: "Stalled cycle Watch after (days)",
-    type: "number",
-    step: "1",
-  },
-  { name: "stall_act_days", label: "Stalled cycle Act after (days)", type: "number", step: "1" },
-  { name: "test_watch_days", label: "Late test Watch after (days)", type: "number", step: "1" },
-  { name: "test_act_days", label: "Late test Act after (days)", type: "number", step: "1" },
-  { name: "skip_watch", label: "Skipped tasks for Watch", type: "number", step: "1" },
-  { name: "skip_act", label: "Skipped tasks for Act", type: "number", step: "1" },
-  {
-    name: "plan_watch_days",
-    label: "Plan ends within, for Watch (days)",
-    type: "number",
-    step: "1",
-  },
-  { name: "plan_act_days", label: "Plan ends within, for Act (days)", type: "number", step: "1" },
-];
-
-/** The tank at a glance: status, tasks, charts, settings, lights and what is waiting for the Member. */
+/** The tank at a glance: status, tasks, charts and what is waiting for the Member. */
 export class TkOverview extends TkView {
   static override properties = {
     ...TkView.properties,
@@ -400,21 +350,6 @@ export class TkOverview extends TkView {
     if (await this.run(action)) this.changed();
   }
 
-  /** A card of settings, read-only, with their history. */
-  private settingsCard(
-    id: string,
-    title: string,
-    fields: Field[],
-    values: object,
-    collection: string,
-    recordId: string,
-  ): TemplateResult {
-    return html`<section id=${id}>
-      <h2>${title}</h2>
-      ${facts(fields, values)} ${this.historyDetails(collection, recordId)}
-    </section>`;
-  }
-
   /** The day and the stage, above the status. */
   private renderHead(status: Status): TemplateResult {
     const parts = new Intl.DateTimeFormat("en-GB", {
@@ -554,44 +489,6 @@ export class TkOverview extends TkView {
             : html`<span class="muted">${task.state === "open" ? "" : task.state}</span>`
         }
       </div>
-    </li>`;
-  }
-
-  private renderLight(light: Light, today: string): TemplateResult {
-    const { schedule, automation } = light;
-    return html`<li data-light=${light.id}>
-      <div class="row">
-        <strong class="grow">${light.model}</strong>
-        <span class="muted">${light.state ?? "unknown"}</span>
-      </div>
-      ${
-        schedule === null
-          ? html`<div><strong>Needs helpers</strong></div>
-              <div class="muted">
-                Should run ${light.on} to
-                ${light.off}${light.brightness_pct === null ? "" : `, ${String(light.brightness_pct)}%`}
-              </div>`
-          : html`<div>${helperSchedule(schedule)}</div>`
-      }
-      ${
-        automation === null
-          ? nothing
-          : html`<div class="muted">
-              Automation
-              ${
-                automation.id === null
-                  ? automation.entity_id
-                  : html`<a class="automation" href=${`/config/automation/edit/${automation.id}`}
-                      >${automation.entity_id}</a
-                    >`
-              }
-              (${automation.state ?? "missing"})
-            </div>`
-      }
-      <div class="muted">Today ${light.today.on} to ${light.today.off}</div>
-      ${light.problems.map((problem) => html`<div class="error">${problem}</div>`)}
-      ${renderLightChart(lightRows(light.on_periods, today, LIGHT_DAYS, this.api?.timeZone))}
-      ${this.historyDetails("lights", light.id)}
     </li>`;
   }
 
@@ -793,25 +690,6 @@ export class TkOverview extends TkView {
           )}
         </ul>
       </section>
-      ${this.settingsCard("tank", "Tank", TANK_FIELDS, tank.tank, "tank", "tank")}
-      ${this.settingsCard("water", "Water", WATER_FIELDS, tank.water ?? {}, "water", "water")}
-      <section id="light">
-        <h2>Light</h2>
-        ${lights.lights.length === 0 ? html`<p class="muted">No lights yet</p>` : nothing}
-        ${
-          lights.next_change === null
-            ? nothing
-            : html`<div class="muted">Next change ${shortTime(lights.next_change.time)}</div>`
-        }
-        <ul>
-          ${repeat(
-            lights.lights,
-            (light) => light.id,
-            (light) => this.renderLight(light, lights.today),
-          )}
-        </ul>
-      </section>
-      ${this.settingsCard("rules", "Rule limits", RULE_FIELDS, status.settings, "settings", "rules")}
       <tk-camera .api=${this.api} .stamp=${this.version}></tk-camera>
     `;
   }
@@ -823,12 +701,4 @@ customElements.define("tk-overview", TkOverview);
 function checkedTime(time: string): string {
   const full = shortTime(time);
   return full.startsWith(isoDate(new Date())) ? full.slice(11) : full;
-}
-
-/** The schedule the helpers hold, with "?" for a helper that holds no time. */
-function helperSchedule(schedule: LightSchedule): string {
-  const parts = [`${schedule.on ?? "?"} to ${schedule.off ?? "?"}`];
-  if (schedule.brightness_pct !== null) parts.push(`${String(schedule.brightness_pct)}%`);
-  if (schedule.ramp_minutes !== null) parts.push(`${String(schedule.ramp_minutes)} min ramp`);
-  return parts.join(", ");
 }

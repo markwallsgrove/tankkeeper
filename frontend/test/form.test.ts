@@ -114,6 +114,14 @@ describe("tk-form", () => {
     expect((find(element, "button[type=submit]") as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("puts a checkbox before its label", async () => {
+    const { element } = await form({ name: "Fern", on: true });
+    const label = find(element, "label.check");
+
+    expect(label.firstElementChild?.getAttribute("name")).toBe("on");
+    expect(text(label)).toBe("On");
+  });
+
   it("sends a checkbox only when it changed", async () => {
     const { element, saved } = await form({ name: "Fern", on: true });
     const box = find(element, "[name=on]") as HTMLInputElement;

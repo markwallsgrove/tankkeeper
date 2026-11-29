@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TankkeeperApi } from "../src/api";
-import "../src/views/records";
-import type { TkRecords } from "../src/views/records";
+import "../src/views/tank";
+import type { TkTank } from "../src/views/tank";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
 
 const contents = [
@@ -21,6 +21,15 @@ const contents = [
 
 function connection(): FakeConnection {
   return new FakeConnection()
+    .on("get_tank", { tank: { name: "Nano", volume_litres: 60, temperature_c: null }, water: null })
+    .on("get_status", { settings: {} })
+    .on("get_plan", {
+      reminders: { notify: [], status_notify: [], task_time: "09:00", dose_time: "12:00" },
+    })
+    .on("get_light", { today: "2026-11-26", lights: [], next_change: null })
+    .on("get_camera", { camera: null })
+    .on("get_claude", { agent: null, model_note: "" })
+    .on("list_products", { products: [] })
     .on("list_contents", (message) =>
       (message.args as { include_removed?: boolean }).include_removed === true
         ? { contents }
@@ -30,24 +39,21 @@ function connection(): FakeConnection {
     .on("update_content", { applied: true });
 }
 
-async function contentsView(conn = connection()): Promise<TkRecords> {
-  const element = mount<TkRecords>("tk-records", {
-    kind: "contents",
-    api: new TankkeeperApi(conn),
-  });
+async function contentsView(conn = connection()): Promise<TkTank> {
+  const element = mount<TkTank>("tk-tank", { api: new TankkeeperApi(conn) });
   await settle(element);
   return element;
 }
 
-function map(element: TkRecords): Element {
+function map(element: TkTank): Element {
   return find(element, "tk-tank-map");
 }
 
-function zone(element: TkRecords, name: string): Element {
+function zone(element: TkTank, name: string): Element {
   return find(map(element), `[data-zone="${name}"]`);
 }
 
-function chip(element: TkRecords, id: string): HTMLButtonElement {
+function chip(element: TkTank, id: string): HTMLButtonElement {
   return find(map(element), `button.chip[data-id="${id}"]`) as HTMLButtonElement;
 }
 
@@ -196,11 +202,11 @@ describe("tk-tank-map", () => {
 
   it("lists each item with its number, zone and other names", async () => {
     const element = await contentsView();
-    const rotala = find(element, 'li[data-id="c3"]');
+    const rotala = find(element, 'tr[data-id="c3"]');
 
     expect(text(rotala)).toContain("3 Rotala");
     expect(text(rotala)).toContain("Back left");
     expect(text(rotala)).toContain("Also called: the red one");
-    expect(text(find(element, 'li[data-id="c6"]'))).toContain("Not placed");
+    expect(text(find(element, 'tr[data-id="c6"]'))).toContain("Not placed");
   });
 });

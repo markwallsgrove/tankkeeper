@@ -301,22 +301,11 @@ describe("tk-camera", () => {
     expect(findAll(element, "button.photos")).toEqual([]);
   });
 
-  it("shows the settings read-only, with their history and no cog", async () => {
+  it("leaves its settings to the Tank page", async () => {
     const element = await view(connection());
 
     const card = find(element, "#camera");
-    expect(text(card)).toContain("Camera entity, such as a Tapo C100 camera.tapo_c100");
-    expect(text(card)).toContain("Alert me about issues");
-    expect(text(card)).toContain("Check plant health");
-    expect(text(card)).toContain("Check fish health");
-    expect(text(card)).toContain("Thorough check on sat, sun");
-    expect(findAll(card, "tk-form")).toEqual([]);
-    expect(findAll(card, "ha-icon-button.settings")).toEqual([]);
-    expect(findAll(card, "tk-history")).toEqual([]);
-    find(card, ".settings ha-icon-button.history").click();
-    await settle(element);
-    const history = find(card, "tk-history") as unknown as { collection: string; recordId: string };
-    expect([history.collection, history.recordId]).toEqual(["settings", "camera"]);
+    expect(findAll(card, "dl, details, tk-form, ha-icon-button.history")).toEqual([]);
   });
 
   it("loads again when the stamp changes", async () => {

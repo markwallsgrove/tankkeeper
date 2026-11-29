@@ -2,19 +2,7 @@ import { html, nothing, type TemplateResult } from "lit";
 import type { TankkeeperApi } from "../api";
 import { TkView, shared } from "../base";
 import { shortTime } from "../format";
-import { facts } from "../settings";
-import "../tk-history";
-import type { ClaudeSettings, Field, Review } from "../types";
-
-const CLAUDE_FIELDS: Field[] = [
-  { name: "agent", label: "Conversation agent TankKeeper chats through", type: "text" },
-  { name: "chat_agent", label: "Conversation agent the chat uses", type: "text" },
-  { name: "ai_task", label: "AI task entity for review comments", type: "text" },
-  { name: "review_on", label: "Review after", type: "list" },
-  { name: "comments", label: "Claude comments on reviews", type: "checkbox" },
-  { name: "daily_time", label: "Daily review at", type: "time" },
-  { name: "daily_cap", label: "Claude comments a day, at most", type: "number" },
-];
+import type { Review } from "../types";
 
 const REVIEWS_SHOWN = 20;
 
@@ -43,48 +31,33 @@ function reviewItem(review: Review): TemplateResult {
   </li>`;
 }
 
-/** The Claude settings, read-only, and the latest reviews. The settings change in the options. */
+/** The latest reviews, with Claude's comments. */
 export class TkClaude extends TkView {
   static override properties = {
     ...TkView.properties,
-    settings: { state: true },
     reviews: { state: true },
   };
 
   static override styles = shared;
 
-  declare settings: ClaudeSettings | undefined;
   declare reviews: Review[];
 
   constructor() {
     super();
-    this.settings = undefined;
     this.reviews = [];
   }
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
-    const [settings, reviews] = await Promise.all([
-      api.call<ClaudeSettings>("get_claude"),
-      api.call<{ reviews: Review[] }>("get_reviews", { limit: REVIEWS_SHOWN }),
-    ]);
+    const reviews = await api.call<{ reviews: Review[] }>("get_reviews", { limit: REVIEWS_SHOWN });
     return () => {
-      this.settings = settings;
       this.reviews = reviews.reviews;
     };
   }
 
   override render(): TemplateResult {
-    const settings = this.settings;
     return html`<section>
-      <h2>Claude</h2>
+      <h2>Reviews</h2>
       ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
-      ${
-        settings === undefined
-          ? nothing
-          : html`<p class="muted note">${settings.model_note}</p>
-              ${facts(CLAUDE_FIELDS, settings)} ${this.historyDetails("settings", "claude")}`
-      }
-      <h3>Reviews</h3>
       ${
         this.reviews.length === 0
           ? html`<p class="muted">No reviews yet.</p>`
