@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Plan, calm cards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.tk{--board:#e9edef;--bg:#f4f6f7;--card:#ffffff;--line:#dfe4e7;--text:#1c2226;--muted:#58636a;--accent:#0f9fa8;--accent-text:#0b7d85;--accent-tint:#e3f5f6;--on-accent:#ffffff;--ok:#1b7f37;--ok-tint:#e6f4ea;--watch:#9a5800;--watch-tint:#fff3e0;--act:#c5221f;--act-tint:#fdecea;font-family:Roboto,system-ui,sans-serif;color:var(--text);font-variant-numeric:tabular-nums}
+.tk.dark{--board:#0b0e10;--bg:#111416;--card:#1c2023;--line:#2e3438;--text:#e8ecee;--muted:#9aa5ab;--accent:#3cc4cc;--accent-text:#5fd3da;--accent-tint:#12393c;--on-accent:#06282a;--ok:#5cc27a;--ok-tint:#173322;--watch:#f0a43a;--watch-tint:#3a2a12;--act:#f28b82;--act-tint:#3d1a19}
+.tk h1,.tk h2,.tk h3,.tk p{margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.meta{font-size:13px;color:var(--muted)}
+.sec{font-size:20px;font-weight:600}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.phone{width:390px;height:844px;box-sizing:content-box;border:8px solid #22282c;border-radius:36px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.desk{width:1280px;height:844px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.bar{height:56px;display:flex;align-items:center;gap:4px;padding:0 4px;background:var(--card);border-bottom:1px solid var(--line);flex:none}
+.bnav{height:64px;display:flex;background:var(--card);border-top:1px solid var(--line);flex:none}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted)}
+.bn .pill{width:56px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.bn.on{color:var(--accent-text)}.bn.on .pill{background:var(--accent-tint)}
+.tt{display:flex;align-items:center;gap:8px;padding:0 16px;height:56px;box-sizing:border-box;font-size:14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
+.tt.on{color:var(--accent-text);border-bottom-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:500 14px Roboto,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:none;cursor:pointer;padding:0}
+.tick{width:44px;height:44px;border-radius:999px;border:2px solid var(--accent);background:none;color:var(--accent-text);display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0;cursor:pointer}
+.ico{width:36px;height:36px;border-radius:999px;background:var(--accent-tint);color:var(--accent-text);display:flex;align-items:center;justify-content:center;flex:none}
+.ico.t{background:var(--watch-tint);color:var(--watch)}
+.link{color:var(--accent-text);font-size:14px;font-weight:500;text-decoration:none}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{height:64px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--muted)}
+.wd b{font-size:18px;font-weight:600;color:var(--text)}
+.wd.on{background:var(--accent-text);color:var(--on-accent)}.wd.on b{color:var(--on-accent)}
+.dots{display:flex;gap:3px;height:6px}
+.dots i{width:6px;height:6px;border-radius:999px;background:var(--accent)}
+.dots i.t{background:var(--watch)}
+.wd.on .dots i{background:var(--on-accent)}
+.trow{display:flex;align-items:center;gap:12px;min-height:56px}
+.dh{display:flex;align-items:baseline;justify-content:space-between;padding:12px 16px 4px}
+.dh span:first-child{font-size:16px;font-weight:600}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="width: 1800px; height: 1040px; box-sizing: border-box; padding: 32px; background: var(--board); display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; align-items: baseline; gap: 16px">
+    <h1 style="font-size: 28px; font-weight: 600">A · Calm cards</h1>
+    <p style="font-size: 16px; color: var(--muted)">A week strip to jump, then one card per day. Empty days say so. Milestones and gaps sit beside the week.</p>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+
+    <div class="phone">
+      <div class="bar">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 18px; font-weight: 500; flex: 1">Plan</span>
+        <button class="ib" aria-label="Previous week"><svg class="i" style="transform: scaleX(-1)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.chev}}"></path></svg></button>
+        <button class="ib" aria-label="Next week"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.chev}}"></path></svg></button>
+      </div>
+      <div style="flex: 1; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 style="font-size: 24px; font-weight: 600">29 Nov – 5 Dec</h2><span class="meta">7 tasks</span></div>
+        <div class="wk">
+          <sc-for list="{{week}}" as="d" hint-placeholder-count="7">
+            <div class="wd {{d.on}}">{{d.dow}}<b>{{d.n}}</b><span class="dots"><sc-for list="{{d.dots}}" as="x" hint-placeholder-count="2"><i class="{{x}}"></i></sc-for></span></div>
+          </sc-for>
+        </div>
+        <sc-for list="{{phoneDays}}" as="d" hint-placeholder-count="4">
+          <div class="card">
+            <div class="dh"><span>{{d.title}}</span><span class="meta">{{d.count}}</span></div>
+            <div style="padding: 0 8px 4px 16px">
+              <sc-if value="{{d.empty}}" hint-placeholder-val="{{ false }}"><p class="meta" style="padding: 6px 0 12px">Nothing planned</p></sc-if>
+              <sc-for list="{{d.tasks}}" as="t" hint-placeholder-count="1">
+                <div class="trow">
+                  <div class="ico {{t.k}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.d}}"></path></svg></div>
+                  <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px">{{t.name}}</span><span class="meta">{{t.sub}}</span></div>
+                  <sc-if value="{{t.today}}" hint-placeholder-val="{{ false }}"><button class="tick" aria-label="Done"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.check}}"></path></svg></button></sc-if>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <div class="bnav">
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="bn {{n.on}}"><div class="pill"><svg class="i" style="width: 24px; height: 24px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg></div>{{n.label}}</div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="desk">
+      <div class="bar" style="padding: 0 16px 0 4px; gap: 8px">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 20px; font-weight: 500; margin-right: 24px">Fish Tank</span>
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="tt {{n.on}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg>{{n.label}}</div>
+        </sc-for>
+        <div style="flex: 1"></div>
+        <button class="btn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.claude}}"></path></svg>Ask Claude</button>
+      </div>
+      <div style="flex: 1; overflow: hidden; padding: 28px 48px; display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 32px">
+        <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <div style="display: flex; align-items: center; gap: 8px">
+            <h2 style="font-size: 28px; font-weight: 600; flex: 1">29 Nov – 5 Dec</h2>
+            <button class="ib" aria-label="Previous week"><svg class="i" style="transform: scaleX(-1)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.chev}}"></path></svg></button>
+            <button class="btn">This week</button>
+            <button class="ib" aria-label="Next week"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.chev}}"></path></svg></button>
+          </div>
+          <div class="wk" style="gap: 8px">
+            <sc-for list="{{week}}" as="d" hint-placeholder-count="7">
+              <div class="wd {{d.on}}" style="height: 72px; background: {{d.bg}}">{{d.dow}}<b>{{d.n}}</b><span class="dots"><sc-for list="{{d.dots}}" as="x" hint-placeholder-count="2"><i class="{{x}}"></i></sc-for></span></div>
+            </sc-for>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start">
+            <sc-for list="{{deskDays}}" as="d" hint-placeholder-count="6">
+              <div class="card">
+                <div class="dh"><span>{{d.title}}</span><span class="meta">{{d.count}}</span></div>
+                <div style="padding: 0 8px 4px 16px">
+                  <sc-if value="{{d.empty}}" hint-placeholder-val="{{ false }}"><p class="meta" style="padding: 6px 0 12px">Nothing planned</p></sc-if>
+                  <sc-for list="{{d.tasks}}" as="t" hint-placeholder-count="1">
+                    <div class="trow">
+                      <div class="ico {{t.k}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{t.d}}"></path></svg></div>
+                      <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px">{{t.name}}</span><span class="meta">{{t.sub}}</span></div>
+                      <sc-if value="{{t.today}}" hint-placeholder-val="{{ false }}"><button class="tick" aria-label="Done"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.check}}"></path></svg></button></sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+          <p class="meta">Nothing planned on Tue 1 and Thu 3 Dec.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 20px; padding-top: 4px">
+          <div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <div class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.fish}}"></path></svg></div>
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px; font-weight: 600">Fish readiness check</span><span class="meta">Mon 21 Dec · end of the plan</span></div>
+            </div>
+            <div style="height: 8px; border-radius: 999px; background: var(--bg); overflow: hidden"><div style="width: 30%; height: 100%; background: var(--accent)"></div></div>
+            <div style="display: flex; justify-content: space-between"><span class="meta">Day 9 of cycling</span><span class="meta">22 days to go</span></div>
+          </div>
+          <div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 10px; border-style: dashed">
+            <div style="display: flex; align-items: center; gap: 10px; color: var(--muted)">
+              <svg class="i" style="width: 24px; height: 24px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.dose}}"></path></svg>
+              <span style="font-size: 16px; font-weight: 600; color: var(--text)">Not in the plan</span>
+            </div>
+            <p style="font-size: 14px; line-height: 1.45">Dr Tim’s Ammonium Chloride doses are not planned yet.</p>
+            <div><button class="btn">Ask Claude to plan them</button></div>
+          </div>
+          <div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 16px; font-weight: 600">Every day</span>
+            <div style="display: flex; align-items: center; gap: 10px; min-height: 40px">
+              <svg class="i" style="color: var(--accent-text)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.light}}"></path></svg>
+              <span style="font-size: 14px; flex: 1">Light</span><span style="font-size: 14px; font-weight: 500">12:00–20:00</span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; min-height: 40px">
+              <svg class="i" style="color: var(--accent-text)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.camera}}"></path></svg>
+              <span style="font-size: 14px; flex: 1">Daily photo</span><span style="font-size: 14px; font-weight: 500">14:00</span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 16px; padding: 0 4px">
+            <span class="meta" style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 999px; background: var(--accent)"></span>Dose</span>
+            <span class="meta" style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 8px; height: 8px; border-radius: 999px; background: var(--watch)"></span>Test</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1800,"height":1040}}'>
+const I={
+today:'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4',
+plan:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+log:'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+tank:'M6.5 12c.9-3.5 4.9-6 8.5-6s6.1 2.5 7 6c-.9 3.5-3.4 6-7 6s-7.6-2.5-8.5-6zM18 12v.5M7 10.7C7 8 5.6 6 2.7 5.5c-1 1.5-1 5 .2 6.5-1.2 1.5-1.2 5-.2 6.5C5.6 18 7 16 7 13.3',
+fish:'M6.5 12c.9-3.5 4.9-6 8.5-6s6.1 2.5 7 6c-.9 3.5-3.4 6-7 6s-7.6-2.5-8.5-6zM18 12v.5M7 10.7C7 8 5.6 6 2.7 5.5c-1 1.5-1 5 .2 6.5-1.2 1.5-1.2 5-.2 6.5C5.6 18 7 16 7 13.3',
+claude:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+dose:'M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5.5 12 3c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7z',
+test:'M9 3h6M10 3v6.5L4.6 18.4A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.4-2.6L14 9.5V3M7 15h10',
+light:'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z',
+camera:'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3zM12 10a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+check:'M20 6 9 17l-5-5',
+chev:'M9 18l6-6-6-6'
+};
+const co2 = { k: '', d: I.dose, name: 'ARKA Bio-CO2', sub: '3.6 ml · 12:00' };
+const green = { k: '', d: I.dose, name: 'ARKA Plants Green', sub: '9 ml · 12:00' };
+const DAYS = [
+  { title: 'Today, Sun 29 Nov', tasks: [{ ...green, today: true }] },
+  { title: 'Mon 30 Nov', tasks: [co2] },
+  { title: 'Tue 1 Dec', tasks: [] },
+  { title: 'Wed 2 Dec', tasks: [{ k: 't', d: I.test, name: 'Test ammonia and nitrite', sub: '09:00' }, co2] },
+  { title: 'Thu 3 Dec', tasks: [] },
+  { title: 'Fri 4 Dec', tasks: [co2] },
+  { title: 'Sat 5 Dec', tasks: [{ k: '', d: I.dose, name: 'Bio Boost', sub: '45 ml · 09:00' }, { k: 't', d: I.test, name: 'Full test', sub: '09:00 · retest pH' }] }
+].map((d) => ({ ...d, empty: d.tasks.length === 0, count: d.tasks.length === 0 ? '' : d.tasks.length === 1 ? '1 task' : d.tasks.length + ' tasks', tasks: d.tasks.map((t) => ({ today: false, ...t })) }));
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.dark ?? false;
+    const navItems = [['Today', 'today'], ['Plan', 'plan'], ['Log', 'log'], ['Tank', 'tank'], ['Claude', 'claude']];
+    const wk = [['Sun', 29], ['Mon', 30], ['Tue', 1], ['Wed', 2], ['Thu', 3], ['Fri', 4], ['Sat', 5]];
+    return {
+      ic: I,
+      rootClass: dark ? 'tk dark' : 'tk',
+      nav: navItems.map(([label, k]) => ({ label, d: I[k], on: label === 'Plan' ? 'on' : '' })),
+      week: wk.map(([dow, n], i) => ({ dow, n, on: i === 0 ? 'on' : '', bg: i === 0 ? 'var(--accent-text)' : 'var(--card)', dots: DAYS[i].tasks.map((t) => t.k) })),
+      phoneDays: DAYS.slice(0, 4),
+      deskDays: DAYS.filter((d) => !d.empty)
+    };
+  }
+}
+</script>
+</body>
+</html>

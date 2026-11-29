@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log, dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.tk{--board:#e9edef;--bg:#f4f6f7;--card:#ffffff;--line:#dfe4e7;--text:#1c2226;--muted:#58636a;--accent:#0f9fa8;--accent-text:#0b7d85;--accent-tint:#e3f5f6;--on-accent:#ffffff;--ok:#1b7f37;--ok-tint:#e6f4ea;--watch:#9a5800;--watch-tint:#fff3e0;--act:#c5221f;--act-tint:#fdecea;font-family:Roboto,system-ui,sans-serif;color:var(--text);font-variant-numeric:tabular-nums}
+.tk.dark{--board:#0b0e10;--bg:#111416;--card:#1c2023;--line:#2e3438;--text:#e8ecee;--muted:#9aa5ab;--accent:#3cc4cc;--accent-text:#5fd3da;--accent-tint:#12393c;--on-accent:#06282a;--ok:#5cc27a;--ok-tint:#173322;--watch:#f0a43a;--watch-tint:#3a2a12;--act:#f28b82;--act-tint:#3d1a19}
+.tk h1,.tk h2,.tk h3,.tk p{margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.meta{font-size:13px;color:var(--muted)}
+.lab{font-size:13px;font-weight:500;color:var(--muted)}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.phone{width:390px;height:844px;box-sizing:content-box;border:8px solid #22282c;border-radius:36px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.desk{width:1280px;height:844px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.bar{height:56px;display:flex;align-items:center;gap:4px;padding:0 4px;background:var(--card);border-bottom:1px solid var(--line);flex:none}
+.bnav{height:64px;display:flex;background:var(--card);border-top:1px solid var(--line);flex:none}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted)}
+.bn .pill{width:56px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.bn.on{color:var(--accent-text)}.bn.on .pill{background:var(--accent-tint)}
+.tt{display:flex;align-items:center;gap:8px;padding:0 16px;height:56px;box-sizing:border-box;font-size:14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
+.tt.on{color:var(--accent-text);border-bottom-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:500 14px Roboto,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--accent-text);border-color:var(--accent-text);color:var(--on-accent)}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:none;cursor:pointer;padding:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg span{padding:8px 14px;font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.seg span.on{background:var(--accent-tint);color:var(--accent-text);font-weight:500}
+.seg .i{width:16px;height:16px}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}
+.tbl th{text-align:left;font-size:12px;font-weight:500;color:var(--muted);padding:0 10px;height:36px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{padding:0 10px;height:40px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .n{text-align:right}
+.tbl th.n{text-align:right}
+.tbl .wa{background:var(--watch-tint);color:var(--watch);font-weight:600}
+.tbl .dim{color:var(--muted)}
+.src{display:inline-flex;align-items:center;gap:6px}
+.src .i{width:16px;height:16px}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="width: 1800px; height: 1040px; box-sizing: border-box; padding: 32px; background: var(--board); display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; align-items: baseline; gap: 16px">
+    <h1 style="font-size: 28px; font-weight: 600">B · Dashboard</h1>
+    <p style="font-size: 16px; color: var(--muted)">Tables for scanning and comparing. Tests get a value column per reading; doses get product totals.</p>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+
+    <div class="phone">
+      <div class="bar">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 18px; font-weight: 500; flex: 1">Log</span>
+        <button class="ib" aria-label="Record"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.plus}}"></path></svg></button>
+      </div>
+      <div style="flex: 1; overflow: hidden; padding: 16px 12px; display: flex; flex-direction: column; gap: 12px">
+        <div class="seg" style="align-self: stretch"><span style="flex: 1; justify-content: center">Doses</span><span class="on" style="flex: 1; justify-content: center">Tests</span><span style="flex: 1; justify-content: center">Events</span></div>
+        <div class="card" style="padding: 4px 4px 0">
+          <table class="tbl">
+            <thead><tr><th></th><sc-for list="{{testCols}}" as="c" hint-placeholder-count="3"><th class="n"><span class="src"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"></path></svg>{{c.short}}</span></th></sc-for></tr></thead>
+            <tbody>
+              <sc-for list="{{matrix}}" as="r" hint-placeholder-count="6">
+                <tr><td style="font-weight: 500">{{r.name}} <span class="meta">{{r.unit}}</span></td><sc-for list="{{r.vals}}" as="v" hint-placeholder-count="3"><td class="n {{v.cls}}">{{v.v}}</td></sc-for></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <p class="meta" style="padding: 0 4px">Amber: outside the Watch limit. pH under 7.</p>
+        <div class="card" style="padding: 4px 4px 0">
+          <table class="tbl">
+            <thead><tr><th>Last doses</th><th class="n">Amount</th></tr></thead>
+            <tbody>
+              <sc-for list="{{phoneDoses}}" as="r" hint-placeholder-count="4">
+                <tr><td><span class="src"><svg class="i" style="color: var(--accent-text)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.dose}}"></path></svg>{{r.product}}</span> <span class="meta">{{r.date}}</span></td><td class="n" style="font-weight: 600">{{r.amt}}</td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="bnav">
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="bn {{n.on}}"><div class="pill"><svg class="i" style="width: 24px; height: 24px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg></div>{{n.label}}</div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="desk">
+      <div class="bar" style="padding: 0 16px 0 4px; gap: 8px">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 20px; font-weight: 500; margin-right: 24px">Fish Tank</span>
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="tt {{n.on}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg>{{n.label}}</div>
+        </sc-for>
+        <div style="flex: 1"></div>
+        <button class="btn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.claude}}"></path></svg>Ask Claude</button>
+      </div>
+      <div style="flex: 1; overflow: hidden; padding: 24px 32px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <h2 style="font-size: 24px; font-weight: 600; flex: 1">Log</h2>
+          <div class="seg"><span class="on">Since filling</span><span>30 days</span><span>7 days</span></div>
+          <button class="btn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.download}}"></path></svg>Export CSV</button>
+          <button class="btn pri"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.plus}}"></path></svg>Record</button>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+          <sc-for list="{{totals}}" as="t" hint-placeholder-count="4">
+            <div class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
+              <span class="lab" style="display: flex; align-items: center; gap: 6px"><svg class="i" style="width: 16px; height: 16px; color: var(--accent-text)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.dose}}"></path></svg>{{t.name}}</span>
+              <span style="font-size: 28px; font-weight: 600">{{t.total}}</span>
+              <span class="meta">{{t.sub}}</span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; flex: 1; min-height: 0">
+          <div class="card" style="overflow: hidden; display: flex; flex-direction: column">
+            <div style="display: flex; align-items: center; gap: 8px; padding: 14px 16px 6px"><svg class="i" style="color: var(--accent-text)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.dose}}"></path></svg><span style="font-size: 16px; font-weight: 600; flex: 1">Doses</span><span class="meta">12</span></div>
+            <table class="tbl">
+              <thead><tr><th>Date</th><th>Time</th><th>Product</th><th class="n">Amount</th><th>Why</th></tr></thead>
+              <tbody>
+                <sc-for list="{{doses}}" as="r" hint-placeholder-count="12">
+                  <tr><td>{{r.date}}</td><td class="dim">{{r.time}}</td><td>{{r.product}}</td><td class="n" style="font-weight: 600">{{r.amt}}</td><td class="dim" style="max-width: 240px; overflow: hidden; text-overflow: ellipsis">{{r.why}}</td></tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 16px; min-height: 0">
+            <div class="card" style="overflow: hidden">
+              <div style="display: flex; align-items: center; gap: 8px; padding: 14px 16px 6px"><svg class="i" style="color: var(--watch)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.test}}"></path></svg><span style="font-size: 16px; font-weight: 600; flex: 1">Tests</span><span class="meta">3</span></div>
+              <table class="tbl">
+                <thead><tr><th>Reading</th><sc-for list="{{testCols}}" as="c" hint-placeholder-count="3"><th class="n"><span class="src"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{c.d}}"></path></svg>{{c.label}}</span></th></sc-for></tr></thead>
+                <tbody>
+                  <sc-for list="{{matrix}}" as="r" hint-placeholder-count="6">
+                    <tr><td style="font-weight: 500">{{r.name}} <span class="meta">{{r.unit}}</span></td><sc-for list="{{r.vals}}" as="v" hint-placeholder-count="3"><td class="n {{v.cls}}">{{v.v}}</td></sc-for></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+            <div class="card" style="overflow: hidden">
+              <div style="display: flex; align-items: center; gap: 8px; padding: 14px 16px 6px"><svg class="i" style="color: var(--muted)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.note}}"></path></svg><span style="font-size: 16px; font-weight: 600; flex: 1">Events</span><span class="meta">3</span></div>
+              <table class="tbl">
+                <tbody>
+                  <sc-for list="{{events}}" as="r" hint-placeholder-count="3">
+                    <tr><td style="width: 64px">{{r.date}}</td><td style="white-space: normal; padding: 8px 10px">{{r.text}}</td></tr>
+                  </sc-for>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1800,"height":1040}}'>
+const I={
+today:'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4',
+plan:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+log:'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+tank:'M6.5 12c.9-3.5 4.9-6 8.5-6s6.1 2.5 7 6c-.9 3.5-3.4 6-7 6s-7.6-2.5-8.5-6zM18 12v.5M7 10.7C7 8 5.6 6 2.7 5.5c-1 1.5-1 5 .2 6.5-1.2 1.5-1.2 5-.2 6.5C5.6 18 7 16 7 13.3',
+claude:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+dose:'M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5.5 12 3c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7z',
+test:'M9 3h6M10 3v6.5L4.6 18.4A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.4-2.6L14 9.5V3M7 15h10',
+tap:'M4 9h8a4 4 0 0 1 4 4v1M4 6v6M16 18v.5M12 6V3M9 3h6',
+note:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+plus:'M12 5v14M5 12h14',
+download:'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3'
+};
+const DOSES = [
+  ['28 Nov', '21:18', 'Bio Boost', '45 ml', 'Weekly, after the water change'],
+  ['28 Nov', '21:13', 'Tap Water Conditioner', '11 ml', 'Water change 45 L, pH under 7 twice'],
+  ['26 Nov', '21:00', 'Tap Water Conditioner', '1.25 ml', 'Top-up 5 L'],
+  ['26 Nov', '12:17', 'ARKA Bio-CO2', '5 ml', ''],
+  ['25 Nov', '09:30', 'Bio Boost', '45 ml', 'Last starter dose'],
+  ['24 Nov', '12:00', 'ARKA Bio-CO2', '5 ml', ''],
+  ['24 Nov', '09:00', 'Bio Boost', '45 ml', 'Starter dose missed on 23 Nov'],
+  ['23 Nov', '—', 'ARKA Bio-CO2', '5 ml', ''],
+  ['22 Nov', '—', 'ARKA Bio-CO2', '18 ml', ''],
+  ['22 Nov', '—', 'ARKA Plants Green', '10 ml', ''],
+  ['21 Nov', '—', 'Tap Water Conditioner', '45 ml', 'Full fill, 180 L'],
+  ['21 Nov', '—', 'Bio Boost', '90 ml', 'Full fill']
+].map(([date, time, product, amt, why]) => ({ date, time, product, amt, why }));
+const v = (x, cls) => ({ v: x, cls: cls || (x === '—' ? 'dim' : '') });
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.dark ?? false;
+    const navItems = [['Today', 'today'], ['Plan', 'plan'], ['Log', 'log'], ['Tank', 'tank'], ['Claude', 'claude']];
+    return {
+      ic: I,
+      rootClass: dark ? 'tk dark' : 'tk',
+      nav: navItems.map(([label, k]) => ({ label, d: I[k], on: label === 'Log' ? 'on' : '' })),
+      testCols: [
+        { label: 'Tank 28 Nov', short: '28 Nov', d: I.test },
+        { label: 'Tap 28 Nov', short: 'Tap', d: I.tap },
+        { label: 'Tank 25 Nov', short: '25 Nov', d: I.test }
+      ],
+      matrix: [
+        { name: 'pH', unit: '', vals: [v('6.5', 'wa'), v('7.0'), v('6.8', 'wa')] },
+        { name: 'KH', unit: 'dKH', vals: [v('2'), v('5'), v('—')] },
+        { name: 'Ammonia', unit: 'ppm', vals: [v('0.2'), v('0'), v('0.5')] },
+        { name: 'Nitrite', unit: 'ppm', vals: [v('2.0'), v('0'), v('0.75')] },
+        { name: 'Nitrate', unit: 'ppm', vals: [v('40'), v('40'), v('—')] },
+        { name: 'Phosphate', unit: 'ppm', vals: [v('0'), v('0.5'), v('—')] }
+      ],
+      doses: DOSES,
+      phoneDoses: DOSES.slice(0, 4).map((d) => ({ ...d, product: d.product.replace('Tap Water ', '') })),
+      totals: [
+        { name: 'Bio Boost', total: '225 ml', sub: '4 doses' },
+        { name: 'Tap Water Conditioner', total: '57.25 ml', sub: '3 doses' },
+        { name: 'ARKA Bio-CO2', total: '33 ml', sub: '4 doses' },
+        { name: 'ARKA Plants Green', total: '10 ml', sub: '1 dose' }
+      ],
+      events: [
+        { date: '26 Nov', text: 'Topped up about 5 L, removed dead leaves; some had turned to slime' },
+        { date: '22 Nov', text: 'Planted the tank' },
+        { date: '21 Nov', text: 'Filled the tank, 180 L' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

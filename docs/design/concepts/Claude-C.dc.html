@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claude, timeline</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.tk{--board:#e9edef;--bg:#f4f6f7;--card:#ffffff;--line:#dfe4e7;--text:#1c2226;--muted:#58636a;--accent:#0f9fa8;--accent-text:#0b7d85;--accent-tint:#e3f5f6;--on-accent:#ffffff;--ok:#1b7f37;--ok-tint:#e6f4ea;--watch:#9a5800;--watch-tint:#fff3e0;--act:#c5221f;--act-tint:#fdecea;font-family:Roboto,system-ui,sans-serif;color:var(--text);font-variant-numeric:tabular-nums}
+.tk.dark{--board:#0b0e10;--bg:#111416;--card:#1c2023;--line:#2e3438;--text:#e8ecee;--muted:#9aa5ab;--accent:#3cc4cc;--accent-text:#5fd3da;--accent-tint:#12393c;--on-accent:#06282a;--ok:#5cc27a;--ok-tint:#173322;--watch:#f0a43a;--watch-tint:#3a2a12;--act:#f28b82;--act-tint:#3d1a19}
+.tk h1,.tk h2,.tk h3,.tk p{margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.meta{font-size:13px;color:var(--muted)}
+.lab{font-size:13px;font-weight:500;color:var(--muted)}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.phone{width:390px;height:844px;box-sizing:content-box;border:8px solid #22282c;border-radius:36px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.desk{width:1280px;height:844px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.bar{height:56px;display:flex;align-items:center;gap:4px;padding:0 4px;background:var(--card);border-bottom:1px solid var(--line);flex:none}
+.bnav{height:64px;display:flex;background:var(--card);border-top:1px solid var(--line);flex:none}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted)}
+.bn .pill{width:56px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.bn.on{color:var(--accent-text)}.bn.on .pill{background:var(--accent-tint)}
+.tt{display:flex;align-items:center;gap:8px;padding:0 16px;height:56px;box-sizing:border-box;font-size:14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
+.tt.on{color:var(--accent-text);border-bottom-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:500 14px Roboto,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--accent-text);border-color:var(--accent-text);color:var(--on-accent)}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:none;cursor:pointer;padding:0}
+.tl{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px}
+.tl .rail{position:relative;display:flex;justify-content:center}
+.tl .rail::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--line)}
+.tl .dot{position:relative;width:40px;height:40px;border-radius:999px;background:var(--accent-tint);color:var(--accent-text);display:flex;align-items:center;justify-content:center;overflow:hidden;border:2px solid var(--bg);box-sizing:border-box}
+.tl .dot.p{background:var(--ok-tint);color:var(--ok)}
+.tl .body{padding:4px 0 16px;min-width:0}
+.item{padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.item.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.kind{font-size:12px;font-weight:500;color:var(--muted);display:flex;gap:8px}
+.day{font-size:14px;font-weight:600;padding:4px 0 10px 52px}
+.composer{display:flex;align-items:center;gap:8px;min-height:52px;padding:0 6px 0 16px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.composer input{flex:1;border:0;outline:0;background:none;font:16px Roboto,sans-serif;color:var(--text);min-width:0}
+.send{width:44px;height:44px;border-radius:999px;border:0;background:var(--accent-text);color:var(--on-accent);display:flex;align-items:center;justify-content:center;flex:none}
+.arow{display:flex;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid var(--line);font-size:14px}
+.arow:last-child{border-bottom:0}
+.ok{width:28px;height:28px;border-radius:999px;background:var(--ok-tint);color:var(--ok);display:flex;align-items:center;justify-content:center;flex:none}
+.ok .i{width:16px;height:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);font-size:14px;color:var(--text);background:var(--card);white-space:nowrap}
+.chip.on{background:var(--accent-tint);border-color:var(--accent-tint);color:var(--accent-text);font-weight:500}
+.chip .i{width:16px;height:16px}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="width: 1800px; height: 1040px; box-sizing: border-box; padding: 32px; background: var(--board); display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; align-items: baseline; gap: 16px">
+    <h1 style="font-size: 28px; font-weight: 600">C · Timeline</h1>
+    <p style="font-size: 16px; color: var(--muted)">Everything Claude did, in one stream: conversations, photo reviews and the changes it made. The question box stays at the bottom.</p>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+
+    <div class="phone">
+      <div class="bar">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 18px; font-weight: 500; flex: 1">Claude</span>
+        <button class="ib" aria-label="Filter the stream"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.filter}}"></path></svg></button>
+      </div>
+      <div style="flex: 1; overflow: hidden; padding: 16px 16px 0">
+        <sc-for list="{{phoneDays}}" as="day" hint-placeholder-count="2">
+          <div class="day">{{day.title}}</div>
+          <sc-for list="{{day.items}}" as="e" hint-placeholder-count="3">
+            <div class="tl">
+              <div class="rail"><div class="dot {{e.k}}">
+                <sc-if value="{{e.photo}}" hint-placeholder-val="{{ false }}"><img src="/_blob/23d7149f9919d2cca8d07d12af6a0b4e" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if>
+                <sc-if value="{{e.icon}}" hint-placeholder-val="{{ true }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{e.d}}"></path></svg></sc-if>
+              </div></div>
+              <div class="body"><div class="card item"><div class="kind"><span>{{e.kind}}</span><span>{{e.time}}</span></div><span style="font-size: 15px; font-weight: 500">{{e.title}}</span><sc-if value="{{e.hasSub}}" hint-placeholder-val="{{ false }}"><span class="meta">{{e.sub}}</span></sc-if></div></div>
+            </div>
+          </sc-for>
+        </sc-for>
+      </div>
+      <div style="padding: 10px 12px; background: var(--bg); border-top: 1px solid var(--line)">
+        <label class="composer"><input aria-label="Ask Claude about the tank" placeholder="Ask about the tank"><button class="send" aria-label="Send"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.send}}"></path></svg></button></label>
+      </div>
+      <div class="bnav">
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="bn {{n.on}}"><div class="pill"><svg class="i" style="width: 24px; height: 24px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg></div>{{n.label}}</div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="desk">
+      <div class="bar" style="padding: 0 16px 0 4px; gap: 8px">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 20px; font-weight: 500; margin-right: 24px">Fish Tank</span>
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="tt {{n.on}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg>{{n.label}}</div>
+        </sc-for>
+        <div style="flex: 1"></div>
+      </div>
+      <div style="flex: 1; overflow: hidden; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); min-height: 0">
+        <div style="border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0">
+          <div style="display: flex; gap: 8px; padding: 16px 24px 8px">
+            <sc-for list="{{filters}}" as="f" hint-placeholder-count="4"><span class="chip {{f.on}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{f.d}}"></path></svg>{{f.label}}</span></sc-for>
+          </div>
+          <div style="flex: 1; overflow: hidden; padding: 8px 24px 0">
+            <sc-for list="{{deskDays}}" as="day" hint-placeholder-count="3">
+              <div class="day">{{day.title}}</div>
+              <sc-for list="{{day.items}}" as="e" hint-placeholder-count="3">
+                <div class="tl">
+                  <div class="rail"><div class="dot {{e.k}}">
+                    <sc-if value="{{e.photo}}" hint-placeholder-val="{{ false }}"><img src="/_blob/23d7149f9919d2cca8d07d12af6a0b4e" alt="" style="width: 100%; height: 100%; object-fit: cover"></sc-if>
+                    <sc-if value="{{e.icon}}" hint-placeholder-val="{{ true }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{e.d}}"></path></svg></sc-if>
+                  </div></div>
+                  <div class="body"><div class="card item {{e.sel}}"><div class="kind"><span>{{e.kind}}</span><span>{{e.time}}</span></div><span style="font-size: 15px; font-weight: 500">{{e.title}}</span><sc-if value="{{e.hasSub}}" hint-placeholder-val="{{ false }}"><span class="meta">{{e.sub}}</span></sc-if></div></div>
+                </div>
+              </sc-for>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; min-height: 0">
+          <div style="flex: 1; overflow: hidden; padding: 24px 40px; display: flex; flex-direction: column; gap: 16px">
+            <div style="display: flex; align-items: center; gap: 10px"><svg class="i" style="color: var(--accent-text)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.camera}}"></path></svg><span class="lab">Photo review · Sat 28 Nov 14:00</span></div>
+            <h2 style="font-size: 24px; font-weight: 600">Plants healthy, no action needed</h2>
+            <img src="/_blob/23d7149f9919d2cca8d07d12af6a0b4e" alt="Tank photo, 28 Nov 14:00" style="display: block; width: 100%; max-width: 560px; aspect-ratio: 676/380; object-fit: cover; border-radius: 12px; border: 1px solid var(--line)">
+            <div class="card" style="padding: 4px 16px; max-width: 528px">
+              <sc-for list="{{analysis}}" as="a" hint-placeholder-count="4">
+                <div class="arow"><span class="ok"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.check}}"></path></svg></span><span style="width: 110px; color: var(--muted)">{{a.k}}</span><span style="flex: 1">{{a.v}}</span></div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="padding: 12px 40px 20px; border-top: 1px solid var(--line); background: var(--bg)">
+            <label class="composer"><input aria-label="Ask Claude about this photo" placeholder="Ask about this photo"><button class="send" aria-label="Send"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.send}}"></path></svg></button></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1800,"height":1040}}'>
+const I={
+today:'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4',
+plan:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+log:'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+tank:'M6.5 12c.9-3.5 4.9-6 8.5-6s6.1 2.5 7 6c-.9 3.5-3.4 6-7 6s-7.6-2.5-8.5-6zM18 12v.5M7 10.7C7 8 5.6 6 2.7 5.5c-1 1.5-1 5 .2 6.5-1.2 1.5-1.2 5-.2 6.5C5.6 18 7 16 7 13.3',
+claude:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+camera:'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3zM12 10a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+change:'M3 7v6h6M21 17a9 9 0 0 0-15-6.7L3 13',
+all:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+filter:'M22 3H2l8 9.5V19l4 2v-8.5z',
+check:'M20 6L9 17l-5-5',
+send:'M22 2L11 13M22 2l-7 20-4-9-9-4z'
+};
+const E = (o) => ({ k: '', photo: false, icon: true, sel: '', sub: '', ...o, hasSub: !!o.sub });
+const D28 = [
+  E({ kind: 'Change applied', time: '21:14', k: 'p', d: I.change, title: 'Undo: conditioner was 11 ml, not 12 ml' }),
+  E({ kind: 'Photo review', time: '14:00', photo: true, icon: false, sel: 'sel', title: 'Plants healthy, no action needed', sub: 'No algae · water level fine' })
+];
+const D27 = [
+  E({ kind: 'Conversation', time: '23:27', d: I.claude, title: 'Plant health: falling and slimy leaves' }),
+  E({ kind: 'Conversation', time: '23:25', d: I.claude, title: 'Plant health: falling and slimy leaves' }),
+  E({ kind: 'Conversation', time: '16:15', d: I.claude, title: 'How the tank is doing for its age' })
+];
+const D26 = [
+  E({ kind: 'Conversation', time: '22:47', d: I.claude, title: 'Tank status check' }),
+  E({ kind: 'Change applied', time: '22:23', k: 'p', d: I.change, title: 'Added products' }),
+  E({ kind: 'Conversation · via MCP', time: '22:06', d: I.claude, title: 'Set up the tank from the home-assistant repo' })
+];
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.dark ?? false;
+    const navItems = [['Today', 'today'], ['Plan', 'plan'], ['Log', 'log'], ['Tank', 'tank'], ['Claude', 'claude']];
+    return {
+      ic: I,
+      rootClass: dark ? 'tk dark' : 'tk',
+      nav: navItems.map(([label, k]) => ({ label, d: I[k], on: label === 'Claude' ? 'on' : '' })),
+      phoneDays: [
+        { title: 'Yesterday, Sat 28 Nov', items: D28 },
+        { title: 'Fri 27 Nov', items: D27 }
+      ],
+      deskDays: [
+        { title: 'Yesterday, Sat 28 Nov', items: D28 },
+        { title: 'Fri 27 Nov', items: D27 },
+        { title: 'Thu 26 Nov', items: D26 }
+      ],
+      filters: [['All', 'all'], ['Conversations', 'claude'], ['Photos', 'camera'], ['Changes', 'change']].map(([label, k], i) => ({ label, d: I[k], on: i === 0 ? 'on' : '' })),
+      analysis: [
+        { k: 'Plants', v: 'Healthy' },
+        { k: 'Algae', v: 'None seen' },
+        { k: 'Water level', v: 'Fine' },
+        { k: 'Clarity', v: 'Slightly hazy at the back' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

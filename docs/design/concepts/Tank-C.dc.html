@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tank, timeline</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.tk{--board:#e9edef;--bg:#f4f6f7;--card:#ffffff;--line:#dfe4e7;--text:#1c2226;--muted:#58636a;--accent:#0f9fa8;--accent-text:#0b7d85;--accent-tint:#e3f5f6;--on-accent:#ffffff;--ok:#1b7f37;--ok-tint:#e6f4ea;--watch:#9a5800;--watch-tint:#fff3e0;--act:#c5221f;--act-tint:#fdecea;font-family:Roboto,system-ui,sans-serif;color:var(--text);font-variant-numeric:tabular-nums}
+.tk.dark{--board:#0b0e10;--bg:#111416;--card:#1c2023;--line:#2e3438;--text:#e8ecee;--muted:#9aa5ab;--accent:#3cc4cc;--accent-text:#5fd3da;--accent-tint:#12393c;--on-accent:#06282a;--ok:#5cc27a;--ok-tint:#173322;--watch:#f0a43a;--watch-tint:#3a2a12;--act:#f28b82;--act-tint:#3d1a19}
+.tk h1,.tk h2,.tk h3,.tk p{margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.meta{font-size:13px;color:var(--muted)}
+.lab{font-size:13px;font-weight:500;color:var(--muted)}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.phone{width:390px;height:844px;box-sizing:content-box;border:8px solid #22282c;border-radius:36px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.desk{width:1280px;height:844px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.bar{height:56px;display:flex;align-items:center;gap:4px;padding:0 4px;background:var(--card);border-bottom:1px solid var(--line);flex:none}
+.bnav{height:64px;display:flex;background:var(--card);border-top:1px solid var(--line);flex:none}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted)}
+.bn .pill{width:56px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.bn.on{color:var(--accent-text)}.bn.on .pill{background:var(--accent-tint)}
+.tt{display:flex;align-items:center;gap:8px;padding:0 16px;height:56px;box-sizing:border-box;font-size:14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
+.tt.on{color:var(--accent-text);border-bottom-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:500 14px Roboto,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:none;cursor:pointer;padding:0}
+.st{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:14px}
+.st .rail{position:relative;display:flex;justify-content:center}
+.st .rail::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:var(--line)}
+.st .dot{position:relative;width:40px;height:40px;border-radius:999px;background:var(--accent-tint);color:var(--accent-text);display:flex;align-items:center;justify-content:center;border:2px solid var(--bg);box-sizing:border-box}
+.st .dot.fut{background:var(--bg);border:2px dashed var(--accent);color:var(--accent-text)}
+.st .dot.now{background:var(--accent-text);color:var(--on-accent)}
+.st .body{padding:6px 0 22px;min-width:0}
+.st .date{font-size:13px;color:var(--muted)}
+.st .title{font-size:16px;font-weight:600;margin-top:2px}
+.st .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{font-size:13px;padding:3px 8px;border-radius:6px;background:var(--card);border:1px solid var(--line)}
+.sum{display:flex;align-items:center;gap:12px;min-height:52px;border-bottom:1px solid var(--line);padding-right:4px}
+.sum:last-child{border-bottom:0}
+.sum .k{font-size:14px;flex:1}
+.sum .v{font-size:14px;color:var(--muted);text-align:right}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="width: 1800px; height: 1040px; box-sizing: border-box; padding: 32px; background: var(--board); display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; align-items: baseline; gap: 16px">
+    <h1 style="font-size: 28px; font-weight: 600">C · Timeline</h1>
+    <p style="font-size: 16px; color: var(--muted)">The tank told as a story: what went in and when, up to the first fish. Settings sit beside it as a short summary that links to each editor.</p>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+
+    <div class="phone">
+      <div class="bar">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 18px; font-weight: 500; flex: 1">Tank</span>
+        <button class="ib" aria-label="Tank settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.cog}}"></path></svg></button>
+      </div>
+      <div style="flex: 1; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+        <div style="display: flex; gap: 14px; align-items: center">
+          <img src="/_blob/23d7149f9919d2cca8d07d12af6a0b4e" alt="Fish Tank, 28 Nov 14:00" style="width: 120px; aspect-ratio: 676/380; object-fit: cover; border-radius: 10px; border: 1px solid var(--line)">
+          <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 20px; font-weight: 600">Fish Tank</span><span class="meta">182 L · day 9 of cycling</span></div>
+        </div>
+        <div>
+          <sc-for list="{{phoneStory}}" as="s" hint-placeholder-count="5">
+            <div class="st">
+              <div class="rail"><div class="dot {{s.k}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{s.d}}"></path></svg></div></div>
+              <div class="body"><div class="date">{{s.date}}</div><div class="title">{{s.title}}</div><p class="meta" style="margin-top: 2px">{{s.sub}}</p></div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      <div class="bnav">
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="bn {{n.on}}"><div class="pill"><svg class="i" style="width: 24px; height: 24px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg></div>{{n.label}}</div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="desk">
+      <div class="bar" style="padding: 0 16px 0 4px; gap: 8px">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 20px; font-weight: 500; margin-right: 24px">Fish Tank</span>
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="tt {{n.on}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg>{{n.label}}</div>
+        </sc-for>
+        <div style="flex: 1"></div>
+        <button class="btn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.claude}}"></path></svg>Ask Claude</button>
+      </div>
+      <div style="flex: 1; overflow: hidden; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 40px; padding: 28px 48px 0">
+        <div style="min-width: 0; display: flex; flex-direction: column; gap: 20px">
+          <div style="display: flex; gap: 20px; align-items: center">
+            <img src="/_blob/23d7149f9919d2cca8d07d12af6a0b4e" alt="Fish Tank, 28 Nov 14:00" style="width: 220px; aspect-ratio: 676/380; object-fit: cover; border-radius: 12px; border: 1px solid var(--line)">
+            <div style="display: flex; flex-direction: column; gap: 4px"><h2 style="font-size: 28px; font-weight: 600">Fish Tank</h2><span class="meta" style="font-size: 15px">Aqua One Horizon 182 · 182 L · cycling, day 9</span><span class="meta" style="font-size: 15px">First fish about 21 Dec</span></div>
+          </div>
+          <div>
+            <sc-for list="{{story}}" as="s" hint-placeholder-count="6">
+              <div class="st">
+                <div class="rail"><div class="dot {{s.k}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{s.d}}"></path></svg></div></div>
+                <div class="body">
+                  <div class="date">{{s.date}}</div><div class="title">{{s.title}}</div><p class="meta" style="margin-top: 2px">{{s.sub}}</p>
+                  <sc-if value="{{s.hasTags}}" hint-placeholder-val="{{ false }}"><div class="tags"><sc-for list="{{s.tags}}" as="t" hint-placeholder-count="3"><span class="tag">{{t}}</span></sc-for></div></sc-if>
+                </div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 16px">
+          <div class="card" style="padding: 8px 12px 8px 18px">
+            <div style="display: flex; align-items: center; padding: 10px 0 4px"><span style="font-size: 16px; font-weight: 600; flex: 1">Settings</span></div>
+            <sc-for list="{{settings}}" as="s" hint-placeholder-count="7">
+              <a class="sum" href="#" style="text-decoration: none; color: var(--text)"><svg class="i" style="color: var(--accent-text)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{s.d}}"></path></svg><span class="k">{{s.k}}</span><span class="v">{{s.v}}</span><svg class="i" style="color: var(--muted)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.chev}}"></path></svg></a>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1800,"height":1040}}'>
+const I={
+today:'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4',
+plan:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+log:'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+tank:'M6.5 12c.9-3.5 4.9-6 8.5-6s6.1 2.5 7 6c-.9 3.5-3.4 6-7 6s-7.6-2.5-8.5-6zM18 12v.5M7 10.7C7 8 5.6 6 2.7 5.5c-1 1.5-1 5 .2 6.5-1.2 1.5-1.2 5-.2 6.5C5.6 18 7 16 7 13.3',
+claude:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+dose:'M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5.5 12 3c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7z',
+water:'M2 6c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2c1.3 0 1.9.5 2.5 1M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2c1.3 0 1.9.5 2.5 1M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2c1.3 0 1.9.5 2.5 1',
+tap:'M4 9h8a4 4 0 0 1 4 4v1M4 6v6M16 18v.5M12 6V3M9 3h6',
+leaf:'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10zM2 21c0-3 1.9-5.4 5.2-6.1',
+wood:'M4 20L20 4M8 20c0-3 2-5 5-5M14 4c0 3 2 5 5 5',
+check:'M20 6L9 17l-5-5',
+cog:'M12 15a3 3 0 1 0 0-6a3 3 0 1 0 0 6M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+equip:'M4 4h16v4H4zM6 8v12h12V8M10 12h4',
+light:'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z',
+camera:'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3zM12 10a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+bell:'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
+gauge:'M12 14l4-4M3.3 19a10 10 0 1 1 17.4 0',
+chev:'M9 18l6-6-6-6'
+};
+const S = (o) => ({ k: '', sub: '', hasTags: false, tags: [], ...o });
+const STORY = [
+  S({ date: '21 Dec, about', k: 'fut', d: I.tank, title: 'First fish', sub: 'After the fish readiness check' }),
+  S({ date: 'Today, 29 Nov', k: 'now', d: I.today, title: 'Cycling, day 9', sub: 'Status Watch: pH 6.5 at the last test' }),
+  S({ date: '28 Nov', d: I.water, title: 'First water change, 45 L', sub: 'Because pH was under 7 twice' }),
+  S({ date: '26 Nov', d: I.wood, title: 'Added driftwood', sub: 'Removed dead leaves; some had turned to slime', hasTags: true, tags: ['Driftwood XL'] }),
+  S({ date: '22 Nov', d: I.leaf, title: 'Planted the tank', sub: '9 plants, 6 kinds', hasTags: true, tags: ['Hygrophila rosae australis ×3', 'Riccia fluitans ×2', 'Echinodorus ×2', 'Cryptocoryne ×2'] }),
+  S({ date: '21 Nov', d: I.dose, title: 'Filled the tank, 180 L', sub: 'Conditioner 45 ml, Bio Boost 90 ml', hasTags: true, tags: ['Flora Base Pro Fine', 'Fluoro Nutri Base', 'Highland Gravel', 'Coloured rocks'] })
+];
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.dark ?? false;
+    const navItems = [['Today', 'today'], ['Plan', 'plan'], ['Log', 'log'], ['Tank', 'tank'], ['Claude', 'claude']];
+    return {
+      ic: I,
+      rootClass: dark ? 'tk dark' : 'tk',
+      nav: navItems.map(([label, k]) => ({ label, d: I[k], on: label === 'Tank' ? 'on' : '' })),
+      story: STORY,
+      phoneStory: STORY.slice(0, 5).map((s) => ({ ...s })),
+      settings: [
+        { k: 'Tank', v: '182 L · 25 °C', d: I.tank },
+        { k: 'Equipment', v: 'EFX 400 · 200 W', d: I.equip },
+        { k: 'Light', v: '12:00–20:00', d: I.light },
+        { k: 'Tap water', v: 'Severn Trent · pH 7.42', d: I.tap },
+        { k: 'Products', v: '5', d: I.dose },
+        { k: 'Limits', v: 'Cycling', d: I.gauge },
+        { k: 'Camera', v: 'Daily 14:00', d: I.camera },
+        { k: 'Notifications', v: 'Alerts on · reminders off', d: I.bell }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

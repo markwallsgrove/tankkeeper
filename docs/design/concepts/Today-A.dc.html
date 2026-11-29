@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today, calm cards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.tk{--board:#e9edef;--bg:#f4f6f7;--card:#ffffff;--line:#dfe4e7;--text:#1c2226;--muted:#58636a;--accent:#0f9fa8;--accent-text:#0b7d85;--accent-tint:#e3f5f6;--on-accent:#ffffff;--ok:#1b7f37;--ok-tint:#e6f4ea;--watch:#9a5800;--watch-tint:#fff3e0;--act:#c5221f;--act-tint:#fdecea;font-family:Roboto,system-ui,sans-serif;color:var(--text);font-variant-numeric:tabular-nums}
+.tk.dark{--board:#0b0e10;--bg:#111416;--card:#1c2023;--line:#2e3438;--text:#e8ecee;--muted:#9aa5ab;--accent:#3cc4cc;--accent-text:#5fd3da;--accent-tint:#12393c;--on-accent:#06282a;--ok:#5cc27a;--ok-tint:#173322;--watch:#f0a43a;--watch-tint:#3a2a12;--act:#f28b82;--act-tint:#3d1a19}
+.tk h1,.tk h2,.tk h3,.tk p{margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.meta{font-size:13px;color:var(--muted)}
+.sec{font-size:20px;font-weight:600}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.phone{width:390px;height:844px;box-sizing:content-box;border:8px solid #22282c;border-radius:36px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.desk{width:1280px;height:844px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.bar{height:56px;display:flex;align-items:center;gap:4px;padding:0 4px 0 4px;background:var(--card);border-bottom:1px solid var(--line);flex:none}
+.bnav{height:64px;display:flex;background:var(--card);border-top:1px solid var(--line);flex:none}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted)}
+.bn .pill{width:56px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.bn.on{color:var(--accent-text)}.bn.on .pill{background:var(--accent-tint)}
+.tt{display:flex;align-items:center;gap:8px;padding:0 16px;height:56px;box-sizing:border-box;font-size:14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
+.tt.on{color:var(--accent-text);border-bottom-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:500 14px Roboto,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--accent-text);border-color:var(--accent-text);color:var(--on-accent)}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:none;cursor:pointer;padding:0}
+.tick{width:44px;height:44px;border-radius:999px;border:2px solid var(--accent);background:none;color:var(--accent-text);display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0;cursor:pointer}
+.ico{width:40px;height:40px;border-radius:999px;background:var(--accent-tint);color:var(--accent-text);display:flex;align-items:center;justify-content:center;flex:none}
+.chip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);font-size:13px;color:var(--text);background:var(--card);white-space:nowrap}
+.st{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border-radius:999px;font-size:13px;font-weight:500;white-space:nowrap}
+.ok{background:var(--ok-tint);color:var(--ok)}.wa{background:var(--watch-tint);color:var(--watch)}.ac{background:var(--act-tint);color:var(--act)}.na{background:var(--bg);color:var(--muted)}
+.row{display:flex;align-items:center;gap:12px;min-height:64px}
+.link{color:var(--accent-text);font-size:14px;font-weight:500;text-decoration:none}
+.spark{width:100%;height:44px;overflow:visible}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="width: 1800px; height: 1040px; box-sizing: border-box; padding: 32px; background: var(--board); display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; align-items: baseline; gap: 16px">
+    <h1 style="font-size: 28px; font-weight: 600">A · Calm cards</h1>
+    <p style="font-size: 16px; color: var(--muted)">One topic per card. The status card leads; trends and the photo sit beside it on desktop.</p>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+
+    <div class="phone">
+      <div class="bar">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 18px; font-weight: 500; flex: 1">Fish Tank</span>
+        <button class="ib" aria-label="Ask Claude"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.claude}}"></path></svg></button>
+      </div>
+      <div style="flex: 1; overflow: hidden; padding: 20px 16px; display: flex; flex-direction: column; gap: 24px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <h2 style="font-size: 28px; font-weight: 600">Today</h2>
+          <p class="meta">Sunday 29 Nov · Cycling, day 9</p>
+        </div>
+        <div style="background: var(--watch-tint); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+          <div style="display: flex; align-items: center; gap: 8px; color: var(--watch)">
+            <svg class="i" style="width: 24px; height: 24px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.watch}}"></path></svg>
+            <span style="font-size: 20px; font-weight: 600; flex: 1">Watch</span>
+            <span class="meta">Checked 09:47</span>
+          </div>
+          <p style="font-size: 16px; line-height: 1.4">pH 6.5 on 28 Nov, under 7.</p>
+          <p style="font-size: 14px; line-height: 1.4; color: var(--muted)">Retest at the full test on Sat 5 Dec. <a class="link" href="#">Read more</a></p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: baseline; justify-content: space-between"><h3 class="sec">Today</h3><span class="meta">1 task</span></div>
+          <div class="card" style="padding: 4px 8px 4px 16px">
+            <div class="row">
+              <div class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.dose}}"></path></svg></div>
+              <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px">ARKA Plants Green</span><span class="meta">9 ml · 12:00</span></div>
+              <button class="tick" aria-label="Done"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.check}}"></path></svg></button>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: baseline; justify-content: space-between"><h3 class="sec">Waiting for you</h3><span class="meta">2</span></div>
+          <div class="card" style="padding: 0 8px 0 16px">
+            <sc-for list="{{waiting}}" as="w" hint-placeholder-count="2">
+              <div class="row" style="border-bottom: {{w.border}}">
+                <div class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.question}}"></path></svg></div>
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 10px 0"><span style="font-size: 16px; line-height: 1.3">{{w.title}}</span><span class="meta">{{w.hint}}</span></div>
+                <svg class="i" style="color: var(--muted)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.chev}}"></path></svg>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: baseline; justify-content: space-between"><h3 class="sec">Trends</h3><a class="link" href="#">All</a></div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+            <sc-for list="{{phoneTiles}}" as="t" hint-placeholder-count="4">
+              <div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 6px">
+                <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 14px; font-weight: 500">{{t.name}}</span><span class="st {{t.cls}}">{{t.word}}</span></div>
+                <div><span style="font-size: 32px; font-weight: 600">{{t.value}}</span> <span class="meta">{{t.unit}}</span></div>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+      <div class="bnav">
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="bn {{n.on}}"><div class="pill"><svg class="i" style="width: 24px; height: 24px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg></div>{{n.label}}</div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="desk">
+      <div class="bar" style="padding: 0 16px 0 4px; gap: 8px">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 20px; font-weight: 500; margin-right: 24px">Fish Tank</span>
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="tt {{n.on}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg>{{n.label}}</div>
+        </sc-for>
+        <div style="flex: 1"></div>
+        <button class="btn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.claude}}"></path></svg>Ask Claude</button>
+      </div>
+      <div style="flex: 1; overflow: hidden; padding: 32px 48px">
+        <div style="max-width: 1184px; margin: 0 auto; display: grid; grid-template-columns: 5fr 7fr; gap: 32px">
+          <div style="display: flex; flex-direction: column; gap: 24px">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <h2 style="font-size: 28px; font-weight: 600">Today</h2>
+              <p class="meta">Sunday 29 Nov · Cycling, day 9</p>
+            </div>
+            <div style="background: var(--watch-tint); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; align-items: center; gap: 10px; color: var(--watch)">
+                <svg class="i" style="width: 28px; height: 28px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.watch}}"></path></svg>
+                <span style="font-size: 28px; font-weight: 600; flex: 1">Watch</span>
+                <span class="meta">Checked 09:47</span>
+              </div>
+              <p style="font-size: 16px; line-height: 1.4">pH 6.5 on 28 Nov, under 7.</p>
+              <p style="font-size: 14px; line-height: 1.4; color: var(--muted)">Retest at the full test on Sat 5 Dec. No action needed from the photo. <a class="link" href="#">Read more</a></p>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; align-items: baseline; justify-content: space-between"><h3 class="sec">Today</h3><span class="meta">1 task</span></div>
+              <div class="card" style="padding: 4px 8px 4px 16px">
+                <div class="row">
+                  <div class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.dose}}"></path></svg></div>
+                  <div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 16px">ARKA Plants Green</span><span class="meta">9 ml · 12:00 · weekly fertiliser</span></div>
+                  <button class="tick" aria-label="Done"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.check}}"></path></svg></button>
+                  <button class="ib" aria-label="More"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 3"><path d="{{ic.more}}"></path></svg></button>
+                </div>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; align-items: baseline; justify-content: space-between"><h3 class="sec">Waiting for you</h3><span class="meta">2</span></div>
+              <div class="card" style="padding: 0 8px 0 16px">
+                <sc-for list="{{waiting}}" as="w" hint-placeholder-count="2">
+                  <div class="row" style="border-bottom: {{w.border}}">
+                    <div class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.question}}"></path></svg></div>
+                    <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 10px 0"><span style="font-size: 16px; line-height: 1.3">{{w.title}}</span><span class="meta">{{w.hint}}</span></div>
+                    <svg class="i" style="color: var(--muted)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.chev}}"></path></svg>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 24px; padding-top: 4px">
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; align-items: baseline; justify-content: space-between"><h3 class="sec">Trends</h3><a class="link" href="#">All charts</a></div>
+              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+                <sc-for list="{{tiles}}" as="t" hint-placeholder-count="6">
+                  <div class="card" style="padding: 16px; display: flex; flex-direction: column; gap: 8px">
+                    <div style="display: flex; justify-content: space-between; align-items: center"><span style="font-size: 14px; font-weight: 500">{{t.name}}</span><span class="st {{t.cls}}">{{t.word}}</span></div>
+                    <div><span style="font-size: 36px; font-weight: 600">{{t.value}}</span> <span class="meta">{{t.unit}}</span></div>
+                    <svg class="spark" viewBox="0 0 240 44" preserveAspectRatio="none" aria-hidden="true">
+                      <sc-if value="{{t.hasLim}}" hint-placeholder-val="{{ true }}"><path d="{{t.lim}}" fill="none" stroke="{{t.limColor}}" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></path></sc-if>
+                      <polyline points="{{t.pts}}" fill="none" stroke="var(--accent)" stroke-width="2" vector-effect="non-scaling-stroke"></polyline>
+                      <path d="{{t.dot}}" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke"></path>
+                    </svg>
+                    <span class="meta">{{t.sub}}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <div style="display: flex; align-items: baseline; justify-content: space-between"><h3 class="sec">Latest photo</h3><span class="meta">Yesterday 14:00 · daily</span></div>
+              <div class="card" style="padding: 16px; display: flex; gap: 20px">
+                <img src="/_blob/23d7149f9919d2cca8d07d12af6a0b4e" alt="The tank on 28 Nov at 14:00" style="width: 260px; height: 146px; object-fit: cover; border-radius: 8px; flex: none">
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+                  <p style="font-size: 14px; line-height: 1.4">Planted tank looks healthy. No action needed. <a class="link" href="#">Read more</a></p>
+                  <sc-for list="{{parts}}" as="p" hint-placeholder-count="4">
+                    <div style="display: flex; align-items: center; gap: 8px">
+                      <svg class="i" style="color: var(--muted)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{p.d}}"></path></svg>
+                      <span style="font-size: 14px; font-weight: 500; width: 88px">{{p.name}}</span>
+                      <span class="meta" style="flex: 1">{{p.text}}</span>
+                      <span class="st ok">OK</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1800,"height":1040}}'>
+const I={
+today:'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4',
+plan:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+log:'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+tank:'M6.5 12c.9-3.5 4.9-6 8.5-6s6.1 2.5 7 6c-.9 3.5-3.4 6-7 6s-7.6-2.5-8.5-6zM18 12v.5M7 10.7C7 8 5.6 6 2.7 5.5c-1 1.5-1 5 .2 6.5-1.2 1.5-1.2 5-.2 6.5C5.6 18 7 16 7 13.3',
+claude:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+dose:'M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5.5 12 3c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7z',
+water:'M2 6c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2c1.3 0 1.9.5 2.5 1M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2c1.3 0 1.9.5 2.5 1M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2c1.3 0 1.9.5 2.5 1',
+plant:'M7 20h10M10 20c5.5-2.5.8-6.4 3-10M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8zM14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z',
+eye:'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+level:'M4 4v16M20 4v16M4 9h16',
+more:'M12 5h.01M12 12h.01M12 19h.01',
+check:'M20 6 9 17l-5-5',
+watch:'M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01',
+chev:'M9 18l6-6-6-6',
+question:'M12 22a10 10 0 1 0 0-20a10 10 0 1 0 0 20M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01'
+};
+function spark(vals, lo, hi, limit) {
+  const W = 240, H = 44, n = vals.length;
+  const x = (i) => (n === 1 ? W - 4 : 4 + (i * (W - 8)) / (n - 1));
+  const y = (v) => H - 4 - ((v - lo) / (hi - lo)) * (H - 8);
+  const pts = vals.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ');
+  return { pts, dot: 'M' + x(n - 1).toFixed(1) + ' ' + y(vals[n - 1]).toFixed(1) + 'h.01', hasLim: limit != null, lim: limit == null ? '' : 'M0 ' + y(limit).toFixed(1) + 'H240' };
+}
+const ST = { ok: { cls: 'ok', word: 'OK' }, wa: { cls: 'wa', word: 'Watch' }, na: { cls: 'na', word: 'No limit' } };
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.dark ?? false;
+    const tiles = [
+      { name: 'pH', value: '6.5', unit: '', s: 'wa', sub: 'Watch under 7 · 2 tests', limColor: 'var(--watch)', ...spark([6.8, 6.5], 6.3, 7.2, 7) },
+      { name: 'Nitrite', value: '2.0', unit: 'ppm', s: 'ok', sub: 'Watch over 4 · 2 tests', limColor: 'var(--watch)', ...spark([0.75, 2.0], 0, 4.5, 4) },
+      { name: 'Ammonia', value: '0.2', unit: 'ppm', s: 'ok', sub: 'Watch over 4 · 2 tests', limColor: 'var(--watch)', ...spark([0.5, 0.2], 0, 4.5, 4) },
+      { name: 'Nitrate', value: '40', unit: 'ppm', s: 'na', sub: '1 test', limColor: '', ...spark([40], 0, 50, null) },
+      { name: 'KH', value: '2', unit: 'dKH', s: 'na', sub: '1 test', limColor: '', ...spark([2], 0, 6, null) },
+      { name: 'Phosphate', value: '0', unit: 'ppm', s: 'na', sub: '1 test', limColor: '', ...spark([0], 0, 1, null) }
+    ].map((t) => ({ ...t, ...ST[t.s] }));
+    const navItems = [['Today', 'today'], ['Plan', 'plan'], ['Log', 'log'], ['Tank', 'tank'], ['Claude', 'claude']];
+    return {
+      ic: I,
+      rootClass: dark ? 'tk dark' : 'tk',
+      tiles,
+      phoneTiles: tiles.slice(0, 4),
+      nav: navItems.map(([label, k]) => ({ label, d: I[k], on: label === 'Today' ? 'on' : '' })),
+      waiting: [
+        { title: 'Dr Tim’s ammonia doses are not in the plan', hint: 'Say when the bottle arrives', border: '1px solid var(--line)' },
+        { title: 'Does the tap water conditioner bind ammonia?', hint: 'Check the label', border: '0' }
+      ],
+      parts: [
+        { name: 'Water', text: 'Slightly hazy at the back', d: I.water },
+        { name: 'Algae', text: 'None seen', d: I.eye },
+        { name: 'Plants', text: 'Healthy colour, upright', d: I.plant },
+        { name: 'Water level', text: 'No sign of a low level', d: I.level }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
