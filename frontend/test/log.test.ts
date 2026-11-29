@@ -1,23 +1,104 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TankkeeperApi } from "../src/api";
 import "../src/views/log";
 import type { TkLog } from "../src/views/log";
+import { GALLERY } from "../src/base";
 import { DOSE, TEST } from "../src/buttons";
+import type { LogEntry, PhotoCheck } from "../src/types";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
+
+const ENTRIES: LogEntry[] = [
+  {
+    id: "d1",
+    kind: "dose",
+    time: "2026-11-28T21:18:00+00:00",
+    product: "Bio Boost",
+    amount_ml: 45,
+    why: "Weekly",
+    notes: "After the water change",
+  },
+  {
+    id: "e1",
+    kind: "event",
+    time: "2026-11-28T21:13:00+00:00",
+    tasks: [],
+    water_litres: 45,
+    water_change_percent: 50,
+    why: "pH under 7 twice",
+  },
+  {
+    id: "t1",
+    kind: "test",
+    time: "2026-11-28T20:25:00+00:00",
+    source: "tank",
+    values: { ph: 6.5, kh: 2, ammonia: 0.2 },
+  },
+  {
+    id: "t2",
+    kind: "test",
+    time: "2026-11-28T19:45:00+00:00",
+    source: "tap",
+    values: { ph: 7, nitrate: 40 },
+    notes: "Cold tap",
+  },
+  {
+    id: "e2",
+    kind: "event",
+    time: "2026-11-26T21:00:00+00:00",
+    tasks: ["Topped up", "Removed dead leaves"],
+    water_litres: 5,
+    water_change_percent: null,
+  },
+  {
+    id: "d2",
+    kind: "dose",
+    time: "2026-11-26T12:17:00+00:00",
+    product: "Bio Boost",
+    amount_ml: 5,
+  },
+  {
+    id: "d3",
+    kind: "dose",
+    time: "2026-11-25T12:00:00+00:00",
+    product: "Easy Green",
+    amount_ml: 1.5,
+  },
+];
+
+const PHOTO: PhotoCheck = {
+  id: "c1",
+  time: "2026-11-28T14:00:00+00:00",
+  reason: "daily",
+  content_type: "image/jpeg",
+  asked: true,
+  summary: "Healthy plants, no algae",
+  issue: false,
+  suggestion: null,
+  seen: {},
+  note: null,
+  state: null,
+  proposal_ids: [],
+  photo_url: "/api/tankkeeper/photo/c1",
+  embed: null,
+  area: null,
+  question: null,
+  tiles: 0,
+};
+
+const PRUNED: PhotoCheck = {
+  ...PHOTO,
+  id: "c2",
+  time: "2026-11-25T14:00:00+00:00",
+  reason: "manual",
+  photo_url: null,
+  issue: true,
+  summary: "Algae on the glass",
+};
 
 function connection(): FakeConnection {
   return new FakeConnection()
-    .on("get_log", {
-      entries: [
-        {
-          id: "1",
-          kind: "dose",
-          time: "2026-11-26T12:00:00+00:00",
-          product: "Easy Green",
-          amount_ml: 1,
-        },
-      ],
-    })
+    .on("get_log", { entries: ENTRIES })
+    .on("list_photos", { photos: [PHOTO, PRUNED] })
     .on("list_products", { products: [{ id: "p1", name: "Easy Green" }] })
     .on("record_dose", { recorded: true })
     .on("record_test", { recorded: true });
@@ -29,27 +110,211 @@ function save(element: Element, selector: string, detail: Record<string, unknown
   );
 }
 
-describe("tk-log", () => {
-  it("shows the newest entries and filters by kind", async () => {
-    const conn = connection();
-    const element = mount<TkLog>("tk-log", { api: new TankkeeperApi(conn) });
-    await settle(element);
-    expect(conn.last("get_log").args).toEqual({ kind: "all", limit: 100 });
-    expect(text(element)).toContain("Dose: Easy Green 1 ml");
+async function open(conn = connection()): Promise<TkLog> {
+  const element = mount<TkLog>("tk-log", { api: new TankkeeperApi(conn, "UTC") });
+  await settle(element);
+  return element;
+}
 
-    const select = find(element, "select.kind") as HTMLSelectElement;
-    select.value = "test";
-    select.dispatchEvent(new Event("change"));
+function rows(element: Element): (string | null)[] {
+  return findAll(element, "li[data-entry]").map((row) => row.getAttribute("data-entry"));
+}
+
+function cells(element: Element, selector: string): string[][] {
+  return findAll(element, `${selector} tbody tr`).map((row) => findAll(row, "td, th").map(text));
+}
+
+describe("tk-log", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-29T10:00:00+00:00"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("shows the log and the photos on a rail of days, newest first", async () => {
+    const conn = connection();
+    const element = await open(conn);
+    expect(conn.last("get_log").args).toEqual({ kind: "all", limit: 100 });
+    expect(conn.last("list_photos").args).toEqual({ limit: 20 });
+
+    expect(findAll(element, ".day h3").map(text)).toEqual([
+      "Yesterday, Sat 28 Nov",
+      "Thu 26 Nov",
+      "Wed 25 Nov",
+    ]);
+    expect(rows(element)).toEqual(["d1", "e1", "t1", "t2", "c1", "e2", "d2", "c2", "d3"]);
+    expect(findAll(element, "li[data-entry] .time").map(text).slice(0, 5)).toEqual([
+      "21:18",
+      "21:13",
+      "20:25",
+      "19:45",
+      "14:00",
+    ]);
+  });
+
+  it("gives each kind its icon and its own words", async () => {
+    const element = await open();
+    const row = (id: string): Element => find(element, `li[data-entry="${id}"]`);
+
+    expect(find(row("d1"), ".dot").className).toContain("dose");
+    expect(find(row("d1"), ".dot path").getAttribute("d")).toBe(DOSE);
+    expect(text(find(row("d1"), ".name"))).toBe("Bio Boost");
+    expect(text(find(row("d1"), ".amount"))).toBe("45 ml");
+    expect(text(find(row("d1"), ".detail"))).toBe("Weekly · After the water change");
+    expect(findAll(row("d2"), ".detail")).toHaveLength(0);
+
+    expect(text(find(row("e1"), ".name"))).toBe("Water change");
+    expect(text(find(row("e1"), ".amount"))).toBe("50% · 45 l");
+    expect(text(find(row("e1"), ".detail"))).toBe("pH under 7 twice");
+    expect(text(find(row("e2"), ".name"))).toBe("Topped up. Removed dead leaves");
+    expect(text(find(row("e2"), ".amount"))).toBe("5 l");
+    expect(find(row("e1"), ".dot path").getAttribute("d")).not.toBe(
+      find(row("e2"), ".dot path").getAttribute("d"),
+    );
+
+    expect(find(row("t1"), ".dot").className).toContain("test");
+    expect(find(row("t1"), ".dot path").getAttribute("d")).toBe(TEST);
+    expect(text(find(row("t1"), ".name"))).toBe("Tank test");
+    expect(findAll(row("t1"), ".reading").map(text)).toEqual(["NH3 0.2", "pH 6.5", "KH 2"]);
+    expect(text(find(row("t2"), ".name"))).toBe("Tap water test");
+    expect(find(row("t2"), ".dot path").getAttribute("d")).not.toBe(TEST);
+    expect(findAll(row("t2"), ".reading").map(text)).toEqual(["NO3 40", "pH 7"]);
+    expect(text(find(row("t2"), ".detail"))).toBe("Cold tap");
+  });
+
+  it("names an event with nothing in it", async () => {
+    const conn = connection().on("get_log", {
+      entries: [{ id: "e3", kind: "event", time: "2026-11-28T09:00:00+00:00" }],
+    });
+    const element = await open(conn);
+    expect(text(find(element, 'li[data-entry="e3"] .name'))).toBe("Event");
+    expect(findAll(element, 'li[data-entry="e3"] .amount')).toHaveLength(0);
+  });
+
+  it("shows a photo check's photo in place of its icon, and opens the photos", async () => {
+    const element = await open();
+    const kept = find(element, 'li[data-entry="c1"]');
+    expect(find(kept, ".dot img").getAttribute("src")).toBe("/api/tankkeeper/photo/c1");
+    expect(text(find(kept, ".name"))).toBe("Daily photo");
+    expect(text(find(kept, ".detail"))).toBe("Healthy plants, no algae");
+    expect(findAll(kept, ".state")).toHaveLength(0);
+
+    const pruned = find(element, 'li[data-entry="c2"]');
+    expect(findAll(pruned, ".dot img")).toHaveLength(0);
+    expect(findAll(pruned, ".dot path")).toHaveLength(1);
+    expect(text(find(pruned, ".name"))).toBe("Check now photo");
+    expect(text(find(pruned, ".state"))).toBe("Issue found");
+
+    const opened: boolean[] = [];
+    element.addEventListener(GALLERY, (event) =>
+      opened.push((event as CustomEvent<boolean>).detail),
+    );
+    find(kept, "button.open-photo").click();
+    expect(opened).toEqual([true]);
+  });
+
+  it("filters by kind with chips, asking only for what it shows", async () => {
+    const conn = connection();
+    const element = await open(conn);
+    expect(findAll(element, ".kinds button").map(text)).toEqual([
+      "All",
+      "Doses",
+      "Tests",
+      "Events",
+      "Photos",
+    ]);
+    expect(text(find(element, ".kinds button[aria-pressed=true]"))).toBe("All");
+
+    conn.on("get_log", { entries: ENTRIES.filter((entry) => entry.kind === "test") });
+    find(element, ".kinds button.test").click();
     await settle(element);
     expect(conn.last("get_log").args).toEqual({ kind: "test", limit: 100 });
+    expect(text(find(element, ".kinds button[aria-pressed=true]"))).toBe("Tests");
+    expect(rows(element)).toEqual(["t1", "t2"]);
+
+    const asked = (type: string): number =>
+      conn.types().filter((sent) => sent === `tankkeeper/${type}`).length;
+    const logs = asked("get_log");
+    const photos = asked("list_photos");
+    find(element, ".kinds button.photo").click();
+    await settle(element);
+    expect(asked("get_log")).toBe(logs);
+    expect(asked("list_photos")).toBe(photos + 1);
+    expect(rows(element)).toEqual(["c1", "c2"]);
+  });
+
+  it("says why the log is empty", async () => {
+    const conn = connection().on("get_log", { entries: [] }).on("list_photos", { photos: [] });
+    const element = await open(conn);
+    expect(findAll(element, "ol.rail")).toHaveLength(0);
+    expect(text(find(element, ".empty"))).toBe(
+      "Nothing recorded yet. Record a dose or a test to start the log.",
+    );
+  });
+
+  it("shows trends: product totals, a test table and an events table", async () => {
+    const element = await open();
+    expect(text(find(element, ".views button[aria-pressed=true]"))).toBe("Timeline");
+    find(element, ".views button.trends").click();
+    await settle(element);
+    expect(text(find(element, ".views button[aria-pressed=true]"))).toBe("Trends");
+    expect(findAll(element, "ol.rail")).toHaveLength(0);
+
+    expect(cells(element, "table.totals")).toEqual([
+      ["Bio Boost", "2", "50 ml", "Sat 28 Nov"],
+      ["Easy Green", "1", "1.5 ml", "Wed 25 Nov"],
+    ]);
+
+    expect(findAll(element, "table.tests thead th").map(text)).toEqual([
+      "Reading",
+      "Sat 28 Nov 20:25",
+      "Sat 28 Nov 19:45 · Tap",
+    ]);
+    expect(cells(element, "table.tests")).toEqual([
+      ["Ammonia (ppm)", "0.2", "–"],
+      ["Nitrate (ppm)", "–", "40"],
+      ["pH", "6.5", "7"],
+      ["KH (dKH)", "2", "–"],
+    ]);
+
+    expect(cells(element, "table.events")).toEqual([
+      ["Sat 28 Nov 21:13", "Water change · 50% · 45 l", "pH under 7 twice"],
+      ["Thu 26 Nov 21:00", "Topped up. Removed dead leaves · 5 l", ""],
+    ]);
+
+    find(element, ".views button.timeline").click();
+    await settle(element);
+    expect(findAll(element, "ol.rail")).toHaveLength(1);
+  });
+
+  it("leaves out a trends table with nothing in it", async () => {
+    const conn = connection().on("get_log", {
+      entries: ENTRIES.filter((entry) => entry.kind === "dose"),
+    });
+    const element = await open(conn);
+    find(element, ".views button.trends").click();
+    await settle(element);
+    expect(findAll(element, "table.totals")).toHaveLength(1);
+    expect(findAll(element, "table.tests")).toHaveLength(0);
+    expect(findAll(element, "table.events")).toHaveLength(0);
+
+    conn.on("get_log", { entries: [] });
+    find(element, ".kinds button.event").click();
+    await settle(element);
+    expect(findAll(element, "table")).toHaveLength(0);
+    expect(text(find(element, ".empty"))).toBe(
+      "Nothing recorded yet. Record a dose or a test to start the log.",
+    );
   });
 
   it("records a dose and a test from two buttons, each with its own dialog", async () => {
     const conn = connection();
-    const element = mount<TkLog>("tk-log", { api: new TankkeeperApi(conn) });
-    await settle(element);
+    const element = await open(conn);
     expect(findAll(element, "tk-form")).toEqual([]);
-    const buttons = findAll(element, "button.with-icon").map((button) => [
+    const buttons = findAll(element, ".record button.with-icon").map((button) => [
       button.className,
       text(button),
       button.querySelector("path")?.getAttribute("d"),
@@ -59,7 +324,7 @@ describe("tk-log", () => {
       ["test with-icon", "Record a test result", TEST],
     ]);
 
-    find(element, "button.dose").click();
+    find(element, ".record button.dose").click();
     await settle(element);
     expect(find(element, "tk-dialog.dose").getAttribute("heading")).toBe("Record a dose");
     const dose = find(element, "tk-dialog tk-form.dose") as unknown as {
@@ -71,7 +336,7 @@ describe("tk-log", () => {
     expect(conn.last("record_dose").args).toEqual({ product: "Easy Green", amount_ml: 2 });
     expect(findAll(element, "tk-dialog")).toEqual([]);
 
-    find(element, "button.test").click();
+    find(element, ".record button.test").click();
     await settle(element);
     expect(find(element, "tk-dialog.test").getAttribute("heading")).toBe("Record a test result");
     save(element, "tk-form.test", { source: "tap", ph: 7.4, ammonia: 0, notes: "Cloudy" });
@@ -83,13 +348,13 @@ describe("tk-log", () => {
     });
     expect(findAll(element, "tk-dialog")).toEqual([]);
 
-    find(element, "button.test").click();
+    find(element, ".record button.test").click();
     await settle(element);
     save(element, "tk-form.test", { nitrate: 10 });
     await settle(element);
     expect(conn.last("record_test").args).toEqual({ values: { nitrate: 10 } });
 
-    find(element, "button.test").click();
+    find(element, ".record button.test").click();
     await settle(element);
     save(element, "tk-form.test", {});
     await settle(element);
@@ -99,9 +364,8 @@ describe("tk-log", () => {
 
   it("shows why a dose was not recorded inside its dialog, which stays open", async () => {
     const conn = connection().fail("record_dose", "not_found", "No product Excel");
-    const element = mount<TkLog>("tk-log", { api: new TankkeeperApi(conn) });
-    await settle(element);
-    find(element, "button.dose").click();
+    const element = await open(conn);
+    find(element, ".record button.dose").click();
     await settle(element);
     save(element, "tk-form.dose", { product: "Excel", amount_ml: 2 });
     await settle(element);

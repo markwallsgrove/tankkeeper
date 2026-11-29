@@ -57,12 +57,18 @@ const DAY_NAME_YEAR = new Intl.DateTimeFormat("en-GB", {
 });
 const NEAR: Record<number, string> = { [-1]: "Yesterday", 0: "Today", 1: "Tomorrow" };
 
+/** A YYYY-MM-DD day in short words, such as "Tue 1 Dec". The year shows when it is not today's. */
+export function dayName(day: string, today: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  return (day.slice(0, 4) === today.slice(0, 4) ? DAY_NAME : DAY_NAME_YEAR)
+    .format(date)
+    .replace(",", "");
+}
+
 /** A YYYY-MM-DD day in words, such as "Today, Sun 29 Nov" or "Tue 1 Dec". The year shows when it is not today's. */
 export function dayTitle(day: string, today: string): string {
   const date = new Date(`${day}T00:00:00Z`);
-  const name = (day.slice(0, 4) === today.slice(0, 4) ? DAY_NAME : DAY_NAME_YEAR)
-    .format(date)
-    .replace(",", "");
+  const name = dayName(day, today);
   const offset = Math.round((date.getTime() - new Date(`${today}T00:00:00Z`).getTime()) / DAY);
   const near = NEAR[offset];
   return near === undefined ? name : `${near}, ${name}`;

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   changeText,
+  dayName,
   dayTitle,
   isoDate,
   logText,
@@ -38,6 +39,11 @@ describe("format", () => {
     expect(dayTitle("2026-11-28", "2026-11-29")).toBe("Yesterday, Sat 28 Nov");
     expect(dayTitle("2026-12-01", "2026-11-29")).toBe("Tue 1 Dec");
     expect(dayTitle("2027-01-04", "2026-11-29")).toBe("Mon 4 Jan 2027");
+  });
+
+  it("names a day and a time in short words, with the year only when it is not this year's", () => {
+    expect(dayName("2026-11-28", "2026-11-29")).toBe("Sat 28 Nov");
+    expect(dayName("2025-12-31", "2026-11-29")).toBe("Wed 31 Dec 2025");
   });
 
   it("gives today's local date", () => {
