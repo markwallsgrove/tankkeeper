@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   changeText,
+  dayTitle,
   isoDate,
   logText,
   relativeTime,
@@ -29,6 +30,14 @@ describe("format", () => {
     expect(ago("2026-11-24T12:00:00Z")).toBe("2 days ago");
     expect(ago("2026-11-19T12:00:01Z")).toBe("6 days ago");
     expect(ago("2026-11-19T12:00:00Z")).toBe(isoDate(new Date("2026-11-19T12:00:00Z")));
+  });
+
+  it("names a day in friendly words, relative to today", () => {
+    expect(dayTitle("2026-11-29", "2026-11-29")).toBe("Today, Sun 29 Nov");
+    expect(dayTitle("2026-11-30", "2026-11-29")).toBe("Tomorrow, Mon 30 Nov");
+    expect(dayTitle("2026-11-28", "2026-11-29")).toBe("Yesterday, Sat 28 Nov");
+    expect(dayTitle("2026-12-01", "2026-11-29")).toBe("Tue 1 Dec");
+    expect(dayTitle("2027-01-04", "2026-11-29")).toBe("Mon 4 Jan 2027");
   });
 
   it("gives today's local date", () => {

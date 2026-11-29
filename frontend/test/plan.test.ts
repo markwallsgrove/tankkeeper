@@ -3,7 +3,8 @@ import { TankkeeperApi } from "../src/api";
 import "../src/views/plan";
 import type { TkWeek } from "../src/tk-week";
 import type { TkPlan } from "../src/views/plan";
-import { DELETE, HISTORY, PENCIL } from "../src/buttons";
+import type { TkMenu } from "../src/tk-menu";
+import { CHECK, DELETE, DOSE, HISTORY, PENCIL, SKIP, TEST } from "../src/buttons";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
 
 const reminders = {
@@ -72,7 +73,31 @@ function connection(): FakeConnection {
     .on("get_history", { history: [] })
     .on("add_task", { applied: true })
     .on("update_task", { applied: true })
-    .on("remove_task", { applied: true });
+    .on("remove_task", { applied: true })
+    .on("complete_task", { applied: true })
+    .on("skip_task", { applied: true });
+}
+
+/** The task's ⋮ menu. */
+function menuOf(element: Element, taskId: string): TkMenu {
+  return find(element, `li[data-task='${taskId}'] tk-menu`) as unknown as TkMenu;
+}
+
+/** Run an item from the task's ⋮ menu, and confirm it when it asks. */
+async function pick(element: TkPlan, taskId: string, className: string): Promise<void> {
+  const menu = menuOf(element, taskId);
+  find(menu, "ha-icon-button.more").click();
+  await settle(element);
+  find(menu, `button.${className}`).click();
+  await settle(element);
+  if (findAll(menu, "[role=alertdialog]").length > 0) {
+    find(menu, "button.confirm").click();
+    await settle(element);
+  }
+}
+
+function headings(element: Element): string[] {
+  return findAll(element, ".day h3").map((heading) => heading.textContent.trim());
 }
 
 function save(element: Element, selector: string, detail: Record<string, unknown>): void {
@@ -101,19 +126,99 @@ describe("tk-plan", () => {
     expect(conn.last("get_plan").args).toEqual({ start: "2026-11-27", end: "2026-12-24" });
   });
 
-  it("shows four weeks of tasks by day", async () => {
-    const conn = connection();
+  it("shows four weeks on a rail of days: every day this week, then the days with tasks", async () => {
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-23",
+      tasks: [...tasks, occurrence, { ...tasks[0], id: "t9", date: "2026-12-10" }],
+      series,
+      reminders,
+    });
     const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
     await settle(element);
 
     expect(conn.last("get_plan").args).toEqual({ start: "2026-11-26", end: "2026-12-23" });
-    expect(findAll(element, "h3").map((heading) => heading.textContent)).toEqual([
-      "2026-11-26",
-      "2026-11-27",
-      "2026-11-28",
+    expect(headings(element)).toEqual([
+      "Today, Thu 26 Nov",
+      "Tomorrow, Fri 27 Nov",
+      "Sat 28 Nov",
+      "Sun 29 Nov",
+      "Mon 30 Nov",
+      "Tue 1 Dec",
+      "Wed 2 Dec",
+      "Thu 10 Dec",
     ]);
-    expect(text(element)).toContain("09:00 Test water");
-    expect(text(element)).toContain("complete · Done");
+    expect(findAll(element, ".day.today")).toHaveLength(1);
+    expect(text(find(element, ".day[data-day='2026-11-29']"))).toContain("Nothing planned");
+    expect(text(find(element, ".head"))).toContain("To Wed 23 Dec");
+    expect(text(find(element, ".end"))).toBe("End of the plan · Wed 23 Dec");
+
+    const row = find(element, "li[data-task=t1]");
+    expect(find(row, ".time").textContent.trim()).toBe("09:00");
+    expect(find(row, ".name").textContent.trim()).toBe("Test water");
+    expect(text(find(element, "li[data-task=t2]"))).toContain("Done");
+  });
+
+  it("lists a day's tasks by time, those without a time first", async () => {
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-23",
+      tasks: [
+        { ...tasks[0], id: "late", time: "18:00" },
+        { ...tasks[0], id: "early", time: "08:00" },
+        { ...tasks[0], id: "none", time: null },
+      ],
+      series: [],
+      reminders,
+    });
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
+    await settle(element);
+
+    expect(findAll(element, "li[data-task]").map((row) => row.getAttribute("data-task"))).toEqual([
+      "none",
+      "early",
+      "late",
+    ]);
+  });
+
+  it("draws each task's kind as an icon on the rail", async () => {
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(connection()) });
+    await settle(element);
+    const dot = (taskId: string): [string, string | null] => {
+      const found = find(element, `li[data-task='${taskId}'] .dot`);
+      return [found.className, found.querySelector("path")?.getAttribute("d") ?? null];
+    };
+
+    expect(dot("t1")).toEqual(["dot test", TEST]);
+    expect(dot("t2")).toEqual(["dot dose", DOSE]);
+    expect(dot("s1@2026-11-28")[0]).toBe("dot task");
+  });
+
+  it("ticks an open task off from today or earlier, and shows done and skipped ones", async () => {
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-23",
+      tasks: [...tasks, occurrence, { ...tasks[0], id: "t3", state: "skip" }],
+      series,
+      reminders,
+    });
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
+    await settle(element);
+
+    const tick = find(element, "li[data-task=t1] ha-icon-button.complete") as HTMLElement & {
+      path: string;
+    };
+    expect([tick.getAttribute("label"), tick.path]).toEqual(["Done", CHECK]);
+    expect(findAll(element, "li[data-task='s1@2026-11-28'] ha-icon-button.complete")).toHaveLength(
+      0,
+    );
+    expect(findAll(element, "li[data-task=t2] ha-icon-button.complete")).toHaveLength(0);
+    expect(find(element, "li[data-task=t2] .state").textContent.trim()).toBe("Done");
+    expect(find(element, "li[data-task=t3] .state").textContent.trim()).toBe("Skipped");
+
+    tick.click();
+    await settle(element);
+    expect(conn.last("complete_task").args).toEqual({ task_id: "t1" });
   });
 
   it("shows a task without a time, and errors", async () => {
@@ -128,9 +233,9 @@ describe("tk-plan", () => {
       .fail("remove_task", "not_found", "No task t1");
     const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
     await settle(element);
-    expect(find(element, "li[data-task=t1] .grow").textContent.trim()).toBe("Test water");
-    find(element, "li[data-task=t1] ha-icon-button.remove").click();
-    await settle(element);
+    expect(find(element, "li[data-task=t1] .time").textContent.trim()).toBe("");
+    expect(find(element, "li[data-task=t1] .name").textContent.trim()).toBe("Test water");
+    await pick(element, "t1", "remove");
     expect(find(element, ".error").textContent).toBe("No task t1");
   });
 
@@ -145,23 +250,28 @@ describe("tk-plan", () => {
     const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
     await settle(element);
     expect(text(element)).toContain("No tasks in the next four weeks");
+    expect(findAll(element, ".day")).toHaveLength(0);
   });
 
-  it("gives each task edit, history and remove icon buttons, each named", async () => {
-    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(connection()) });
+  it("puts skip, edit, history and remove in each task's ⋮ menu, and remove asks first", async () => {
+    const conn = connection();
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
     await settle(element);
 
-    const buttons = findAll(element, "li[data-task=t1] .actions ha-icon-button").map((button) => [
-      button.getAttribute("label"),
-      (button as unknown as { path: string }).path,
+    const items = (taskId: string): [string, string, string | undefined][] =>
+      menuOf(element, taskId).items.map((item) => [item.label, item.icon, item.confirm]);
+    expect(items("t1")).toEqual([
+      ["Skip", SKIP, undefined],
+      ["Edit", PENCIL, undefined],
+      ["History", HISTORY, undefined],
+      ["Remove", DELETE, "Remove this task?"],
     ]);
-    expect(buttons).toEqual([
-      ["Edit", PENCIL],
-      ["History", HISTORY],
-      ["Remove", DELETE],
-    ]);
+    expect(items("t2").map(([label]) => label)).toEqual(["Edit", "History", "Remove"]);
     expect(findAll(element, "li[data-task=t1] details")).toEqual([]);
-    expect(find(element, "li[data-task=t1] .detail").textContent.trim()).toBe("open");
+    expect(findAll(element, "li[data-task=t1] .detail")).toEqual([]);
+
+    await pick(element, "t1", "skip");
+    expect(conn.last("skip_task").args).toEqual({ task_id: "t1" });
   });
 
   it("adds a repeating task", async () => {
@@ -210,10 +320,7 @@ describe("tk-plan", () => {
     const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
     await settle(element);
     const selector = "tk-dialog.edit tk-form";
-    const edit = async (taskId: string): Promise<void> => {
-      find(element, `li[data-task='${taskId}'] ha-icon-button.edit`).click();
-      await settle(element);
-    };
+    const edit = (taskId: string): Promise<void> => pick(element, taskId, "edit");
     await edit("s1@2026-11-28");
     const form = find(element, selector) as unknown as {
       fields: { name: string }[];
@@ -263,14 +370,17 @@ describe("tk-plan", () => {
     const conn = connection();
     const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
     await settle(element);
-    expect(findAll(find(element, "li[data-task=t1]"), "ha-icon-button.remove-future")).toEqual([]);
+    expect(menuOf(element, "t1").items.map((item) => item.className)).not.toContain(
+      "remove-future",
+    );
+    expect(menuOf(element, "s1@2026-11-28").items.at(-1)?.confirm).toBe(
+      "Remove this and every later one?",
+    );
 
-    find(element, "li[data-task='s1@2026-11-28'] ha-icon-button.remove").click();
-    await settle(element);
+    await pick(element, "s1@2026-11-28", "remove");
     expect(conn.last("remove_task").args).toEqual({ task_id: "s1@2026-11-28" });
 
-    find(element, "li[data-task='s1@2026-11-28'] ha-icon-button.remove-future").click();
-    await settle(element);
+    await pick(element, "s1@2026-11-28", "remove-future");
     expect(conn.last("remove_task").args).toEqual({ task_id: "s1@2026-11-28", scope: "future" });
   });
 
@@ -331,7 +441,7 @@ describe("tk-plan", () => {
     await settle(element);
     week.dispatchEvent(new CustomEvent("tk-week-change", { detail: "2026-11-30" }));
     await settle(element);
-    expect(text(find(element, ".filter"))).toContain("Showing 2026-12-01");
+    expect(text(find(element, ".filter"))).toContain("Showing Tue 1 Dec");
   });
 
   it("drops the day filter when a reload moves the day out of the plan", async () => {
@@ -355,25 +465,25 @@ describe("tk-plan", () => {
     const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(connection()) });
     await settle(element);
     const week = find(element, "tk-week");
-    const pick = async (day: string): Promise<void> => {
+    const pickDay = async (day: string): Promise<void> => {
       week.dispatchEvent(new CustomEvent("tk-pick-day", { detail: day }));
       await settle(element);
     };
 
-    await pick("2026-11-27");
-    expect(findAll(element, "h3").map((heading) => heading.textContent)).toEqual(["2026-11-27"]);
+    await pickDay("2026-11-27");
+    expect(headings(element)).toEqual(["Tomorrow, Fri 27 Nov"]);
     expect((week as unknown as TkWeek).picked).toBe("2026-11-27");
-    expect(text(find(element, ".filter"))).toContain("Showing 2026-11-27");
+    expect(text(find(element, ".filter"))).toContain("Showing Tomorrow, Fri 27 Nov");
 
-    await pick("2026-11-27");
-    expect(findAll(element, "h3")).toHaveLength(3);
+    await pickDay("2026-11-27");
+    expect(headings(element)).toHaveLength(7);
 
-    await pick("2026-11-30");
-    expect(findAll(element, "h3")).toEqual([]);
-    expect(text(element)).toContain("No tasks on 2026-11-30");
+    await pickDay("2026-11-30");
+    expect(headings(element)).toEqual(["Mon 30 Nov"]);
+    expect(text(find(element, ".day"))).toContain("Nothing planned");
     find(element, ".filter button").click();
     await settle(element);
-    expect(findAll(element, "h3")).toHaveLength(3);
+    expect(headings(element)).toHaveLength(7);
     expect(findAll(element, ".filter")).toEqual([]);
   });
 
@@ -416,8 +526,7 @@ describe("tk-plan", () => {
     const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
     await settle(element);
 
-    find(element, "li[data-task=t1] ha-icon-button.edit").click();
-    await settle(element);
+    await pick(element, "t1", "edit");
     const form = find(element, "tk-dialog.edit tk-form") as unknown as { values: { id: string } };
     expect(form.values.id).toBe("t1");
     save(element, "tk-dialog.edit tk-form", { state: "skip" });
@@ -425,26 +534,23 @@ describe("tk-plan", () => {
     expect(conn.last("update_task").args).toEqual({ task_id: "t1", state: "skip" });
     expect(findAll(element, "tk-dialog")).toEqual([]);
 
-    find(element, "li[data-task=t1] ha-icon-button.remove").click();
-    await settle(element);
+    await pick(element, "t1", "remove");
     expect(conn.last("remove_task").args).toEqual({ task_id: "t1" });
   });
 
-  it("opens and closes a task's history from its icon button", async () => {
+  it("opens and closes a task's history from its ⋮ menu", async () => {
     const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(connection()) });
     await settle(element);
     expect(findAll(element, "li[data-task=t1] tk-history")).toEqual([]);
 
-    find(element, "li[data-task=t1] ha-icon-button.history").click();
-    await settle(element);
+    await pick(element, "t1", "history");
     const history = find(element, "li[data-task=t1] tk-history") as unknown as {
       collection: string;
       recordId: string;
     };
     expect([history.collection, history.recordId]).toEqual(["tasks", "t1"]);
 
-    find(element, "li[data-task=t1] ha-icon-button.history").click();
-    await settle(element);
+    await pick(element, "t1", "history");
     expect(findAll(element, "li[data-task=t1] tk-history")).toEqual([]);
   });
 

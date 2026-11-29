@@ -40,7 +40,13 @@ function connection(): FakeConnection {
   return new FakeConnection()
     .on("get_status", { status: null, checked: null, rules: [], stage: null, settings: {} })
     .on("get_tank", { tank: { name: "Nano" }, water: null, proposals_waiting: 0 })
-    .on("get_plan", { start: "", end: "", tasks: [], reminders: {} })
+    .on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-23",
+      tasks: [],
+      series: [],
+      reminders: {},
+    })
     .on("get_log", { entries: [] })
     .on("get_light", { today: "2026-11-26", lights: [], next_change: null })
     .on("list_proposals", { proposals: [] })
