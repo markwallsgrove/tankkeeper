@@ -6,6 +6,7 @@ import { DELETED } from "../src/tk-delete-conversation";
 import type { TkDeleteConversation } from "../src/tk-delete-conversation";
 import type { Conversation, Message } from "../src/types";
 import { RENAME } from "../src/buttons";
+import { shortTime } from "../src/format";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
 
 const panelChat: Conversation = {
@@ -100,6 +101,18 @@ describe("tk-chat-list", () => {
     expect(panel.classList.contains("active")).toBe(true);
     expect(find(panel, "button.open").getAttribute("aria-current")).toBe("true");
     expect(assist.classList.contains("active")).toBe(false);
+  });
+
+  it("tells chats with the same name apart by their time to the minute", async () => {
+    const earlier = { ...panelChat, id: "panel_b", updated: "2026-11-26T09:05:00+00:00" };
+    const conn = connection().on("list_conversations", {
+      conversations: [panelChat, earlier, assistChat],
+    });
+    const element = await list(conn);
+
+    expect(text(find(element, "li[data-id=panel_a]"))).toContain(shortTime(panelChat.updated));
+    expect(text(find(element, "li[data-id=panel_b]"))).toContain(shortTime(earlier.updated));
+    expect(text(find(element, 'li[data-id="01JABCDEF"]'))).toContain("yesterday");
   });
 
   it("opens a chat with one click", async () => {

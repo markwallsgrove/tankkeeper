@@ -494,12 +494,20 @@ describe("tk-chat", () => {
       "get_reviews",
       'Let\'s discuss the review "Ammonia is up" (review r1).',
     ],
+    [
+      { kind: "note", id: "n1" },
+      "list_notes",
+      'Let\'s answer the open question "Is the tap water safe?" (note n1).',
+    ],
     [{ kind: "status", id: "now" }, "chat_agent", "Let's discuss the tank's status now."],
   ])("fills in the first message to discuss %o", async (start, command, words) => {
     const conn = connection()
       .on("list_proposals", { proposals: [proposal] })
       .on("list_photos", { photos: [{ id: "c1", summary: "Algae on the glass" }] })
-      .on("get_reviews", { reviews: [{ id: "r1", result: "Ammonia is up" }] });
+      .on("get_reviews", { reviews: [{ id: "r1", result: "Ammonia is up" }] })
+      .on("list_notes", {
+        notes: [{ id: "n1", kind: "question", text: "Is the tap water safe?" }],
+      });
     const element = await chat(conn, start);
 
     expect(conn.types()).toContain(`tankkeeper/${command}`);
@@ -511,13 +519,35 @@ describe("tk-chat", () => {
     [{ kind: "proposal", id: "p9" }, "Let's discuss the waiting change p9."],
     [{ kind: "photo", id: "c9" }, "Let's discuss photo check c9."],
     [{ kind: "review", id: "r9" }, "Let's discuss review r9."],
+    [{ kind: "note", id: "n9" }, "Let's discuss note n9."],
   ])("names only the id when %o is not found", async (start, words) => {
     const conn = connection()
       .on("list_photos", { photos: [{ id: "c1", summary: null }] })
-      .on("get_reviews", { reviews: [] });
+      .on("get_reviews", { reviews: [] })
+      .on("list_notes", { notes: [] });
     const element = await chat(conn, start);
 
     expect(draft(element)).toBe(words);
+  });
+
+  it("sends what the owner asked as soon as the chat is ready", async () => {
+    const conn = connection();
+    const element = await chat(conn, { kind: "ask", id: "Why is the water cloudy?" });
+
+    expect(processed(conn).map((message) => message.text)).toEqual(["Why is the water cloudy?"]);
+    expect(findAll(element, ".message.user").map((item) => item.textContent.trim())).toEqual([
+      "Why is the water cloudy?",
+    ]);
+    expect(findAll(element, ".message.assistant").length).toBe(1);
+    expect(draft(element)).toBe("");
+  });
+
+  it("keeps what the owner asked in the box when no agent is ready", async () => {
+    const conn = connection(false);
+    const element = await chat(conn, { kind: "ask", id: "Why is the water cloudy?" });
+
+    expect(processed(conn)).toEqual([]);
+    expect(element.draft).toBe("Why is the water cloudy?");
   });
 
   it("names only the id when the waiting changes cannot be looked up", async () => {

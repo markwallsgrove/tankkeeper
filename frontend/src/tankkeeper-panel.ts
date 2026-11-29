@@ -8,7 +8,7 @@ import {
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { TankkeeperApi } from "./api";
-import { CHAT, GALLERY, type ChatStart } from "./base";
+import { CHAT, GALLERY, PAGE, type ChatStart } from "./base";
 import { icon } from "./buttons";
 import { settingsButton } from "./settings";
 import { tokens } from "./tokens";
@@ -16,6 +16,7 @@ import type { HomeAssistant, PanelInfo, Route } from "./types";
 import "./views/chat";
 import type { TkChat } from "./views/chat";
 import "./views/claude";
+import "./views/claude-home";
 import "./views/conversations";
 import "./views/decisions";
 import "./views/gallery";
@@ -78,6 +79,7 @@ const AREAS: Area[] = [
     label: "Claude",
     icon: mdiMessageTextOutline,
     pages: [
+      ["ask", "Ask"],
       ["chat", "Chat"],
       ["conversations", "Conversations"],
       ["decisions", "Decisions"],
@@ -260,6 +262,9 @@ export class TankkeeperPanel extends LitElement {
     this.addEventListener(CHAT, (event) => {
       this.openChat((event as CustomEvent<ChatStart>).detail);
     });
+    this.addEventListener(PAGE, (event) => {
+      this.page = (event as CustomEvent<string>).detail;
+    });
     this.addEventListener(GALLERY, (event) => {
       void this.openGallery((event as CustomEvent<boolean>).detail);
     });
@@ -327,6 +332,8 @@ export class TankkeeperPanel extends LitElement {
 
   private view(): TemplateResult {
     switch (this.page) {
+      case "ask":
+        return html`<tk-claude-home .api=${this.api} .narrow=${this.narrow}></tk-claude-home>`;
       case "chat":
         return html`${this.chat}`;
       case "plan":

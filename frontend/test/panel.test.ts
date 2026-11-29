@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/tankkeeper-panel";
 import type { TankkeeperPanel } from "../src/tankkeeper-panel";
-import { openChat, openGallery } from "../src/base";
+import { openChat, openGallery, openPage as askForPage } from "../src/base";
 import type { TkChat } from "../src/views/chat";
 import { FakeConnection, find, findAll, hassWith, mount, settle } from "./fake";
 
@@ -98,6 +98,7 @@ const AREAS: [string, [Page, ...Page[]]][] = [
   [
     "claude",
     [
+      ["ask", "tk-claude-home"],
       ["chat", "tk-chat"],
       ["conversations", "tk-conversations"],
       ["decisions", "tk-decisions"],
@@ -299,6 +300,28 @@ describe("tankkeeper-panel", () => {
     await openPage(element, "log");
     await openPage(element, "claude", "chat");
     expect(find(element, "tk-chat")).toBe(chat);
+  });
+
+  it("opens a page when a view asks", async () => {
+    const element = await panelAt("/tankkeeper");
+    await openPage(element, "claude");
+
+    askForPage(find(element, "tk-claude-home"), "decisions");
+    await settle(element);
+
+    expect(area(element)).toBe("claude");
+    expect(selected(element)).toBe("decisions");
+  });
+
+  it("tells the Claude home page whether it is on a phone", async () => {
+    const element = mount<TankkeeperPanel>("tankkeeper-panel", {
+      hass: hassWith(connection()),
+      narrow: true,
+    });
+    await settle(element);
+    await openPage(element, "claude");
+
+    expect((find(element, "tk-claude-home") as unknown as { narrow: boolean }).narrow).toBe(true);
   });
 
   it("follows Home Assistant's dark mode, so the TankKeeper colours switch with it", async () => {

@@ -12,6 +12,7 @@ import type {
   ChatAgent,
   ConversationDetail,
   HistoryEntry,
+  Note,
   PhotoCheck,
   Proposal,
   Review,
@@ -70,6 +71,15 @@ async function opening(api: TankkeeperApi, start: ChatStart): Promise<string> {
     return found === undefined
       ? `Let's discuss review ${id}.`
       : `Let's discuss the review "${clip(found.result)}" (review ${id}).`;
+  }
+  if (kind === "note") {
+    const found = await api
+      .call<{ notes: Note[] }>("list_notes", {})
+      .then((listed) => listed.notes.find((item) => item.id === id))
+      .catch(() => undefined);
+    return found === undefined
+      ? `Let's discuss note ${id}.`
+      : `Let's answer the open question "${clip(found.text)}" (note ${id}).`;
   }
   return "Let's discuss the tank's status now.";
 }
@@ -199,6 +209,8 @@ export class TkChat extends TkView {
   private conversationId = newConversationId();
   private recorded = false;
   private resuming = false;
+  /** The owner asked from the Claude home page, so the draft is sent once the agent is known. */
+  private asking = false;
   private begun = 0;
 
   constructor() {
@@ -240,6 +252,11 @@ export class TkChat extends TkView {
     this.changes = [];
     this.proposals = [];
     this.error = "";
+    this.asking = start?.kind === "ask";
+    if (start?.kind === "ask") {
+      this.draft = start.id;
+      return;
+    }
     const api = this.api;
     if (start === undefined || resume || api === undefined) return;
     const begun = this.begun;
@@ -260,6 +277,10 @@ export class TkChat extends TkView {
     ]);
     return () => {
       this.agent = agent;
+      if (this.asking) {
+        this.asking = false;
+        void this.send();
+      }
       if (detail === null) {
         this.begin(undefined);
         return;
