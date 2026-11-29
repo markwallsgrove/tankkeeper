@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TankkeeperApi } from "../src/api";
-import { CHANGED, CHAT } from "../src/base";
-import { CAMERA, CHAT as CHAT_ICON, CHECK, CLOSE, SKIP } from "../src/buttons";
+import { CHANGED, CHAT, GALLERY } from "../src/base";
+import { CAMERA, CHAT as CHAT_ICON, CHECK, CLOSE, DOSE, SKIP, TEST } from "../src/buttons";
 import "../src/views/overview";
 import type { TkOverview } from "../src/views/overview";
 import type { CameraInfo, ClaudeSettings, Light, PhotoCheck } from "../src/types";
@@ -216,7 +216,7 @@ describe("tk-overview", () => {
 
     const statusText = text(find(element, "#status"));
     expect(statusText).toContain("Watch");
-    expect(statusText).toContain("Cycling");
+    expect(text(find(element, ".page-head"))).toContain("Cycling");
     expect(statusText).toContain("Change 30% of the water");
     expect(findAll(element, "#today li").length).toBe(2);
     expect(icons(find(element, "#today"))).toEqual([
@@ -238,6 +238,112 @@ describe("tk-overview", () => {
     expect(text(find(element, "#week"))).toContain("Trim plants");
     expect(text(find(element, "#week"))).not.toContain("Test water");
     expect(findAll(element, "tk-camera").length).toBe(1);
+  });
+
+  it("leads with the day, then the status card tinted by its level", async () => {
+    const element = await view(connection());
+
+    expect(text(find(element, ".page-head h2"))).toBe("Today");
+    expect(text(find(element, ".page-head .muted"))).toBe("Thursday 26 Nov · Cycling");
+    const card = find(element, ".main #status");
+    expect(card.classList.contains("watch")).toBe(true);
+    expect(text(find(card, ".level"))).toBe("Watch");
+    expect(text(find(card, ".checked"))).toMatch(/^Checked /);
+    expect(text(card)).toContain("Ammonia 3 ppm is over 2 ppm");
+    expect(text(card)).not.toContain("Nitrite 0 ppm");
+  });
+
+  it("shows a status that was never checked without a tint", async () => {
+    const element = await view(
+      connection().on("get_status", { ...status, status: null, checked: null, stage: null }),
+    );
+
+    const card = find(element, "#status");
+    expect([...card.classList]).toEqual(["status"]);
+    expect(text(find(card, ".level"))).toBe("Not checked yet");
+    expect(findAll(card, ".checked")).toEqual([]);
+    expect(text(find(element, ".page-head .muted"))).toBe("Thursday 26 Nov");
+  });
+
+  it("gives each task an icon for its kind and counts today's tasks", async () => {
+    const element = await view(connection());
+
+    expect(text(find(element, "#today h2"))).toBe("Tasks");
+    expect(text(find(element, "#today .count"))).toBe("2 tasks");
+    expect(
+      findAll(element, "#today li .ico svg path").map((path) => path.getAttribute("d")),
+    ).toEqual([TEST, DOSE]);
+    expect(text(find(element, "#waiting .count"))).toBe("1");
+  });
+
+  it("counts what is waiting only when something is", async () => {
+    const element = await view(connection().on("list_proposals", { proposals: [] }));
+
+    expect(findAll(element, "#waiting .count")).toEqual([]);
+    expect(text(find(element, "#waiting"))).toContain("Nothing is waiting for you");
+  });
+
+  it("shows a tile for each tested value beside the status, with the latest value and level", async () => {
+    const element = await view(connection());
+
+    const tiles = findAll(element, ".side #trends .tile");
+    expect(tiles.map((tile) => tile.getAttribute("data-parameter"))).toEqual(["ammonia", "ph"]);
+    const [ammonia, ph] = tiles;
+    if (ammonia === undefined || ph === undefined) throw new Error("missing tiles");
+    expect(text(find(ammonia, ".name"))).toBe("Ammonia");
+    expect(text(find(ammonia, ".value"))).toBe("3 ppm");
+    expect(text(find(ammonia, ".pill"))).toBe("Watch");
+    expect(find(ammonia, ".pill").classList.contains("watch")).toBe(true);
+    expect(text(find(ammonia, ".sub"))).toBe("Watch over 2 · 1 test");
+    expect(findAll(ammonia, "svg.spark")).toHaveLength(1);
+    expect(text(find(ph, ".value"))).toBe("7.2");
+    expect(findAll(ph, ".pill")).toHaveLength(0);
+    expect(text(find(ph, ".sub"))).toBe("1 test");
+  });
+
+  it("says when there are no tests yet, and links to every chart", async () => {
+    const scrolled: Element[] = [];
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+      scrolled.push(this);
+    });
+    const element = await view(connection().on("get_log", { entries: [] }));
+
+    expect(text(find(element, "#trends .empty"))).toBe("No tests yet");
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    find(element, "#trends a.all").dispatchEvent(click);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(scrolled.map((item) => item.id)).toEqual(["parameters"]);
+    vi.restoreAllMocks();
+  });
+
+  it("shows the latest photo beside the status and opens the gallery from it", async () => {
+    const latest = { ...check, photo_url: "/api/tankkeeper/photo/c9" };
+    const element = await view(
+      connection().on("get_camera", { ...camera, camera: "camera.tank", latest }),
+    );
+    const opened: boolean[] = [];
+    element.addEventListener(GALLERY, (event) =>
+      opened.push((event as CustomEvent<boolean>).detail),
+    );
+
+    const photo = find(element, ".side #photo");
+    expect(find(photo, "img").getAttribute("src")).toBe("/api/tankkeeper/photo/c9");
+    expect(text(photo)).toContain("Brown film on the plant leaves.");
+    find(photo, "button.open").click();
+    expect(opened).toEqual([true]);
+  });
+
+  it("has no photo card without a camera or a photo", async () => {
+    expect(findAll(await view(connection()), "#photo")).toEqual([]);
+    const noPhoto = await view(
+      connection().on("get_camera", {
+        ...camera,
+        camera: "camera.tank",
+        latest: { ...check, photo_url: null, summary: null },
+      }),
+    );
+    expect(text(find(noPhoto, "#photo"))).toContain("The latest check kept no photo");
   });
 
   it("skips and completes today's tasks", async () => {
@@ -459,7 +565,7 @@ describe("tk-overview", () => {
     expect(text(find(element, "#today"))).toContain("Test water skip");
     expect(text(find(element, "#week"))).toContain("2026-11-28 Trim plants");
     expect(text(find(element, "#status"))).toContain("Act No test for 4 days");
-    expect(text(find(element, "#status"))).toContain("Cycled");
+    expect(text(find(element, ".page-head"))).toContain("Cycled");
   });
 
   it("shows why it cannot load", async () => {
