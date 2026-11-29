@@ -23,11 +23,11 @@ export const shared = css`
     margin-bottom: var(--tk-space-4, 16px);
   }
   h2 {
-    font: var(--tk-type-section, 600 20px / 1.3 inherit);
+    font: var(--tk-type-section, 600 20px / 1.3 sans-serif);
     margin: 0 0 var(--tk-space-3, 12px);
   }
   h3 {
-    font: var(--tk-type-label, 500 14px / 1.4 inherit);
+    font: var(--tk-type-label, 500 14px / 1.4 sans-serif);
     margin: var(--tk-space-3, 12px) 0 var(--tk-space-1, 4px);
   }
   .pre {

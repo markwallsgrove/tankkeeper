@@ -10,12 +10,12 @@ export const tokens = css`
     --tk-space-5: 24px;
     --tk-space-6: 32px;
     --tk-space-7: 48px;
-    --tk-type-display: 600 36px / 1.1 var(--ha-font-family-body, inherit);
-    --tk-type-title: 600 28px / 1.2 var(--ha-font-family-body, inherit);
-    --tk-type-section: 600 20px / 1.3 var(--ha-font-family-body, inherit);
-    --tk-type-body: 400 16px / 1.5 var(--ha-font-family-body, inherit);
-    --tk-type-label: 500 14px / 1.4 var(--ha-font-family-body, inherit);
-    --tk-type-meta: 400 13px / 1.4 var(--ha-font-family-body, inherit);
+    --tk-type-display: 600 36px / 1.1 var(--ha-font-family-body, Roboto, system-ui, sans-serif);
+    --tk-type-title: 600 28px / 1.2 var(--ha-font-family-body, Roboto, system-ui, sans-serif);
+    --tk-type-section: 600 20px / 1.3 var(--ha-font-family-body, Roboto, system-ui, sans-serif);
+    --tk-type-body: 400 16px / 1.5 var(--ha-font-family-body, Roboto, system-ui, sans-serif);
+    --tk-type-label: 500 14px / 1.4 var(--ha-font-family-body, Roboto, system-ui, sans-serif);
+    --tk-type-meta: 400 13px / 1.4 var(--ha-font-family-body, Roboto, system-ui, sans-serif);
     --tk-radius-card: 12px;
     --tk-radius-control: 8px;
     --tk-accent: #0f9fa8;
