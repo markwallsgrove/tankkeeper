@@ -1,8 +1,17 @@
+import {
+  mdiCalendarMonthOutline,
+  mdiFishbowlOutline,
+  mdiFormatListBulleted,
+  mdiMessageTextOutline,
+  mdiWhiteBalanceSunny,
+} from "@mdi/js";
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { TankkeeperApi } from "./api";
 import { CHAT, GALLERY, type ChatStart } from "./base";
+import { icon } from "./buttons";
 import { settingsButton } from "./settings";
+import { tokens } from "./tokens";
 import type { HomeAssistant, PanelInfo, Route } from "./types";
 import "./views/chat";
 import type { TkChat } from "./views/chat";
@@ -31,90 +40,214 @@ export function discussed(search: string): ChatStart | undefined {
   return undefined;
 }
 
-/** The photo gallery: a page of the overview, with no tab of its own. */
+/** The photo gallery: a page of Today, with no tab of its own. */
 const PHOTOS = "photos";
 
-const TABS: [string, string][] = [
-  ["overview", "Overview"],
-  ["chat", "Chat"],
-  ["plan", "Plan"],
-  ["log", "Log"],
-  ["contents", "Contents"],
-  ["products", "Products"],
-  ["decisions", "Decisions"],
-  ["notes", "Notes"],
-  ["conversations", "Conversations"],
-  ["claude", "Claude"],
+interface Area {
+  id: string;
+  label: string;
+  icon: string;
+  /** The area's pages as id and label. The first opens when the area is first opened. */
+  pages: [Page, ...Page[]];
+}
+
+/** A page as id and label. */
+type Page = [string, string];
+
+const TODAY: Area = {
+  id: "today",
+  label: "Today",
+  icon: mdiWhiteBalanceSunny,
+  pages: [["overview", "Today"]],
+};
+
+/** The five areas (docs/design/philosophy.md). */
+const AREAS: Area[] = [
+  TODAY,
+  { id: "plan", label: "Plan", icon: mdiCalendarMonthOutline, pages: [["plan", "Plan"]] },
+  { id: "log", label: "Log", icon: mdiFormatListBulleted, pages: [["log", "Log"]] },
+  {
+    id: "tank",
+    label: "Tank",
+    icon: mdiFishbowlOutline,
+    pages: [
+      ["contents", "Contents"],
+      ["products", "Products"],
+      ["setup", "Claude setup"],
+    ],
+  },
+  {
+    id: "claude",
+    label: "Claude",
+    icon: mdiMessageTextOutline,
+    pages: [
+      ["chat", "Chat"],
+      ["conversations", "Conversations"],
+      ["decisions", "Decisions"],
+      ["notes", "Notes"],
+    ],
+  },
 ];
+
+/** The area a page belongs to. The gallery belongs to Today. */
+function areaOf(page: string): Area {
+  const id = page === PHOTOS ? "overview" : page;
+  return AREAS.find((area) => area.pages.some(([pageId]) => pageId === id)) ?? TODAY;
+}
 
 /** The TankKeeper sidebar panel. Home Assistant sets hass, panel and narrow. */
 export class TankkeeperPanel extends LitElement {
   static override properties = {
     hass: { attribute: false },
     panel: { attribute: false },
-    narrow: { type: Boolean },
+    narrow: { type: Boolean, reflect: true },
     route: { attribute: false },
-    tab: { state: true },
+    page: { state: true },
     api: { state: true },
+    dark: { type: Boolean, reflect: true },
   };
 
-  static override styles = css`
-    :host {
-      display: block;
-      min-height: 100%;
-      background: var(--primary-background-color);
-      color: var(--primary-text-color);
-      font-family: var(--ha-font-family-body, inherit);
-    }
-    header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 0 12px;
-      height: var(--header-height, 56px);
-      background: var(--app-header-background-color, var(--primary-color));
-      color: var(--app-header-text-color, var(--text-primary-color, #fff));
-    }
-    h1 {
-      flex: 1;
-      font-size: 1.25em;
-      font-weight: 400;
-      margin: 0;
-    }
-    nav {
-      display: flex;
-      overflow-x: auto;
-      border-bottom: 1px solid var(--divider-color);
-      background: var(--card-background-color, #fff);
-    }
-    button.tab {
-      font: inherit;
-      flex: 0 0 auto;
-      padding: 12px 14px;
-      border: none;
-      border-bottom: 2px solid transparent;
-      background: none;
-      color: var(--secondary-text-color);
-      cursor: pointer;
-    }
-    button.tab[aria-selected="true"] {
-      color: var(--primary-color);
-      border-bottom-color: var(--primary-color);
-    }
-    main {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 12px 16px;
-      box-sizing: border-box;
-    }
-  `;
+  static override styles = [
+    tokens,
+    css`
+      :host {
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
+        background: var(--primary-background-color);
+        color: var(--primary-text-color);
+        font: var(--tk-type-body);
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        gap: var(--tk-space-2);
+        padding: 0 var(--tk-space-4) 0 var(--tk-space-1);
+        height: var(--header-height, 56px);
+        background: var(--card-background-color, #fff);
+        border-bottom: 1px solid var(--divider-color);
+      }
+      h1 {
+        font: var(--tk-type-section);
+        margin: 0 var(--tk-space-5) 0 var(--tk-space-3);
+      }
+      .spacer {
+        flex: 1;
+      }
+      nav {
+        display: flex;
+      }
+      button.area,
+      button.tab {
+        font: var(--tk-type-label);
+        display: flex;
+        align-items: center;
+        gap: var(--tk-space-2);
+        min-height: 44px;
+        border: none;
+        background: none;
+        color: var(--secondary-text-color);
+        cursor: pointer;
+      }
+      button.area:focus-visible,
+      button.tab:focus-visible {
+        outline: 2px solid var(--tk-accent);
+        outline-offset: -2px;
+      }
+      button.area svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+        flex: none;
+      }
+      header button.area {
+        height: var(--header-height, 56px);
+        padding: 0 var(--tk-space-4);
+        border-bottom: 2px solid transparent;
+      }
+      header button.area[aria-selected="true"] {
+        color: var(--tk-accent-text);
+        border-bottom-color: var(--tk-accent);
+      }
+      nav.bottom {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        height: 64px;
+        background: var(--card-background-color, #fff);
+        border-top: 1px solid var(--divider-color);
+      }
+      nav.bottom button.area {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        font-size: 12px;
+      }
+      nav.bottom button.area .pill {
+        width: 56px;
+        height: 28px;
+        border-radius: 999px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      nav.bottom button.area svg {
+        width: 24px;
+        height: 24px;
+      }
+      nav.bottom button.area[aria-selected="true"] {
+        color: var(--tk-accent-text);
+      }
+      nav.bottom button.area[aria-selected="true"] .pill {
+        background: var(--tk-accent-tint);
+      }
+      nav.pages {
+        gap: var(--tk-space-2);
+        overflow-x: auto;
+        padding: var(--tk-space-3) var(--tk-space-4) 0;
+        max-width: 1280px;
+        width: 100%;
+        margin: 0 auto;
+        box-sizing: border-box;
+      }
+      button.tab {
+        flex: 0 0 auto;
+        padding: 0 var(--tk-space-4);
+        border-radius: 999px;
+        border: 1px solid var(--divider-color);
+        background: var(--card-background-color, #fff);
+        color: var(--primary-text-color);
+      }
+      button.tab[aria-selected="true"] {
+        background: var(--tk-accent-tint);
+        border-color: var(--tk-accent-tint);
+        color: var(--tk-accent-text);
+      }
+      main {
+        flex: 1;
+        width: 100%;
+        max-width: 1280px;
+        margin: 0 auto;
+        padding: var(--tk-space-5) var(--tk-space-6) var(--tk-space-7);
+        box-sizing: border-box;
+      }
+      :host([narrow]) main {
+        padding: var(--tk-space-4);
+      }
+    `,
+  ];
 
   declare hass: HomeAssistant | undefined;
   declare panel: PanelInfo | undefined;
   declare narrow: boolean;
   declare route: Route | undefined;
-  declare tab: string;
+  declare page: string;
   declare api: TankkeeperApi | undefined;
+  declare dark: boolean;
 
   constructor() {
     super();
@@ -128,9 +261,13 @@ export class TankkeeperPanel extends LitElement {
     this.addEventListener(GALLERY, (event) => {
       void this.openGallery((event as CustomEvent<boolean>).detail);
     });
-    this.tab = "overview";
+    this.page = "overview";
     this.api = undefined;
+    this.dark = false;
   }
+
+  /** The page last open in each area, so going back to an area opens it again. The gallery is never kept, so Today leaves it. */
+  private readonly lastPage = new Map<string, string>();
 
   /** The chat stays the same element, so what was said stays while other tabs are open. */
   private readonly chat = document.createElement("tk-chat") as TkChat;
@@ -151,20 +288,28 @@ export class TankkeeperPanel extends LitElement {
 
   /** Open the gallery from its top, since More photos is at the bottom of the overview, or go back to the overview. */
   private async openGallery(open: boolean): Promise<void> {
-    this.tab = open ? PHOTOS : "overview";
+    this.page = open ? PHOTOS : "overview";
     await this.updateComplete;
     if (open) this.scrollIntoView({ block: "start" });
   }
 
   private openChat(start: ChatStart): void {
     this.chat.start = { ...start };
-    this.tab = "chat";
+    this.page = "chat";
+  }
+
+  private openArea(area: Area): void {
+    this.page = this.lastPage.get(area.id) ?? area.pages[0][0];
   }
 
   protected override willUpdate(changed: PropertyValues<this>): void {
     if (changed.has("route")) this.followAddress();
     this.updateApi(changed);
     this.chat.api = this.api;
+    if (changed.has("hass")) this.dark = this.hass?.themes?.darkMode === true;
+    if (changed.has("page") && this.page !== PHOTOS) {
+      this.lastPage.set(areaOf(this.page).id, this.page);
+    }
   }
 
   private updateApi(changed: PropertyValues<this>): void {
@@ -179,7 +324,7 @@ export class TankkeeperPanel extends LitElement {
   private connection: HomeAssistant["connection"] | undefined = undefined;
 
   private view(): TemplateResult {
-    switch (this.tab) {
+    switch (this.page) {
       case "chat":
         return html`${this.chat}`;
       case "plan":
@@ -188,7 +333,7 @@ export class TankkeeperPanel extends LitElement {
         return html`<tk-log .api=${this.api}></tk-log>`;
       case "decisions":
         return html`<tk-decisions .api=${this.api}></tk-decisions>`;
-      case "claude":
+      case "setup":
         return html`<tk-claude .api=${this.api}></tk-claude>`;
       case PHOTOS:
         return html`<tk-gallery .api=${this.api}></tk-gallery>`;
@@ -197,15 +342,51 @@ export class TankkeeperPanel extends LitElement {
       case "contents":
       case "products":
       case "notes":
-        return html`${keyed(this.tab, html`<tk-records .api=${this.api} .kind=${this.tab}></tk-records>`)}`;
+        return html`${keyed(this.page, html`<tk-records .api=${this.api} .kind=${this.page}></tk-records>`)}`;
       default:
         return html`<tk-overview .api=${this.api}></tk-overview>`;
     }
   }
 
-  /** The tab marked as open. The gallery belongs to the overview. */
-  private selected(): string {
-    return this.tab === PHOTOS ? "overview" : this.tab;
+  private areas(where: string): TemplateResult {
+    const open = areaOf(this.page);
+    return html`<nav class="areas ${where}" aria-label="TankKeeper areas" role="tablist">
+      ${AREAS.map(
+        (area) =>
+          html`<button
+            class="area"
+            role="tab"
+            data-area=${area.id}
+            aria-selected=${area === open ? "true" : "false"}
+            @click=${() => {
+              this.openArea(area);
+            }}
+          >
+            ${where === "bottom" ? html`<span class="pill">${icon(area.icon)}</span>` : icon(area.icon)}
+            ${area.label}
+          </button>`,
+      )}
+    </nav>`;
+  }
+
+  /** Tabs for the pages of the open area, when it has more than one. */
+  private pages(): TemplateResult | typeof nothing {
+    const area = areaOf(this.page);
+    if (area.pages.length < 2) return nothing;
+    return html`<nav class="pages" aria-label="${area.label} pages" role="tablist">
+      ${area.pages.map(
+        ([page, label]) =>
+          html`<button
+            class="tab"
+            role="tab"
+            data-tab=${page}
+            aria-selected=${this.page === page ? "true" : "false"}
+            @click=${() => (this.page = page)}
+          >
+            ${label}
+          </button>`,
+      )}
+    </nav>`;
   }
 
   override render(): TemplateResult {
@@ -213,23 +394,12 @@ export class TankkeeperPanel extends LitElement {
       <header>
         ${this.narrow ? html`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>` : nothing}
         <h1>TankKeeper</h1>
-        ${settingsButton(this.api)}
+        ${this.narrow ? html`<span class="spacer"></span>` : this.areas("top")}
+        ${this.narrow ? nothing : html`<span class="spacer"></span>`} ${settingsButton(this.api)}
       </header>
-      <nav role="tablist">
-        ${TABS.map(
-          ([tab, label]) =>
-            html`<button
-              class="tab"
-              role="tab"
-              data-tab=${tab}
-              aria-selected=${this.selected() === tab ? "true" : "false"}
-              @click=${() => (this.tab = tab)}
-            >
-              ${label}
-            </button>`,
-        )}
-      </nav>
-      <main>${this.view()}</main>
+      ${this.pages()}
+      <main data-page=${this.page}>${this.view()}</main>
+      ${this.narrow ? this.areas("bottom") : nothing}
     `;
   }
 }

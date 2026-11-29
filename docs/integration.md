@@ -104,7 +104,9 @@ Every tool name starts with `tankkeeper__`.
 
 ### Panel
 
-The **TankKeeper** panel is in the sidebar. Only admins see it. It works at phone width and uses your Home Assistant theme.
+The **TankKeeper** panel is in the sidebar. Only admins see it. It works at phone width and uses your Home Assistant theme, light or dark.
+
+It has five areas: **Today** (the Overview), **Plan**, **Log**, **Tank** (Contents, Products and Claude setup) and **Claude** (Chat, Conversations, Decisions and Notes). They are tabs with icons in the header, or a bar at the bottom on a phone. An area with more than one page has page tabs at the top, and opens again on the page last open in it.
 
 - **Overview**: the status and the rules that need you, today's tasks with Skip and Complete, the cycle chart, a chart for each water parameter, the next 7 days, the tank, the tap water, the lights, the rule limits and the changes waiting for you.
 - **Chat**: talk to the tank's [Assist agent](#assist-agent). Each chat is a conversation, so its follow-ups keep the context. The changes Claude makes show under the chat with **Undo**, and the changes waiting for you with **Accept** and **Reject**. **New chat** starts again. Your chats are listed beside the chat, newest first, or under **Chats** on a narrow screen; one click opens a chat with its messages, photos and charts. You can search what was said and the titles, rename a chat and delete one after a confirm in the panel. Opening a search result goes to the message that matched and marks it. Chats from Assist or Claude open read only. Replies show simple formatting; HTML in a reply shows as text, and links open only web addresses, in a new tab. Replies can show photos and charts; see [Photos and charts in chat](#photos-and-charts-in-chat). Without a conversation agent in the Claude settings, the tab says where to choose one.

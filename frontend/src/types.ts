@@ -23,6 +23,7 @@ export interface Route {
 export interface HomeAssistant {
   connection: HassConnection;
   config?: { time_zone: string };
+  themes?: { darkMode?: boolean };
 }
 
 export type Values = Record<string, unknown>;

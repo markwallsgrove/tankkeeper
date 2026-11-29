@@ -15,8 +15,21 @@ async function panelAt(address: string): Promise<TankkeeperPanel> {
   return element;
 }
 
+/** The page open in the panel's main part. */
 function selected(element: TankkeeperPanel): string | null {
-  return find(element, "button.tab[aria-selected=true]").getAttribute("data-tab");
+  return find(element, "main").getAttribute("data-page");
+}
+
+function area(element: TankkeeperPanel): string | null {
+  return find(element, "button.area[aria-selected=true]").getAttribute("data-area");
+}
+
+async function openPage(element: TankkeeperPanel, areaId: string, page?: string): Promise<void> {
+  find(element, `button.area[data-area=${areaId}]`).click();
+  await settle(element);
+  if (page === undefined) return;
+  find(element, `button.tab[data-tab=${page}]`).click();
+  await settle(element);
 }
 
 function chatStart(element: TankkeeperPanel): unknown {
@@ -57,57 +70,104 @@ function connection(): FakeConnection {
     });
 }
 
-const TABS: [string, string][] = [
-  ["overview", "tk-overview"],
-  ["chat", "tk-chat"],
-  ["plan", "tk-plan"],
-  ["log", "tk-log"],
-  ["contents", "tk-records"],
-  ["products", "tk-records"],
-  ["decisions", "tk-decisions"],
-  ["notes", "tk-records"],
-  ["conversations", "tk-conversations"],
-  ["claude", "tk-claude"],
+/** Each area with its pages, and the view each page shows. */
+type Page = [string, string];
+const AREAS: [string, [Page, ...Page[]]][] = [
+  ["today", [["overview", "tk-overview"]]],
+  ["plan", [["plan", "tk-plan"]]],
+  ["log", [["log", "tk-log"]]],
+  [
+    "tank",
+    [
+      ["contents", "tk-records"],
+      ["products", "tk-records"],
+      ["setup", "tk-claude"],
+    ],
+  ],
+  [
+    "claude",
+    [
+      ["chat", "tk-chat"],
+      ["conversations", "tk-conversations"],
+      ["decisions", "tk-decisions"],
+      ["notes", "tk-records"],
+    ],
+  ],
 ];
-
 describe("tankkeeper-panel", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("has a tab for each part of the tank and opens on the overview", async () => {
-    const conn = connection();
+  it("has five areas with an icon and a label in the header, and opens on Today", async () => {
     const element = mount<TankkeeperPanel>("tankkeeper-panel", {
-      hass: hassWith(conn),
+      hass: hassWith(connection()),
       narrow: false,
     });
     await settle(element);
 
-    expect(findAll(element, "button.tab").map((tab) => tab.getAttribute("data-tab"))).toEqual(
-      TABS.map(([tab]) => tab),
+    const areas = findAll(element, "header button.area");
+    expect(areas.map((button) => button.getAttribute("data-area"))).toEqual(
+      AREAS.map(([id]) => id),
     );
-    expect(find(element, "button.tab[aria-selected=true]").getAttribute("data-tab")).toBe(
-      "overview",
-    );
+    expect(areas.map((button) => button.textContent.trim())).toEqual([
+      "Today",
+      "Plan",
+      "Log",
+      "Tank",
+      "Claude",
+    ]);
+    expect(areas.every((button) => button.querySelector("svg") !== null)).toBe(true);
+    expect(area(element)).toBe("today");
+    expect(selected(element)).toBe("overview");
     expect(findAll(element, "tk-overview").length).toBe(1);
     expect(findAll(element, "ha-menu-button")).toEqual([]);
   });
 
-  it("shows each tab's view", async () => {
+  it("moves the areas to a bar at the bottom on a phone", async () => {
     const element = mount<TankkeeperPanel>("tankkeeper-panel", {
       hass: hassWith(connection()),
       narrow: true,
     });
     await settle(element);
-    expect(findAll(element, "ha-menu-button").length).toBe(1);
 
-    for (const [tab, tag] of TABS) {
-      find(element, `button.tab[data-tab=${tab}]`).click();
-      await settle(element);
-      expect(findAll(element, "main > *").map((view) => view.tagName.toLowerCase())).toEqual([tag]);
-      const view = find(element, tag) as unknown as { kind?: string };
-      if (tag === "tk-records") expect(view.kind).toBe(tab);
+    expect(findAll(element, "ha-menu-button").length).toBe(1);
+    expect(findAll(element, "header button.area")).toEqual([]);
+    expect(findAll(element, "nav.areas.bottom button.area").length).toBe(5);
+  });
+
+  it("shows each page of each area, with page tabs only where an area has more than one", async () => {
+    const element = mount<TankkeeperPanel>("tankkeeper-panel", {
+      hass: hassWith(connection()),
+      narrow: true,
+    });
+    await settle(element);
+
+    for (const [areaId, pages] of AREAS) {
+      await openPage(element, areaId);
+      expect(area(element)).toBe(areaId);
+      expect(selected(element)).toBe(pages[0][0]);
+      const tabs = findAll(element, "button.tab").map((tab) => tab.getAttribute("data-tab"));
+      expect(tabs).toEqual(pages.length > 1 ? pages.map(([page]) => page) : []);
+      for (const [page, tag] of pages) {
+        if (pages.length > 1) await openPage(element, areaId, page);
+        expect(findAll(element, "main > *").map((view) => view.tagName.toLowerCase())).toEqual([
+          tag,
+        ]);
+        const view = find(element, tag) as unknown as { kind?: string };
+        if (tag === "tk-records") expect(view.kind).toBe(page);
+      }
     }
+  });
+
+  it("comes back to the page last open in an area", async () => {
+    const element = await panelAt("/tankkeeper");
+
+    await openPage(element, "claude", "decisions");
+    await openPage(element, "log");
+    await openPage(element, "claude");
+
+    expect(selected(element)).toBe("decisions");
   });
 
   it("opens the photo gallery as a page of the overview, and goes back", async () => {
@@ -123,7 +183,7 @@ describe("tankkeeper-panel", () => {
     expect(findAll(element, "main > *").map((view) => view.tagName.toLowerCase())).toEqual([
       "tk-gallery",
     ]);
-    expect(selected(element)).toBe("overview");
+    expect(area(element)).toBe("today");
 
     openGallery(find(element, "tk-gallery"), false);
     await settle(element);
@@ -150,7 +210,7 @@ describe("tankkeeper-panel", () => {
     expect(scrolled).toEqual([element]);
   });
 
-  it("leaves the gallery from the Overview tab", async () => {
+  it("leaves the gallery from the Today area", async () => {
     const element = mount<TankkeeperPanel>("tankkeeper-panel", {
       hass: hassWith(connection()),
       narrow: false,
@@ -159,25 +219,22 @@ describe("tankkeeper-panel", () => {
     openGallery(find(element, "tk-overview"));
     await settle(element);
 
-    find(element, "button.tab[data-tab=overview]").click();
-    await settle(element);
+    await openPage(element, "today");
 
     expect(findAll(element, "tk-overview").length).toBe(1);
     expect(findAll(element, "tk-gallery")).toEqual([]);
   });
 
-  it("gives each records tab its own view, so typed text stays on its tab", async () => {
+  it("gives each records page its own view, so typed text stays on its page", async () => {
     const element = mount<TankkeeperPanel>("tankkeeper-panel", {
       hass: hassWith(connection()),
       narrow: false,
     });
     await settle(element);
-    find(element, "button.tab[data-tab=products]").click();
-    await settle(element);
+    await openPage(element, "tank", "products");
     const products = find(element, "tk-records");
 
-    find(element, "button.tab[data-tab=notes]").click();
-    await settle(element);
+    await openPage(element, "claude", "notes");
 
     expect(find(element, "tk-records")).not.toBe(products);
   });
@@ -190,6 +247,7 @@ describe("tankkeeper-panel", () => {
   ])("opens the chat about the item a notification names: %s", async (address, start) => {
     const element = await panelAt(address);
 
+    expect(area(element)).toBe("claude");
     expect(selected(element)).toBe("chat");
     expect(chatStart(element)).toEqual(start);
     expect(window.location.pathname).toBe("/tankkeeper");
@@ -229,11 +287,24 @@ describe("tankkeeper-panel", () => {
     const chat = find(element, "tk-chat");
     expect(chatStart(element)).toEqual({ kind: "photo", id: "c2" });
 
-    find(element, "button.tab[data-tab=log]").click();
-    await settle(element);
-    find(element, "button.tab[data-tab=chat]").click();
-    await settle(element);
+    await openPage(element, "log");
+    await openPage(element, "claude", "chat");
     expect(find(element, "tk-chat")).toBe(chat);
+  });
+
+  it("follows Home Assistant's dark mode, so the TankKeeper colours switch with it", async () => {
+    const conn = connection();
+    const element = mount<TankkeeperPanel>("tankkeeper-panel", {
+      hass: hassWith(conn),
+      narrow: false,
+    });
+    await settle(element);
+    expect(element.hasAttribute("dark")).toBe(false);
+
+    element.hass = { ...hassWith(conn), themes: { darkMode: true } };
+    await settle(element);
+
+    expect(element.hasAttribute("dark")).toBe(true);
   });
 
   it("uses Home Assistant's time zone for today", async () => {
