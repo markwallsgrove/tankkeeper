@@ -184,10 +184,16 @@ export class TkForm extends LitElement {
     </fieldset>`;
   }
 
+  private required(field: Field): boolean {
+    return (
+      field.required === true || (field.keep === true && shown(this.values[field.name]) !== "")
+    );
+  }
+
   private input(field: Field): TemplateResult {
     const value = shown(this.values[field.name]);
     if (field.type === "select") {
-      return html`<select name=${field.name} ?required=${field.required === true} .value=${value}>
+      return html`<select name=${field.name} ?required=${this.required(field)} .value=${value}>
         <option value="" ?selected=${value === ""}></option>
         ${(field.options ?? []).map(
           (option) =>
@@ -206,7 +212,7 @@ export class TkForm extends LitElement {
       return html`<textarea
         name=${field.name}
         rows="3"
-        ?required=${field.required === true}
+        ?required=${this.required(field)}
         .value=${value}
       ></textarea>`;
     }
@@ -214,7 +220,7 @@ export class TkForm extends LitElement {
       name=${field.name}
       type=${field.type}
       step=${ifDefined(field.step ?? (field.type === "number" ? "any" : undefined))}
-      ?required=${field.required === true}
+      ?required=${this.required(field)}
       .value=${value}
     />`;
   }

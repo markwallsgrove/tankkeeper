@@ -356,6 +356,69 @@ describe("tk-tank contents", () => {
     expect(text(find(element, "#contents .empty"))).toContain("Nothing in the tank yet");
     expect(findAll(element, "#contents .empty button.add").length).toBe(1);
   });
+
+  it("can show removed contents when everything has been removed", async () => {
+    const conn = connection().on("list_contents", (message) =>
+      (message.args as { include_removed?: boolean }).include_removed === true
+        ? { contents: [{ ...rock, id: "c3", name: "Old wood", removed: "2026-11-01" }] }
+        : { contents: [] },
+    );
+    const element = await view(conn);
+    const toggle = find(element, "#contents .empty input.show-removed") as HTMLInputElement;
+
+    toggle.checked = true;
+    toggle.dispatchEvent(new Event("change"));
+    await settle(element);
+
+    expect(text(find(element, "#contents tr[data-id=c3]"))).toContain("Removed 2026-11-01");
+  });
+
+  it("shows every kind again once the kind filtered by is gone", async () => {
+    let contents = [fern, rock];
+    const conn = connection().on("list_contents", () => ({ contents }));
+    const element = await view(conn);
+    const filter = find(element, "select.kind-filter") as HTMLSelectElement;
+    filter.value = "rock";
+    filter.dispatchEvent(new Event("change"));
+    await settle(element);
+
+    contents = [fern];
+    await pick(element, "#contents tr[data-id=c2]", "remove");
+
+    expect(
+      findAll(element, "#contents tbody tr").map((row) => row.getAttribute("data-id")),
+    ).toEqual(["c1"]);
+    expect((find(element, "select.kind-filter") as HTMLSelectElement).value).toBe("");
+  });
+
+  it("closes a record's dialog without saving when nothing changed", async () => {
+    const conn = connection();
+    const element = await view(conn);
+
+    await pick(element, "#contents tr[data-id=c1]", "edit");
+    save(element, "tk-form.edit", {});
+    await settle(element);
+
+    expect(findAll(element, "tk-dialog")).toEqual([]);
+    expect(conn.types()).not.toContain("tankkeeper/update_content");
+  });
+
+  it("asks for each setting the backend cannot empty, and lets the rest be emptied", async () => {
+    const element = await view();
+    await open(element, "water");
+    find(element, "#water button.edit").click();
+    await settle(element);
+
+    const required = (name: string): boolean =>
+      (find(find(element, "#water tk-form"), `[name=${name}]`) as HTMLInputElement).required;
+    expect(["source", "ph", "kh", "gh", "notes"].map(required)).toEqual([
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
 });
 
 describe("tk-tank products", () => {

@@ -54,52 +54,94 @@ const KIND_NAMES: Record<string, [string, string]> = {
 
 const TANK_FIELDS: Field[] = [
   { name: "name", label: "Name", type: "text", required: true },
-  { name: "volume_litres", label: "Volume (litres)", type: "number" },
-  { name: "dosing_volume_litres", label: "Water volume for doses (litres)", type: "number" },
-  { name: "temperature_c", label: "Target temperature (°C)", type: "number" },
-  { name: "stage", label: "Stage", type: "select", options: ["cycling", "cycled"] },
+  { name: "volume_litres", keep: true, label: "Volume (litres)", type: "number" },
+  {
+    name: "dosing_volume_litres",
+    keep: true,
+    label: "Water volume for doses (litres)",
+    type: "number",
+  },
+  { name: "temperature_c", keep: true, label: "Target temperature (°C)", type: "number" },
+  { name: "stage", keep: true, label: "Stage", type: "select", options: ["cycling", "cycled"] },
   { name: "notes", label: "Notes", type: "textarea" },
 ];
 
 const WATER_FIELDS: Field[] = [
-  { name: "source", label: "Values come from", type: "select", options: ["supplier", "tap_test"] },
-  { name: "ph", label: "pH", type: "number" },
-  { name: "kh", label: "KH (dKH)", type: "number" },
-  { name: "gh", label: "GH (dGH)", type: "number" },
-  { name: "nitrate", label: "Nitrate (mg/l)", type: "number" },
-  { name: "phosphate", label: "Phosphate (mg/l)", type: "number" },
+  {
+    name: "source",
+    keep: true,
+    label: "Values come from",
+    type: "select",
+    options: ["supplier", "tap_test"],
+  },
+  { name: "ph", keep: true, label: "pH", type: "number" },
+  { name: "kh", keep: true, label: "KH (dKH)", type: "number" },
+  { name: "gh", keep: true, label: "GH (dGH)", type: "number" },
+  { name: "nitrate", keep: true, label: "Nitrate (mg/l)", type: "number" },
+  { name: "phosphate", keep: true, label: "Phosphate (mg/l)", type: "number" },
   { name: "notes", label: "Notes", type: "textarea" },
 ];
 
 const RULE_FIELDS: Field[] = [
-  { name: "nitrogen_watch", label: "Ammonia or nitrite Watch above (ppm)", type: "number" },
-  { name: "nitrogen_act", label: "Ammonia or nitrite Act above (ppm)", type: "number" },
-  { name: "ph_watch", label: "pH Watch under, while cycling", type: "number" },
-  { name: "ph_act", label: "pH Act under, while cycling", type: "number" },
+  {
+    name: "nitrogen_watch",
+    keep: true,
+    label: "Ammonia or nitrite Watch above (ppm)",
+    type: "number",
+  },
+  { name: "nitrogen_act", keep: true, label: "Ammonia or nitrite Act above (ppm)", type: "number" },
+  { name: "ph_watch", keep: true, label: "pH Watch under, while cycling", type: "number" },
+  { name: "ph_act", keep: true, label: "pH Act under, while cycling", type: "number" },
   {
     name: "stall_watch_days",
+    keep: true,
     label: "Stalled cycle Watch after (days)",
     type: "number",
     step: "1",
   },
-  { name: "stall_act_days", label: "Stalled cycle Act after (days)", type: "number", step: "1" },
-  { name: "test_watch_days", label: "Late test Watch after (days)", type: "number", step: "1" },
-  { name: "test_act_days", label: "Late test Act after (days)", type: "number", step: "1" },
-  { name: "skip_watch", label: "Skipped tasks for Watch", type: "number", step: "1" },
-  { name: "skip_act", label: "Skipped tasks for Act", type: "number", step: "1" },
+  {
+    name: "stall_act_days",
+    keep: true,
+    label: "Stalled cycle Act after (days)",
+    type: "number",
+    step: "1",
+  },
+  {
+    name: "test_watch_days",
+    keep: true,
+    label: "Late test Watch after (days)",
+    type: "number",
+    step: "1",
+  },
+  {
+    name: "test_act_days",
+    keep: true,
+    label: "Late test Act after (days)",
+    type: "number",
+    step: "1",
+  },
+  { name: "skip_watch", keep: true, label: "Skipped tasks for Watch", type: "number", step: "1" },
+  { name: "skip_act", keep: true, label: "Skipped tasks for Act", type: "number", step: "1" },
   {
     name: "plan_watch_days",
+    keep: true,
     label: "Plan ends within, for Watch (days)",
     type: "number",
     step: "1",
   },
-  { name: "plan_act_days", label: "Plan ends within, for Act (days)", type: "number", step: "1" },
+  {
+    name: "plan_act_days",
+    keep: true,
+    label: "Plan ends within, for Act (days)",
+    type: "number",
+    step: "1",
+  },
 ];
 
 const REMINDER_FIELDS: Field[] = [
-  { name: "task_time", label: "Tasks at", type: "time" },
-  { name: "dose_time", label: "Doses at", type: "time" },
-  { name: "resend_time", label: "Remind again at", type: "time" },
+  { name: "task_time", keep: true, label: "Tasks at", type: "time" },
+  { name: "dose_time", keep: true, label: "Doses at", type: "time" },
+  { name: "resend_time", keep: true, label: "Remind again at", type: "time" },
   { name: "notify", label: "Reminders go to, one notify service a line", type: "list" },
   { name: "status_notify", label: "Status alerts go to, one notify service a line", type: "list" },
 ];
@@ -109,7 +151,7 @@ const CAMERA_FIELDS: Field[] = [
   { name: "check_time", label: "Daily check at, only while a light is on", type: "time" },
   { name: "after_test", label: "Check after each test", type: "checkbox" },
   { name: "alerts", label: "Alert me about issues", type: "checkbox" },
-  { name: "keep_days", label: "Keep photos for (days)", type: "number", step: "1" },
+  { name: "keep_days", keep: true, label: "Keep photos for (days)", type: "number", step: "1" },
   { name: "check_plants", label: "Check plant health", type: "checkbox" },
   { name: "check_fish", label: "Check fish health", type: "checkbox" },
   { name: "thorough_days", label: "Thorough check on", type: "weekdays" },
@@ -126,7 +168,13 @@ const CLAUDE_FIELDS: Field[] = [
   { name: "review_on", label: "Review after: test, task or status, one a line", type: "list" },
   { name: "comments", label: "Claude comments on reviews", type: "checkbox" },
   { name: "daily_time", label: "Daily review at", type: "time" },
-  { name: "daily_cap", label: "Claude comments a day, at most", type: "number", step: "1" },
+  {
+    name: "daily_cap",
+    keep: true,
+    label: "Claude comments a day, at most",
+    type: "number",
+    step: "1",
+  },
 ];
 const CHAT_AGENT: Field = {
   name: "chat_agent",
@@ -135,30 +183,36 @@ const CHAT_AGENT: Field = {
 };
 
 const LIGHT_FIELDS: Field[] = [
-  { name: "model", label: "Make and model", type: "text" },
-  { name: "on", label: "On at", type: "time" },
-  { name: "off", label: "Off at", type: "time" },
+  { name: "model", keep: true, label: "Make and model", type: "text" },
+  { name: "on", keep: true, label: "On at", type: "time" },
+  { name: "off", keep: true, label: "Off at", type: "time" },
   { name: "brightness_pct", label: "Brightness (%)", type: "number", step: "1" },
-  { name: "ramp_minutes", label: "Fade in and out (minutes)", type: "number", step: "1" },
+  {
+    name: "ramp_minutes",
+    keep: true,
+    label: "Fade in and out (minutes)",
+    type: "number",
+    step: "1",
+  },
 ];
 
 const CONTENT_FIELDS: Field[] = [
   { name: "type", label: "Kind", type: "select", options: CONTENT_TYPES, required: true },
   { name: "name", label: "Name", type: "text", required: true },
-  { name: "count", label: "How many", type: "number", step: "1" },
+  { name: "count", keep: true, label: "How many", type: "number", step: "1" },
   { name: "zone", label: "Place, seen from above", type: "select", options: Object.keys(ZONES) },
   { name: "where", label: "Where, in your words", type: "text" },
   { name: "aliases", label: "Other names, one a line", type: "list" },
-  { name: "added", label: "Added", type: "date" },
+  { name: "added", keep: true, label: "Added", type: "date" },
   { name: "notes", label: "Notes", type: "textarea" },
 ];
 
 const PRODUCT_FIELDS: Field[] = [
   { name: "name", label: "Name", type: "text", required: true },
-  { name: "purpose", label: "What it is for", type: "text" },
-  { name: "label_amount_ml", label: "Label dose (ml)", type: "number" },
-  { name: "label_per_litres", label: "Label dose is for (litres)", type: "number" },
-  { name: "label_frequency", label: "Label says how often", type: "text" },
+  { name: "purpose", keep: true, label: "What it is for", type: "text" },
+  { name: "label_amount_ml", keep: true, label: "Label dose (ml)", type: "number" },
+  { name: "label_per_litres", keep: true, label: "Label dose is for (litres)", type: "number" },
+  { name: "label_frequency", keep: true, label: "Label says how often", type: "text" },
   { name: "your_dose", label: "Your dose", type: "text" },
   { name: "notes", label: "Notes", type: "textarea" },
   { name: "links", label: "Links, one a line", type: "list" },
@@ -511,7 +565,7 @@ export class TkTank extends TkView {
   }
 
   private async saveRecord(tool: string, values: Values, id?: [string, string]): Promise<boolean> {
-    if (Object.keys(values).length === 0) return false;
+    if (Object.keys(values).length === 0) return true;
     const args = id === undefined ? values : { [id[0]]: id[1], ...values };
     return this.change(tool, args);
   }
@@ -938,7 +992,8 @@ export class TkTank extends TkView {
   private renderContents(data: Loaded): TemplateResult {
     const items = data.contents;
     const kinds = CONTENT_TYPES.filter((type) => items.some((item) => item.type === type));
-    const shown = items.filter((item) => this.kind === "" || item.type === this.kind);
+    const kind = kinds.includes(this.kind) ? this.kind : "";
+    const shown = items.filter((item) => kind === "" || item.type === kind);
     const empty = this.active(items).length === 0 && !this.removedContents;
     return html`<section id="contents">
       <div class="head">
@@ -953,6 +1008,9 @@ export class TkTank extends TkView {
               <ha-svg-icon .path=${mdiSprout}></ha-svg-icon>
               <p class="muted">Nothing in the tank yet.</p>
               ${this.addButton("add-content", "content")}
+              ${this.showRemoved(this.removedContents, (checked) => {
+                this.removedContents = checked;
+              })}
             </div>`
           : html`<tk-tank-map
                 .items=${this.active(items)}
@@ -967,15 +1025,15 @@ export class TkTank extends TkView {
                 <select
                   class="kind-filter"
                   aria-label="Kind"
-                  .value=${this.kind}
+                  .value=${kind}
                   @change=${(event: Event) => {
                     this.kind = (event.target as HTMLSelectElement).value;
                   }}
                 >
-                  <option value="" ?selected=${this.kind === ""}>All kinds</option>
+                  <option value="" ?selected=${kind === ""}>All kinds</option>
                   ${kinds.map(
                     (type) =>
-                      html`<option value=${type} ?selected=${this.kind === type}>
+                      html`<option value=${type} ?selected=${kind === type}>
                         ${kindName(type)}
                       </option>`,
                   )}
@@ -1069,6 +1127,9 @@ export class TkTank extends TkView {
               <ha-svg-icon .path=${mdiBottleTonicOutline}></ha-svg-icon>
               <p class="muted">No products yet.</p>
               ${this.addButton("add-product", "product")}
+              ${this.showRemoved(this.removedProducts, (checked) => {
+                this.removedProducts = checked;
+              })}
             </div>`
           : html`<div class="tools">
                 ${this.showRemoved(this.removedProducts, (checked) => {
