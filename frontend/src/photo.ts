@@ -2,7 +2,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { shortTime } from "./format";
 import type { PhotoCheck } from "./types";
 
-const REASONS: Record<PhotoCheck["reason"], string> = {
+export const REASONS: Record<PhotoCheck["reason"], string> = {
   daily: "Daily",
   test: "After a test",
   manual: "Check now",

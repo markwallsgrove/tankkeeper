@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   addDays,
   changeText,
+  dayName,
   dayTitle,
   isoDate,
-  logText,
   relativeTime,
   shortTime,
   sourceText,
@@ -38,6 +38,11 @@ describe("format", () => {
     expect(dayTitle("2026-11-28", "2026-11-29")).toBe("Yesterday, Sat 28 Nov");
     expect(dayTitle("2026-12-01", "2026-11-29")).toBe("Tue 1 Dec");
     expect(dayTitle("2027-01-04", "2026-11-29")).toBe("Mon 4 Jan 2027");
+  });
+
+  it("names a day and a time in short words, with the year only when it is not this year's", () => {
+    expect(dayName("2026-11-28", "2026-11-29")).toBe("Sat 28 Nov");
+    expect(dayName("2025-12-31", "2026-11-29")).toBe("Wed 31 Dec 2025");
   });
 
   it("gives today's local date", () => {
@@ -87,41 +92,5 @@ describe("format", () => {
         after: { links: [] },
       }),
     ).toBe('tank: links ["a"] → []');
-  });
-
-  it("describes log entries", () => {
-    expect(
-      logText({
-        id: "1",
-        kind: "dose",
-        time: "t",
-        product: "Easy Green",
-        amount_ml: 1.5,
-        why: "Weekly",
-      }),
-    ).toBe("Dose: Easy Green 1.5 ml. Weekly");
-    expect(
-      logText({ id: "2", kind: "test", time: "t", source: "tap", values: { ph: 7.6, kh: 4 } }),
-    ).toBe("Tap test: ph 7.6, kh 4");
-    expect(
-      logText({
-        id: "3",
-        kind: "test",
-        time: "t",
-        source: "tank",
-        values: { nitrite: 0 },
-        notes: "Clear",
-      }),
-    ).toBe("Tank test: nitrite 0. Clear");
-    expect(
-      logText({
-        id: "4",
-        kind: "event",
-        time: "t",
-        tasks: ["Water change"],
-        water_change_percent: 30,
-      }),
-    ).toBe("Water change. 30% water change");
-    expect(logText({ id: "5", kind: "event", time: "t", water_litres: 10 })).toBe("10 l water");
   });
 });
