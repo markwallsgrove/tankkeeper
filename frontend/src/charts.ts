@@ -1,6 +1,6 @@
 import { html, nothing, svg, type SVGTemplateResult, type TemplateResult } from "lit";
 import { addDays, zoned } from "./format";
-import type { LogEntry, Water } from "./types";
+import type { Level, LogEntry, RuleResult, Water } from "./types";
 
 const DAY_MINUTES = 24 * 60;
 
@@ -183,6 +183,93 @@ export function parameterChart(
     label: LABELS[key],
     chart: chart(readings, parameterLines(key, settings, temperature, water)),
   };
+}
+
+/** One test value at a glance: its latest tank reading, the level its rule gives and its tank readings. */
+export interface TrendTile {
+  key: TestValue;
+  name: string;
+  unit: string;
+  value: number;
+  /** The level of the value's rule, or null when no rule checks it. */
+  level: Level | null;
+  /** The Watch limit in words, or null when no rule checks it. */
+  limit: string | null;
+  tests: number;
+  points: Point[];
+}
+
+/** The Watch limit of a value's rule in words. The pH rule runs only while cycling, so only while it has a result. */
+function watchLimit(
+  key: TestValue,
+  rules: RuleResult[],
+  settings: Record<string, number>,
+): string | null {
+  const watch = (setting: string, word: string): string | null => {
+    const value = settings[setting];
+    return value === undefined ? null : `Watch ${word} ${String(value)}`;
+  };
+  if (key === "ammonia" || key === "nitrite") return watch("nitrogen_watch", "over");
+  if (key === "ph" && rules.some((rule) => rule.rule === "ph")) return watch("ph_watch", "under");
+  return null;
+}
+
+/** A tile for each test value with tank readings, in the charted order. */
+export function trendTiles(
+  log: LogEntry[],
+  rules: RuleResult[],
+  settings: Record<string, number>,
+): TrendTile[] {
+  return TEST_VALUES.flatMap((key) => {
+    const { points } = series(log, key, "Tank", "tank");
+    const last = points.at(-1);
+    if (last === undefined) return [];
+    const [name = "", unit = ""] = LABELS[key].split(/ \((.*)\)$/);
+    return [
+      {
+        key,
+        name,
+        unit,
+        value: last.value,
+        level: rules.find((rule) => rule.rule === key)?.level ?? null,
+        limit: watchLimit(key, rules, settings),
+        tests: points.length,
+        points,
+      },
+    ];
+  });
+}
+
+const SPARK_WIDTH = 240;
+const SPARK_HEIGHT = 44;
+const SPARK_PAD = 4;
+
+/** A tile's tank readings as a small line, ending in a dot at the latest. */
+export function renderSpark(tile: TrendTile): TemplateResult {
+  const { points } = tile;
+  const values = points.map((point) => point.value);
+  const low = Math.min(...values);
+  const range = Math.max(...values) - low || 1;
+  const x = (index: number): number =>
+    points.length === 1
+      ? SPARK_WIDTH - SPARK_PAD
+      : SPARK_PAD + (index * (SPARK_WIDTH - 2 * SPARK_PAD)) / (points.length - 1);
+  const y = (value: number): number =>
+    SPARK_HEIGHT - SPARK_PAD - ((value - low) / range) * (SPARK_HEIGHT - 2 * SPARK_PAD);
+  const last = points.length - 1;
+  return html`<svg
+    class="spark"
+    viewBox="0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    ${
+      points.length > 1
+        ? svg`<polyline fill="none" points=${values.map((value, index) => `${String(x(index))},${String(y(value))}`).join(" ")}></polyline>`
+        : nothing
+    }
+    <circle cx=${x(last)} cy=${y(values[last] ?? 0)} r="3"></circle>
+  </svg>`;
 }
 
 /** A chart for each test value that has readings, and the labels of those that have none. */

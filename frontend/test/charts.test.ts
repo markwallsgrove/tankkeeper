@@ -6,8 +6,10 @@ import {
   parameterCharts,
   renderChart,
   renderLightChart,
+  renderSpark,
+  trendTiles,
 } from "../src/charts";
-import type { LogEntry } from "../src/types";
+import type { LogEntry, RuleResult } from "../src/types";
 
 const log: LogEntry[] = [
   {
@@ -274,5 +276,78 @@ describe("lightRows", () => {
     expect(host.querySelector("svg")?.getAttribute("aria-label")).toBe(
       "Light on and off, last 30 days",
     );
+  });
+});
+
+describe("trendTiles", () => {
+  const rules: RuleResult[] = [
+    { rule: "ammonia", level: "watch", reason: "", action: null },
+    { rule: "ph", level: "on_course", reason: "", action: null },
+  ];
+  const settings = { nitrogen_watch: 2, nitrogen_act: 4, ph_watch: 7, ph_act: 6.4 };
+
+  it("has a tile for each value with tank readings, with the latest tank value and the rule level", () => {
+    const tiles = trendTiles(log, rules, settings);
+
+    expect(
+      tiles.map((tile) => [
+        tile.key,
+        tile.name,
+        tile.unit,
+        tile.value,
+        tile.level,
+        tile.limit,
+        tile.tests,
+      ]),
+    ).toEqual([
+      ["ammonia", "Ammonia", "ppm", 1, "watch", "Watch over 2", 2],
+      ["nitrite", "Nitrite", "ppm", 0.5, null, "Watch over 2", 1],
+      ["ph", "pH", "", 7.2, "on_course", "Watch under 7", 1],
+      ["kh", "KH", "dKH", 4, null, null, 1],
+      ["temperature_c", "Temperature", "°C", 24.5, null, null, 1],
+    ]);
+    expect(tiles[0]?.points.map((point) => point.value)).toEqual([2, 1]);
+  });
+
+  it("shows no pH limit while no pH rule runs, as it runs only while cycling", () => {
+    const ph = trendTiles(log, [], settings).find((tile) => tile.key === "ph");
+
+    expect(ph?.limit).toBeNull();
+    expect(ph?.level).toBeNull();
+  });
+});
+
+describe("renderSpark", () => {
+  function spark(values: number[]): Element {
+    const tile = trendTiles(
+      values.map((value, index) => ({
+        id: String(index),
+        kind: "test",
+        time: `2026-11-2${String(index)}T12:00:00+00:00`,
+        source: "tank",
+        values: { kh: value },
+      })),
+      [],
+      {},
+    )[0];
+    if (tile === undefined) throw new Error("no tile");
+    const host = document.createElement("div");
+    render(renderSpark(tile), host);
+    return host;
+  }
+
+  it("draws the readings as a line ending in a dot", () => {
+    const host = spark([3, 5, 4]);
+
+    expect(host.querySelector("polyline")?.getAttribute("points")?.split(" ").length).toBe(3);
+    expect(host.querySelectorAll("circle").length).toBe(1);
+    expect(host.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("draws one reading as a dot alone", () => {
+    const host = spark([3]);
+
+    expect(host.querySelector("polyline")).toBeNull();
+    expect(host.querySelectorAll("circle").length).toBe(1);
   });
 });

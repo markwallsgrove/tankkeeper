@@ -1,9 +1,25 @@
-import { html, nothing, type TemplateResult } from "lit";
+import {
+  mdiAlertCircleOutline,
+  mdiAlertOutline,
+  mdiCheckCircleOutline,
+  mdiCheckboxMarkedCircleOutline,
+  mdiHelpCircleOutline,
+} from "@mdi/js";
+import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
-import { TkView, openChat, shared } from "../base";
-import { CAMERA, CHAT, CHECK, CLOSE, SKIP, iconButton, textButton } from "../buttons";
-import { cycleChart, lightRows, parameterCharts, renderChart, renderLightChart } from "../charts";
+import { TkView, openChat, openGallery, shared } from "../base";
+import { CAMERA, CHAT, CHECK, CLOSE, DOSE, SKIP, icon, iconButton, textButton } from "../buttons";
+import {
+  cycleChart,
+  lightRows,
+  parameterCharts,
+  renderChart,
+  renderLightChart,
+  renderSpark,
+  trendTiles,
+  type TrendTile,
+} from "../charts";
 import { addDays, changeText, isoDate, shortTime, sourceText } from "../format";
 import { facts } from "../settings";
 import "../tk-history";
@@ -32,6 +48,13 @@ export const CHART_DAYS = 60;
 
 const LEVELS: Record<Level, string> = { on_course: "On course", watch: "Watch", act: "Act" };
 const STAGES: Record<Stage, string> = { cycling: "Cycling", cycled: "Cycled" };
+const LEVEL_ICONS: Record<Level, string> = {
+  on_course: mdiCheckCircleOutline,
+  watch: mdiAlertOutline,
+  act: mdiAlertCircleOutline,
+};
+/** A tile's level in a word. A value no rule checks has no limit. */
+const TILE_WORDS: Record<Level, string> = { on_course: "OK", watch: "Watch", act: "Act" };
 
 const TANK_FIELDS: Field[] = [
   { name: "name", label: "Name", type: "text" },
@@ -92,7 +115,211 @@ export class TkOverview extends TkView {
     result: { state: true },
   };
 
-  static override styles = shared;
+  static override styles = [
+    shared,
+    css`
+      :host {
+        container-type: inline-size;
+      }
+      .columns {
+        display: grid;
+        grid-template-columns: 5fr 7fr;
+        gap: var(--tk-space-6);
+        align-items: start;
+      }
+      @container (max-width: 860px) {
+        .columns {
+          grid-template-columns: minmax(0, 1fr);
+          gap: 0;
+        }
+      }
+      .page-head {
+        margin-bottom: var(--tk-space-5);
+      }
+      .page-head h2 {
+        font: var(--tk-type-title);
+        margin: 0 0 var(--tk-space-1);
+      }
+      .sec-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--tk-space-2);
+        margin-bottom: var(--tk-space-3);
+      }
+      .sec-head h2 {
+        margin: 0;
+      }
+      #status {
+        border-color: transparent;
+        background: var(--secondary-background-color);
+        padding: var(--tk-space-5);
+      }
+      #status.on_course {
+        background: var(--tk-ok-tint);
+      }
+      #status.watch {
+        background: var(--tk-watch-tint);
+      }
+      #status.act {
+        background: var(--tk-act-tint);
+      }
+      #status.on_course .head {
+        color: var(--tk-ok);
+      }
+      #status.watch .head {
+        color: var(--tk-watch);
+      }
+      #status.act .head {
+        color: var(--tk-act);
+      }
+      #status .head .checked {
+        color: var(--secondary-text-color);
+      }
+      #status .head {
+        justify-content: flex-start;
+        gap: var(--tk-space-3);
+      }
+      #status .head svg {
+        width: 28px;
+        height: 28px;
+        fill: currentColor;
+      }
+      #status .level {
+        flex: 1;
+        font: var(--tk-type-title);
+      }
+      #status ul {
+        margin: 0;
+      }
+      #status li {
+        border: none;
+        padding: var(--tk-space-1) 0;
+      }
+      .ico {
+        width: 40px;
+        height: 40px;
+        border-radius: 999px;
+        flex: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--tk-accent-tint);
+        color: var(--tk-accent-text);
+      }
+      .ico svg {
+        width: 20px;
+        height: 20px;
+      }
+      li.task .row {
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: var(--tk-space-3);
+      }
+      section.plain {
+        background: none;
+        border: none;
+        padding: 0;
+      }
+      .tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: var(--tk-space-4);
+      }
+      .tile {
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: var(--tk-space-2);
+        margin: 0;
+        padding: var(--tk-space-4);
+      }
+      .tile-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--tk-space-2);
+      }
+      .tile .name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: var(--tk-type-label);
+      }
+      .tile .value strong {
+        font: var(--tk-type-display);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        height: 24px;
+        padding: 0 var(--tk-space-2);
+        border-radius: 999px;
+        font: var(--tk-type-meta);
+        font-weight: 500;
+        white-space: nowrap;
+        background: var(--secondary-background-color);
+        color: var(--secondary-text-color);
+      }
+      .pill.on_course {
+        background: var(--tk-ok-tint);
+        color: var(--tk-ok);
+      }
+      .pill.watch {
+        background: var(--tk-watch-tint);
+        color: var(--tk-watch);
+      }
+      .pill.act {
+        background: var(--tk-act-tint);
+        color: var(--tk-act);
+      }
+      svg.spark {
+        width: 100%;
+        height: 44px;
+        overflow: visible;
+        stroke: var(--tk-accent);
+        stroke-width: 2;
+        fill: var(--tk-accent);
+      }
+      svg.spark polyline {
+        fill: none;
+        vector-effect: non-scaling-stroke;
+      }
+      a.all {
+        color: var(--tk-accent-text);
+        font: var(--tk-type-label);
+        text-decoration: none;
+      }
+      #photo .body {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--tk-space-5);
+        align-items: flex-start;
+      }
+      #photo button.open {
+        display: block;
+        flex: 1 1 260px;
+        max-width: 480px;
+        padding: 0;
+        border: none;
+        min-height: 0;
+        background: none;
+        border-radius: var(--tk-radius-control);
+        overflow: hidden;
+      }
+      #photo img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+      }
+      #photo p {
+        flex: 1 1 160px;
+        margin: 0;
+      }
+    `,
+  ];
 
   declare status: Status | undefined;
   declare tank: TankInfo | undefined;
@@ -165,18 +392,34 @@ export class TkOverview extends TkView {
     </section>`;
   }
 
-  private renderStatus(status: Status, tank: TankInfo): TemplateResult {
-    const level = status.status === null ? "Not checked yet" : LEVELS[status.status];
-    const stage = status.stage === null ? "" : STAGES[status.stage];
-    return html`<section id="status">
-      <div class="row">
-        <h2 class="grow">${tank.tank.name}</h2>
-        <strong class="level ${status.status ?? ""}">${level}</strong>
-      </div>
+  /** The day and the stage, above the status. */
+  private renderHead(status: Status): TemplateResult {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      weekday: "long",
+      day: "numeric",
+      month: "short",
+      timeZone: this.api?.timeZone,
+    }).formatToParts(new Date());
+    const part = (type: string): string => parts.find((item) => item.type === type)?.value ?? "";
+    const day = `${part("weekday")} ${part("day")} ${part("month")}`;
+    return html`<div class="page-head">
+      <h2>Today</h2>
       <div class="muted">
-        ${[stage, status.checked === null ? "" : `checked ${shortTime(status.checked)}`]
-          .filter((part) => part !== "")
-          .join(" · ")}
+        ${[day, status.stage === null ? "" : STAGES[status.stage]].filter((item) => item !== "").join(" · ")}
+      </div>
+    </div>`;
+  }
+
+  private renderStatus(status: Status): TemplateResult {
+    const level = status.status === null ? "Not checked yet" : LEVELS[status.status];
+    return html`<section
+      id="status"
+      class=${status.status === null ? "status" : `status ${status.status}`}
+    >
+      <div class="head">
+        ${icon(status.status === null ? mdiHelpCircleOutline : LEVEL_ICONS[status.status])}
+        <span class="level">${level}</span>
+        ${status.checked === null ? nothing : html`<span class="muted checked">Checked ${checkedTime(status.checked)}</span>`}
       </div>
       <ul>
         ${status.rules
@@ -258,9 +501,15 @@ export class TkOverview extends TkView {
   }
 
   private renderTask(task: Task, buttons: boolean): TemplateResult {
-    return html`<li>
+    return html`<li class="task">
       <div class="row">
-        <span class="grow">${task.time ?? ""} ${task.text}</span>
+        <span class="ico"
+          >${icon(task.slot === "dose" ? DOSE : mdiCheckboxMarkedCircleOutline)}</span
+        >
+        <span class="grow">
+          <div>${task.text}</div>
+          ${task.time === null ? nothing : html`<div class="muted">${task.time}</div>`}
+        </span>
         ${
           buttons && task.state === "open"
             ? html`<div class="actions">
@@ -323,6 +572,82 @@ export class TkOverview extends TkView {
       ${renderLightChart(lightRows(light.on_periods, today, LIGHT_DAYS, this.api?.timeZone))}
       ${this.historyDetails("lights", light.id)}
     </li>`;
+  }
+
+  private scrollToCharts(event: Event): void {
+    event.preventDefault();
+    this.renderRoot.querySelector("#parameters")?.scrollIntoView({ block: "start" });
+  }
+
+  private renderTile(tile: TrendTile): TemplateResult {
+    const tests = `${String(tile.tests)} ${tile.tests === 1 ? "test" : "tests"}`;
+    return html`<div class="tile card" data-parameter=${tile.key}>
+      <div class="tile-head">
+        <span class="name">${tile.name}</span>
+        ${
+          tile.level === null
+            ? nothing
+            : html`<span class="pill ${tile.level}">${TILE_WORDS[tile.level]}</span>`
+        }
+      </div>
+      <div class="value">
+        <strong>${String(tile.value)}</strong
+        >${tile.unit === "" ? nothing : html` <span class="muted">${tile.unit}</span>`}
+      </div>
+      ${renderSpark(tile)}
+      <div class="muted sub">${tile.limit === null ? tests : `${tile.limit} · ${tests}`}</div>
+    </div>`;
+  }
+
+  private renderTrends(status: Status): TemplateResult {
+    const tiles = trendTiles(this.log, status.rules, status.settings);
+    return html`<section id="trends" class="plain">
+      <div class="sec-head">
+        <h2>Trends</h2>
+        <a
+          class="all"
+          href="#parameters"
+          @click=${(event: Event) => {
+            this.scrollToCharts(event);
+          }}
+          >All charts</a
+        >
+      </div>
+      ${
+        tiles.length === 0
+          ? html`<p class="muted empty">No tests yet</p>`
+          : html`<div class="tiles">${tiles.map((tile) => this.renderTile(tile))}</div>`
+      }
+    </section>`;
+  }
+
+  /** The latest photo the camera kept, which opens the gallery. */
+  private renderPhoto(): TemplateResult | typeof nothing {
+    const camera = this.camera;
+    if (camera?.camera == null) return nothing;
+    const latest = camera.latest;
+    return html`<section id="photo">
+      <div class="sec-head">
+        <h2>Latest photo</h2>
+        ${latest === null ? nothing : html`<span class="muted">${shortTime(latest.time)}</span>`}
+      </div>
+      <div class="body">
+        ${
+          latest?.photo_url == null
+            ? html`<p class="muted">No photo kept yet</p>`
+            : html`<button
+                class="open"
+                aria-label="Open the photos"
+                @click=${() => {
+                  openGallery(this);
+                }}
+              >
+                <img src=${latest.photo_url} alt=${`The tank at ${shortTime(latest.time)}`} />
+              </button>`
+        }
+        ${latest?.summary == null ? nothing : html`<p>${latest.summary}</p>`}
+      </div>
+    </section>`;
   }
 
   private renderParameters(status: Status, tank: TankInfo): TemplateResult {
@@ -392,29 +717,42 @@ export class TkOverview extends TkView {
     const week = plan.tasks.filter((task) => task.date > today);
     return html`
       ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
-      ${this.renderStatus(status, tank)} ${this.renderAnalyse(lights)}
-      <section id="today">
-        <h2>Today</h2>
-        ${todays.length === 0 ? html`<p class="muted">No tasks today</p>` : nothing}
-        <ul>
-          ${repeat(
-            todays,
-            (task) => task.id,
-            (task) => this.renderTask(task, true),
-          )}
-        </ul>
-      </section>
-      <section id="waiting">
-        <h2>Waiting for you</h2>
-        ${this.proposals.length === 0 ? html`<p class="muted">Nothing is waiting for you</p>` : nothing}
-        <ul>
-          ${repeat(
-            this.proposals,
-            (proposal) => proposal.proposal_id,
-            (proposal) => this.renderProposal(proposal),
-          )}
-        </ul>
-      </section>
+      <div class="columns">
+        <div class="main">
+          ${this.renderHead(status)} ${this.renderStatus(status)} ${this.renderAnalyse(lights)}
+          <section id="today">
+            <div class="sec-head">
+              <h2>Today</h2>
+              <span class="muted count"
+                >${todays.length} ${todays.length === 1 ? "task" : "tasks"}</span
+              >
+            </div>
+            ${todays.length === 0 ? html`<p class="muted">No tasks today</p>` : nothing}
+            <ul>
+              ${repeat(
+                todays,
+                (task) => task.id,
+                (task) => this.renderTask(task, true),
+              )}
+            </ul>
+          </section>
+          <section id="waiting">
+            <div class="sec-head">
+              <h2>Waiting for you</h2>
+              <span class="muted count">${this.proposals.length}</span>
+            </div>
+            ${this.proposals.length === 0 ? html`<p class="muted">Nothing is waiting for you</p>` : nothing}
+            <ul>
+              ${repeat(
+                this.proposals,
+                (proposal) => proposal.proposal_id,
+                (proposal) => this.renderProposal(proposal),
+              )}
+            </ul>
+          </section>
+        </div>
+        <div class="side">${this.renderTrends(status)} ${this.renderPhoto()}</div>
+      </div>
       <section id="cycle">
         <h2>Cycle</h2>
         ${renderChart(cycleChart(this.log, status.settings), "Cycle")}
@@ -457,6 +795,12 @@ export class TkOverview extends TkView {
 }
 
 customElements.define("tk-overview", TkOverview);
+
+/** When the status was checked: the time alone today, else the date and time. */
+function checkedTime(time: string): string {
+  const full = shortTime(time);
+  return full.startsWith(isoDate(new Date())) ? full.slice(11) : full;
+}
 
 /** The schedule the helpers hold, with "?" for a helper that holds no time. */
 function helperSchedule(schedule: LightSchedule): string {
