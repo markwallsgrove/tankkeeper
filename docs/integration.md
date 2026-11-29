@@ -43,7 +43,7 @@ Every tool name starts with `tankkeeper__`.
 | `get_tank` | The tank's details, the water values, how many records there are, how many proposals wait, and whether the tank is empty. |
 | `list_products` | Every product with its label dose, your dose, notes, and the label dose worked out for the volume of water in the tank. Removed products only with `include_removed`. |
 | `list_contents` | Plants, rocks, wood, substrate, decorations and fish in the tank. |
-| `get_log` | Doses, water tests and imported events, newest first, optionally between two dates. |
+| `get_log` | Doses, water tests, completed tasks and imported events, newest first, optionally between two dates. |
 | `list_notes` | Open questions and assumptions about the tank. |
 | `list_proposals` | Proposed changes, newest first, without their confirm codes. A batch shows its changes and the steps that made them. |
 | `get_history` | The newest changes, with the record before and after, where each change came from, the Home Assistant user and the conversation with its name (`deleted conversation` once it is deleted). |
@@ -73,7 +73,7 @@ Every tool name starts with `tankkeeper__`.
 | `apply_change` | Apply a proposal with its confirm code. |
 | `reject_change` | Close a proposal you said no to. Only the person who made it can. |
 | `get_plan` | Tasks between two dates, 7 days from today by default, with their times, the repeating tasks and the reminder settings. Each occurrence of a repeating task in the range is a task. |
-| `complete_task` | Record a task as complete, with an optional note. |
+| `complete_task` | Record a task as complete, with an optional note. The task goes in the log as an event; reopening or skipping it takes the event out, and removing it from the plan keeps the event. |
 | `skip_task` | Record a task as skipped, with an optional note. |
 | `add_task` | Propose a new task for a day, in the task or dose slot. With `every_days` or `weekdays` it repeats from that day, until an optional `until` day. |
 | `update_task` | Propose changes to a task: text, day, slot, state or note. For a repeating task, `scope` is `this` (one occurrence, the default) or `future` (it and every later one); only `future` changes the repeat. |

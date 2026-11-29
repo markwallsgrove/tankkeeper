@@ -154,6 +154,7 @@ async def test_update_task_can_mark_a_task_done(call: Caller) -> None:
 
     [task] = await _plan(call)
     assert (task["state"], task["done_at"]) == ("complete", "2026-11-26T12:00:00+00:00")
+    assert await _log(call) == [_task_event(task_id, "Water change 25%", None)]
 
 
 async def test_remove_task(call: Caller) -> None:
@@ -187,6 +188,36 @@ async def test_complete_task_records_straight_away(call: Caller) -> None:
     ]
 
 
+async def _log(call: Caller) -> list[JsonObjectType]:
+    return [dict_of(entry) for entry in list_of((await call.ok("get_log", kind="all", limit=50))["entries"])]
+
+
+def _task_event(task_id: str, text: str, notes: str | None) -> JsonObjectType:
+    return {
+        "id": f"task_{task_id}",
+        "kind": "event",
+        "time": "2026-11-26T12:00:00+00:00",
+        "task_id": task_id,
+        "tasks": [text],
+        "water_litres": None,
+        "water_change_percent": None,
+        "why": None,
+        "notes": notes,
+    }
+
+
+async def test_complete_task_adds_the_task_to_the_log(call: Caller) -> None:
+    task_id = await _task(call)
+
+    result = await call.ok("complete_task", task_id=task_id, note="Water was cloudy")
+
+    assert await _log(call) == [_task_event(task_id, "Water change 25%", "Water was cloudy")]
+    [entry] = list_of((await call.ok("get_history", limit=1))["history"])
+    assert dict_of(entry)["id"] == result["history_id"]
+    changes = list_of(dict_of(entry)["changes"])
+    assert sorted(str_of(dict_of(change)["collection"]) for change in changes) == ["log", "tasks"]
+
+
 async def test_skip_task_records_straight_away(call: Caller) -> None:
     task_id = await _task(call)
 
@@ -194,7 +225,46 @@ async def test_skip_task_records_straight_away(call: Caller) -> None:
 
     [task] = await _plan(call)
     assert task["state"] == "skip"
+    assert await _log(call) == []
     assert await call.error("complete_task", task_id="missing") == "not_found"
+
+
+async def test_reopening_a_completed_task_takes_it_out_of_the_log(call: Caller) -> None:
+    task_id = await _task(call)
+    await call.ok("complete_task", task_id=task_id)
+
+    await apply(call, await call.ok("update_task", task_id=task_id, state="open", reason="Not done yet"))
+
+    assert await _log(call) == []
+
+
+async def test_editing_a_completed_task_updates_its_log_entry(call: Caller) -> None:
+    task_id = await _task(call)
+    await call.ok("complete_task", task_id=task_id)
+
+    await apply(call, await call.ok("update_task", task_id=task_id, text="Water change 30%", note="RO", reason="More"))
+
+    assert await _log(call) == [_task_event(task_id, "Water change 30%", "RO")]
+
+
+async def test_undoing_a_completion_takes_it_out_of_the_log(call: Caller) -> None:
+    task_id = await _task(call)
+    completed = await call.ok("complete_task", task_id=task_id)
+
+    await apply(call, await call.ok("undo_change", history_id=completed["history_id"], reason="Mistake"))
+
+    [task] = await _plan(call)
+    assert task["state"] == "open"
+    assert await _log(call) == []
+
+
+async def test_removing_a_completed_task_keeps_its_log_entry(call: Caller) -> None:
+    task_id = await _task(call)
+    await call.ok("complete_task", task_id=task_id)
+
+    await apply(call, await call.ok("remove_task", task_id=task_id, reason="Tidy the plan"))
+
+    assert await _log(call) == [_task_event(task_id, "Water change 25%", None)]
 
 
 async def test_set_reminders_is_a_proposal(hass: HomeAssistant, call: Caller) -> None:

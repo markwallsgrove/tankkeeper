@@ -102,7 +102,8 @@ message is recorded already, so only set the title and summary.
 - To delete a conversation, call tankkeeper__delete_conversation, say which conversation it is and call it \
 again with the code only after the owner says yes. The changes made in it stay.
 - The plan is a list of tasks, each on a day in the task slot or the dose slot. When the owner says \
-a task is done or skipped, call tankkeeper__complete_task or tankkeeper__skip_task straight away. Adding, \
+a task is done or skipped, call tankkeeper__complete_task or tankkeeper__skip_task straight away. A completed \
+task adds its own event to the log, so do not record it again. Adding, \
 changing and removing tasks, reminder settings and importing a plan are proposals.
 - A Home Assistant automation runs each tank light from helpers: on and off time helpers, and maybe brightness \
 and ramp helpers. TankKeeper only sets the helpers to the schedule. Adding, changing and removing a light, and a \
@@ -2081,7 +2082,7 @@ SPECS: tuple[Spec, ...] = (
         title="Complete a task",
         annotations=RECORD,
         handler=complete_task,
-        description="Mark a task complete, straight away, with an optional note.",
+        description="Mark a task complete, straight away, with an optional note. The task goes in the log as an event.",
         schema={p.Required("task_id"): NON_EMPTY, p.Optional("note"): str, **CONVERSATION},
     ),
     Spec(

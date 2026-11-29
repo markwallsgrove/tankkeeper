@@ -6,7 +6,7 @@ from datetime import date, datetime, time, timedelta
 from enum import StrEnum
 import re
 
-from .domain import InvalidInputError, JsonValue, NothingToChangeError, Record, TankkeeperError
+from .domain import Collection, InvalidInputError, JsonValue, NothingToChangeError, Record, TankkeeperError
 
 REMINDERS_ID = "reminders"
 FOLLOW_UP_DAYS = 7
@@ -15,6 +15,7 @@ MAX_EVERY_DAYS = 365
 OCCURRENCE_SEPARATOR = "@"
 ACTION_PREFIX = "TANKKEEPER_"
 TASK_SEPARATOR = ", "
+TASK_LOG_PREFIX = "task_"
 _TIME = re.compile(r"(\d{1,2}):(\d{2})(?::00)?")
 _PREFIX = re.compile(r"(complete|skip|to do):\s*", re.IGNORECASE)
 _AMOUNT = r" [0-9.]+ ml"
@@ -476,6 +477,50 @@ class PlanEvent:
     day: date
     summary: str
     description: str
+
+
+def task_log_id(task_id: str) -> str:
+    """The id of the log event a completed task keeps."""
+    return f"{TASK_LOG_PREFIX}{task_id}"
+
+
+def task_log_targets(
+    targets: Iterable[tuple[Collection, str, Record | None]],
+    current: Callable[[Collection, str], Record | None],
+) -> list[tuple[Collection, str, Record | None]]:
+    """The targets with the log events that keep each completed task in the log.
+
+    Completing a task adds its event, editing a completed task updates it and reopening or skipping takes it out.
+    A new or removed task changes nothing, and a target for the event itself, as in an undo, wins.
+    """
+    given = list(targets)
+    logged = {record_id for collection, record_id, _ in given if collection is Collection.LOG}
+    events: list[tuple[Collection, str, Record | None]] = []
+    for collection, task_id, after in given:
+        log_id = task_log_id(task_id)
+        before = current(collection, task_id)
+        if collection is not Collection.TASKS or after is None or before is None or log_id in logged:
+            continue
+        task = Task.from_record(task_id, after)
+        event = current(Collection.LOG, log_id)
+        if task.status is TaskStatus.COMPLETE and (event is not None or before.get("state") != task.status.value):
+            events.append((Collection.LOG, log_id, _task_event(task)))
+        elif task.status is not TaskStatus.COMPLETE and event is not None:
+            events.append((Collection.LOG, log_id, None))
+    return [*given, *events]
+
+
+def _task_event(task: Task) -> Record:
+    return {
+        "kind": "event",
+        "time": task.done_at or task.day.isoformat(),
+        "task_id": task.id,
+        "tasks": [task.text],
+        "water_litres": None,
+        "water_change_percent": None,
+        "why": None,
+        "notes": task.note or None,
+    }
 
 
 def summary_for(task: Task) -> str:
