@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DELETE, PENCIL } from "../src/buttons";
+import { DELETE, MORE, PENCIL } from "../src/buttons";
 import "../src/tk-menu";
-import { MORE, type MenuItem, type TkMenu } from "../src/tk-menu";
+import type { MenuItem, TkMenu } from "../src/tk-menu";
 import { find, findAll, mount, settle } from "./fake";
 
 function menu(clicks: string[], disabled = false): TkMenu {
@@ -98,6 +98,43 @@ describe("tk-menu", () => {
     find(element, "ha-icon-button.more").click();
     await settle(element);
     expect(findAll(element, "[role=menu]")).toHaveLength(0);
+    element.remove();
+  });
+
+  it("moves focus into the menu when it opens, so Escape reaches it", async () => {
+    const element = menu([]);
+    await settle(element);
+    find(element, "ha-icon-button.more").click();
+    await settle(element);
+
+    expect(element.shadowRoot?.activeElement).toBe(find(element, "button.edit"));
+    element.remove();
+  });
+
+  it("is closed when it comes back on the page", async () => {
+    const element = menu([]);
+    await settle(element);
+    find(element, "ha-icon-button.more").click();
+    await settle(element);
+
+    element.remove();
+    document.body.append(element);
+    await settle(element);
+    expect(findAll(element, "[role=menu]")).toHaveLength(0);
+    element.remove();
+  });
+
+  it("closes when it is disabled while open", async () => {
+    const clicks: string[] = [];
+    const element = menu(clicks);
+    await settle(element);
+    find(element, "ha-icon-button.more").click();
+    await settle(element);
+
+    element.disabled = true;
+    await settle(element);
+    expect(findAll(element, "[role=menu]")).toHaveLength(0);
+    expect(clicks).toEqual([]);
     element.remove();
   });
 

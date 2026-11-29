@@ -1,9 +1,5 @@
-import { LitElement, css, html, nothing, type TemplateResult } from "lit";
-import { buttonStyles, icon, textButton } from "./buttons";
-
-/** mdiDotsVertical from @mdi/js. */
-export const MORE =
-  "M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z";
+import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { MORE, buttonStyles, icon, textButton } from "./buttons";
 
 /** A row's secondary action. One with confirm asks that question before it runs. */
 export interface MenuItem {
@@ -16,7 +12,8 @@ export interface MenuItem {
 
 /**
  * A row's ⋮ button with its secondary actions in a menu. An item with a confirm question asks it first.
- * The menu closes after an item runs, on Escape, on a click outside it and on the ⋮ button.
+ * Focus moves into the menu when it opens. It closes after an item runs, on Escape, on a click outside it,
+ * on the ⋮ button, when it is disabled and when it leaves the page.
  */
 export class TkMenu extends LitElement {
   static override properties = {
@@ -110,7 +107,17 @@ export class TkMenu extends LitElement {
 
   override disconnectedCallback(): void {
     super.disconnectedCallback();
-    document.removeEventListener("pointerdown", this.outside);
+    this.close();
+  }
+
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has("disabled") && this.disabled && this.open) this.close();
+  }
+
+  protected override updated(changed: PropertyValues<this>): void {
+    if (this.open && (changed.has("open") || changed.has("asking"))) {
+      this.renderRoot.querySelector<HTMLElement>(".menu button")?.focus();
+    }
   }
 
   private toggle(): void {
