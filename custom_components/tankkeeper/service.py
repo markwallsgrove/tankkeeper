@@ -100,6 +100,7 @@ from .plan import (
     remove_from_series,
     remove_summary,
     summary_for,
+    task_log_targets,
 )
 from .reviews import Review, comments_on, kept
 from .rules import RULES_ID, Facts, LightCheck, Reading, RuleSettings, Stage, Status, evaluate
@@ -542,11 +543,11 @@ class TankkeeperService:
         return await self.async_set(((collection, ulid_now(), record),), actor, summary)
 
     async def async_set(self, targets: Iterable[Target], actor: Actor, summary: str) -> HistoryEntry:
-        """Set records straight away, keeping the old versions in the history."""
+        """Set records straight away, keeping the old versions in the history. A completed task goes in the log."""
         self._check_conversation(actor)
         entry = apply_changes(
             self._state,
-            plan_changes(self._state, targets),
+            plan_changes(self._state, task_log_targets(targets, self._state.get)),
             history_id=ulid_now(),
             now=self._clock(),
             source=actor.source,
@@ -589,7 +590,7 @@ class TankkeeperService:
             added = add_to_batch(
                 self._state,
                 batch.id,
-                targets,
+                task_log_targets(targets, batch_view(self._state, batch).get),
                 now=self._clock(),
                 tool=tool,
                 summary=summary,
@@ -600,7 +601,7 @@ class TankkeeperService:
             return added
         proposal = propose(
             self._state,
-            plan_changes(self._state, targets),
+            plan_changes(self._state, task_log_targets(targets, self._state.get)),
             proposal_id=ulid_now(),
             code=self._code_factory(),
             now=self._clock(),

@@ -112,6 +112,22 @@ async def test_a_skip_description_skips_the_task(
     assert (task["state"], task["note"]) == ("skip", "away all day")
 
 
+async def test_ticking_an_item_adds_the_task_to_the_log(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, call: Caller
+) -> None:
+    task_id = await _task(call, "Water change 25%")
+    await hass.async_block_till_done()
+
+    await _update(hass, task_id, status="completed")
+    entries = list_of((await call.ok("get_log", kind="event", limit=10))["entries"])
+    await _update(hass, task_id, status="needs_action")
+
+    assert [(dict_of(entry)["task_id"], dict_of(entry)["tasks"]) for entry in entries] == [
+        (task_id, ["Water change 25%"])
+    ]
+    assert (await call.ok("get_log", kind="event", limit=10))["entries"] == []
+
+
 async def test_unticking_reopens_and_renaming_changes_the_text(
     hass: HomeAssistant, loaded_entry: MockConfigEntry, call: Caller
 ) -> None:
