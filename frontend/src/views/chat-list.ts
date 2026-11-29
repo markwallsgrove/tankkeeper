@@ -51,6 +51,7 @@ export class TkChatList extends TkView {
         border: none;
         padding: 2px 0;
         color: inherit;
+        background: none;
       }
       .name {
         display: block;

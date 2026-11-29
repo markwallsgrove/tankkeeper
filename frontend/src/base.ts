@@ -17,18 +17,18 @@ export const shared = css`
   section,
   .card {
     background: var(--ha-card-background, var(--card-background-color, #fff));
-    border-radius: var(--ha-card-border-radius, 12px);
+    border-radius: var(--tk-radius-card, 12px);
     border: 1px solid var(--divider-color);
-    padding: 12px 16px;
-    margin-bottom: 12px;
+    padding: var(--tk-space-4, 16px) var(--tk-space-5, 24px);
+    margin-bottom: var(--tk-space-4, 16px);
   }
   h2 {
-    font-size: 1.1em;
-    margin: 0 0 8px;
+    font: var(--tk-type-section, 600 20px / 1.3 sans-serif);
+    margin: 0 0 var(--tk-space-3, 12px);
   }
   h3 {
-    font-size: 1em;
-    margin: 8px 0 4px;
+    font: var(--tk-type-label, 500 14px / 1.4 sans-serif);
+    margin: var(--tk-space-3, 12px) 0 var(--tk-space-1, 4px);
   }
   .pre {
     white-space: pre-wrap;
@@ -45,25 +45,35 @@ export const shared = css`
     padding: 0;
   }
   li {
-    padding: 6px 0;
+    padding: var(--tk-space-3, 12px) 0;
     border-bottom: 1px solid var(--divider-color);
     overflow-wrap: anywhere;
   }
   li:last-child {
     border-bottom: none;
   }
+  section,
+  tk-camera {
+    scroll-margin-top: calc(var(--header-height, 56px) + 8px);
+  }
   button {
-    font: inherit;
-    padding: 4px 10px;
-    border: 1px solid var(--primary-color);
-    border-radius: 4px;
-    color: var(--primary-color);
-    background: none;
+    font: var(--tk-type-label, inherit);
+    min-height: 36px;
+    padding: 0 var(--tk-space-4, 16px);
+    border: 1px solid var(--divider-color);
+    border-radius: var(--tk-radius-control, 8px);
+    color: var(--primary-text-color);
+    background: var(--card-background-color, #fff);
     cursor: pointer;
   }
+  button:focus-visible {
+    outline: 2px solid var(--tk-accent, var(--primary-color));
+    outline-offset: 2px;
+  }
   button.primary {
-    color: var(--text-primary-color, #fff);
-    background: var(--primary-color);
+    color: var(--tk-on-accent, #fff);
+    background: var(--tk-accent-text, var(--primary-color));
+    border-color: var(--tk-accent-text, var(--primary-color));
   }
   button:disabled {
     opacity: 0.5;
@@ -71,16 +81,19 @@ export const shared = css`
   }
   .muted {
     color: var(--secondary-text-color);
-    font-size: 0.9em;
+    font: var(--tk-type-meta, inherit);
   }
   .error {
     color: var(--error-color);
   }
+  .level.ok {
+    color: var(--tk-ok, var(--success-color));
+  }
   .level.watch {
-    color: var(--warning-color);
+    color: var(--tk-watch, var(--warning-color));
   }
   .level.act {
-    color: var(--error-color);
+    color: var(--tk-act, var(--error-color));
   }
   .row {
     display: flex;
@@ -92,8 +105,8 @@ export const shared = css`
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: var(--tk-space-2, 8px);
+    margin-bottom: var(--tk-space-3, 12px);
   }
   .head h2 {
     margin: 0;
@@ -115,7 +128,7 @@ export const shared = css`
   }
   summary {
     cursor: pointer;
-    color: var(--primary-color);
+    color: var(--tk-accent-text, var(--primary-color));
   }
   .chart {
     width: 100%;
