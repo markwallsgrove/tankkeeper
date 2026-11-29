@@ -309,6 +309,14 @@ describe("trendTiles", () => {
     expect(tiles[0]?.points.map((point) => point.value)).toEqual([2, 1]);
   });
 
+  it("shows the Act limit when the value is at Act", () => {
+    const act = [{ rule: "ammonia", level: "act" as const, reason: "", action: null }];
+
+    expect(trendTiles(log, act, settings).find((tile) => tile.key === "ammonia")?.limit).toBe(
+      "Act over 4",
+    );
+  });
+
   it("shows no pH limit while no pH rule runs, as it runs only while cycling", () => {
     const ph = trendTiles(log, [], settings).find((tile) => tile.key === "ph");
 
@@ -318,12 +326,12 @@ describe("trendTiles", () => {
 });
 
 describe("renderSpark", () => {
-  function spark(values: number[]): Element {
+  function spark(values: number[], days = values.map((_, index) => index)): Element {
     const tile = trendTiles(
       values.map((value, index) => ({
         id: String(index),
         kind: "test",
-        time: `2026-11-2${String(index)}T12:00:00+00:00`,
+        time: `2026-11-${String(10 + (days[index] ?? 0))}T12:00:00+00:00`,
         source: "tank",
         values: { kh: value },
       })),
@@ -340,7 +348,8 @@ describe("renderSpark", () => {
     const host = spark([3, 5, 4]);
 
     expect(host.querySelector("polyline")?.getAttribute("points")?.split(" ").length).toBe(3);
-    expect(host.querySelectorAll("circle").length).toBe(1);
+    expect(host.querySelectorAll("circle").length).toBe(0);
+    expect(host.querySelectorAll(".dot").length).toBe(1);
     expect(host.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   });
 
@@ -348,6 +357,16 @@ describe("renderSpark", () => {
     const host = spark([3]);
 
     expect(host.querySelector("polyline")).toBeNull();
-    expect(host.querySelectorAll("circle").length).toBe(1);
+    expect(host.querySelectorAll(".dot").length).toBe(1);
+  });
+
+  it("spaces the readings by their time", () => {
+    const xs = (host: Element): number[] =>
+      (host.querySelector("polyline")?.getAttribute("points") ?? "")
+        .split(" ")
+        .map((point) => Number(point.split(",")[0]));
+    const [first = 0, middle = 0, last = 0] = xs(spark([3, 5, 4], [0, 1, 9]));
+
+    expect((middle - first) / (last - first)).toBeCloseTo(1 / 9);
   });
 });

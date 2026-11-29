@@ -193,24 +193,26 @@ export interface TrendTile {
   value: number;
   /** The level of the value's rule, or null when no rule checks it. */
   level: Level | null;
-  /** The Watch limit in words, or null when no rule checks it. */
+  /** The limit of the value's level in words: Act at Act, else Watch. Null when no rule checks it. */
   limit: string | null;
   tests: number;
   points: Point[];
 }
 
-/** The Watch limit of a value's rule in words. The pH rule runs only while cycling, so only while it has a result. */
-function watchLimit(
+/** The limit of a value's rule in words, for Act when the value is at Act. The pH rule runs only while cycling, so only while it has a result. */
+function ruleLimit(
   key: TestValue,
+  level: Level | null,
   rules: RuleResult[],
   settings: Record<string, number>,
 ): string | null {
-  const watch = (setting: string, word: string): string | null => {
-    const value = settings[setting];
-    return value === undefined ? null : `Watch ${word} ${String(value)}`;
+  const [name, step] = level === "act" ? ["Act", "act"] : ["Watch", "watch"];
+  const limit = (setting: string, word: string): string | null => {
+    const value = settings[`${setting}_${step}`];
+    return value === undefined ? null : `${name} ${word} ${String(value)}`;
   };
-  if (key === "ammonia" || key === "nitrite") return watch("nitrogen_watch", "over");
-  if (key === "ph" && rules.some((rule) => rule.rule === "ph")) return watch("ph_watch", "under");
+  if (key === "ammonia" || key === "nitrite") return limit("nitrogen", "over");
+  if (key === "ph" && rules.some((rule) => rule.rule === "ph")) return limit("ph", "under");
   return null;
 }
 
@@ -225,14 +227,15 @@ export function trendTiles(
     const last = points.at(-1);
     if (last === undefined) return [];
     const [name = "", unit = ""] = LABELS[key].split(/ \((.*)\)$/);
+    const level = rules.find((rule) => rule.rule === key)?.level ?? null;
     return [
       {
         key,
         name,
         unit,
         value: last.value,
-        level: rules.find((rule) => rule.rule === key)?.level ?? null,
-        limit: watchLimit(key, rules, settings),
+        level,
+        limit: ruleLimit(key, level, rules, settings),
         tests: points.length,
         points,
       },
@@ -244,16 +247,19 @@ const SPARK_WIDTH = 240;
 const SPARK_HEIGHT = 44;
 const SPARK_PAD = 4;
 
-/** A tile's tank readings as a small line, ending in a dot at the latest. */
+/** A tile's tank readings as a small line spaced by time, ending in a dot at the latest. The dot is a round cap that does not stretch with the line. */
 export function renderSpark(tile: TrendTile): TemplateResult {
   const { points } = tile;
   const values = points.map((point) => point.value);
   const low = Math.min(...values);
   const range = Math.max(...values) - low || 1;
+  const first = points[0]?.time ?? 0;
+  const span = (points.at(-1)?.time ?? 0) - first;
   const x = (index: number): number =>
-    points.length === 1
+    span === 0
       ? SPARK_WIDTH - SPARK_PAD
-      : SPARK_PAD + (index * (SPARK_WIDTH - 2 * SPARK_PAD)) / (points.length - 1);
+      : SPARK_PAD +
+        (((points[index]?.time ?? first) - first) * (SPARK_WIDTH - 2 * SPARK_PAD)) / span;
   const y = (value: number): number =>
     SPARK_HEIGHT - SPARK_PAD - ((value - low) / range) * (SPARK_HEIGHT - 2 * SPARK_PAD);
   const last = points.length - 1;
@@ -268,7 +274,7 @@ export function renderSpark(tile: TrendTile): TemplateResult {
         ? svg`<polyline fill="none" points=${values.map((value, index) => `${String(x(index))},${String(y(value))}`).join(" ")}></polyline>`
         : nothing
     }
-    <circle cx=${x(last)} cy=${y(values[last] ?? 0)} r="3"></circle>
+    <path class="dot" d="M${x(last)} ${y(values[last] ?? 0)}h0"></path>
   </svg>`;
 }
 

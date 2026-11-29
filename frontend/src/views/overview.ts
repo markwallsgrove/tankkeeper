@@ -9,7 +9,18 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import { TkView, openChat, openGallery, shared } from "../base";
-import { CAMERA, CHAT, CHECK, CLOSE, DOSE, SKIP, icon, iconButton, textButton } from "../buttons";
+import {
+  CAMERA,
+  CHAT,
+  CHECK,
+  CLOSE,
+  DOSE,
+  SKIP,
+  TEST,
+  icon,
+  iconButton,
+  textButton,
+} from "../buttons";
 import {
   cycleChart,
   lightRows,
@@ -23,6 +34,7 @@ import {
 import { addDays, changeText, isoDate, shortTime, sourceText } from "../format";
 import { facts } from "../settings";
 import "../tk-history";
+import { kindOf } from "../tk-week";
 import "./camera";
 import type {
   CameraInfo,
@@ -53,7 +65,13 @@ const LEVEL_ICONS: Record<Level, string> = {
   watch: mdiAlertOutline,
   act: mdiAlertCircleOutline,
 };
-/** A tile's level in a word. A value no rule checks has no limit. */
+/** The icon of each kind of task. */
+const TASK_ICONS: Record<ReturnType<typeof kindOf>, string> = {
+  test: TEST,
+  dose: DOSE,
+  task: mdiCheckboxMarkedCircleOutline,
+};
+/** A tile's level in a word. */
 const TILE_WORDS: Record<Level, string> = { on_course: "OK", watch: "Watch", act: "Act" };
 
 const TANK_FIELDS: Field[] = [
@@ -286,6 +304,11 @@ export class TkOverview extends TkView {
         fill: none;
         vector-effect: non-scaling-stroke;
       }
+      svg.spark .dot {
+        stroke-width: 6;
+        stroke-linecap: round;
+        vector-effect: non-scaling-stroke;
+      }
       a.all {
         color: var(--tk-accent-text);
         font: var(--tk-type-label);
@@ -503,9 +526,7 @@ export class TkOverview extends TkView {
   private renderTask(task: Task, buttons: boolean): TemplateResult {
     return html`<li class="task">
       <div class="row">
-        <span class="ico"
-          >${icon(task.slot === "dose" ? DOSE : mdiCheckboxMarkedCircleOutline)}</span
-        >
+        <span class="ico">${icon(TASK_ICONS[kindOf(task)])}</span>
         <span class="grow">
           <div>${task.text}</div>
           ${task.time === null ? nothing : html`<div class="muted">${task.time}</div>`}
@@ -634,7 +655,9 @@ export class TkOverview extends TkView {
       <div class="body">
         ${
           latest?.photo_url == null
-            ? html`<p class="muted">No photo kept yet</p>`
+            ? html`<p class="muted">
+                ${latest === null ? "No photo kept yet" : "The latest check kept no photo"}
+              </p>`
             : html`<button
                 class="open"
                 aria-label="Open the photos"
@@ -722,7 +745,7 @@ export class TkOverview extends TkView {
           ${this.renderHead(status)} ${this.renderStatus(status)} ${this.renderAnalyse(lights)}
           <section id="today">
             <div class="sec-head">
-              <h2>Today</h2>
+              <h2>Tasks</h2>
               <span class="muted count"
                 >${todays.length} ${todays.length === 1 ? "task" : "tasks"}</span
               >
@@ -739,7 +762,7 @@ export class TkOverview extends TkView {
           <section id="waiting">
             <div class="sec-head">
               <h2>Waiting for you</h2>
-              <span class="muted count">${this.proposals.length}</span>
+              ${this.proposals.length === 0 ? nothing : html`<span class="muted count">${this.proposals.length}</span>`}
             </div>
             ${this.proposals.length === 0 ? html`<p class="muted">Nothing is waiting for you</p>` : nothing}
             <ul>

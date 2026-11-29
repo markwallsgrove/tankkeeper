@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TankkeeperApi } from "../src/api";
 import { CHANGED, CHAT, GALLERY } from "../src/base";
-import { CAMERA, CHAT as CHAT_ICON, CHECK, CLOSE, DOSE, SKIP } from "../src/buttons";
+import { CAMERA, CHAT as CHAT_ICON, CHECK, CLOSE, DOSE, SKIP, TEST } from "../src/buttons";
 import "../src/views/overview";
 import type { TkOverview } from "../src/views/overview";
 import type { CameraInfo, ClaudeSettings, Light, PhotoCheck } from "../src/types";
@@ -265,14 +265,22 @@ describe("tk-overview", () => {
     expect(text(find(element, ".page-head .muted"))).toBe("Thursday 26 Nov");
   });
 
-  it("gives each task an icon for its slot and counts today's tasks", async () => {
+  it("gives each task an icon for its kind and counts today's tasks", async () => {
     const element = await view(connection());
 
+    expect(text(find(element, "#today h2"))).toBe("Tasks");
     expect(text(find(element, "#today .count"))).toBe("2 tasks");
     expect(
-      findAll(element, "#today li .ico svg path").map((path) => path.getAttribute("d") === DOSE),
-    ).toEqual([false, true]);
+      findAll(element, "#today li .ico svg path").map((path) => path.getAttribute("d")),
+    ).toEqual([TEST, DOSE]);
     expect(text(find(element, "#waiting .count"))).toBe("1");
+  });
+
+  it("counts what is waiting only when something is", async () => {
+    const element = await view(connection().on("list_proposals", { proposals: [] }));
+
+    expect(findAll(element, "#waiting .count")).toEqual([]);
+    expect(text(find(element, "#waiting"))).toContain("Nothing is waiting for you");
   });
 
   it("shows a tile for each tested value beside the status, with the latest value and level", async () => {
@@ -335,7 +343,7 @@ describe("tk-overview", () => {
         latest: { ...check, photo_url: null, summary: null },
       }),
     );
-    expect(text(find(noPhoto, "#photo"))).toContain("No photo kept");
+    expect(text(find(noPhoto, "#photo"))).toContain("The latest check kept no photo");
   });
 
   it("skips and completes today's tasks", async () => {
