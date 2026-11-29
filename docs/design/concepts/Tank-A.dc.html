@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tank, calm cards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.tk{--board:#e9edef;--bg:#f4f6f7;--card:#ffffff;--line:#dfe4e7;--text:#1c2226;--muted:#58636a;--accent:#0f9fa8;--accent-text:#0b7d85;--accent-tint:#e3f5f6;--on-accent:#ffffff;--ok:#1b7f37;--ok-tint:#e6f4ea;--watch:#9a5800;--watch-tint:#fff3e0;--act:#c5221f;--act-tint:#fdecea;font-family:Roboto,system-ui,sans-serif;color:var(--text);font-variant-numeric:tabular-nums}
+.tk.dark{--board:#0b0e10;--bg:#111416;--card:#1c2023;--line:#2e3438;--text:#e8ecee;--muted:#9aa5ab;--accent:#3cc4cc;--accent-text:#5fd3da;--accent-tint:#12393c;--on-accent:#06282a;--ok:#5cc27a;--ok-tint:#173322;--watch:#f0a43a;--watch-tint:#3a2a12;--act:#f28b82;--act-tint:#3d1a19}
+.tk h1,.tk h2,.tk h3,.tk p{margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.meta{font-size:13px;color:var(--muted)}
+.lab{font-size:13px;font-weight:500;color:var(--muted)}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.phone{width:390px;height:844px;box-sizing:content-box;border:8px solid #22282c;border-radius:36px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.desk{width:1280px;height:844px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.bar{height:56px;display:flex;align-items:center;gap:4px;padding:0 4px;background:var(--card);border-bottom:1px solid var(--line);flex:none}
+.bnav{height:64px;display:flex;background:var(--card);border-top:1px solid var(--line);flex:none}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted)}
+.bn .pill{width:56px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.bn.on{color:var(--accent-text)}.bn.on .pill{background:var(--accent-tint)}
+.tt{display:flex;align-items:center;gap:8px;padding:0 16px;height:56px;box-sizing:border-box;font-size:14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
+.tt.on{color:var(--accent-text);border-bottom-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:500 14px Roboto,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--accent-text);border-color:var(--accent-text);color:var(--on-accent)}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:none;cursor:pointer;padding:0}
+.ico{width:40px;height:40px;border-radius:10px;background:var(--accent-tint);color:var(--accent-text);display:flex;align-items:center;justify-content:center;flex:none}
+.srow{display:flex;align-items:center;gap:14px;min-height:64px;padding:0 8px 0 16px;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.kv{display:grid;grid-template-columns:auto 1fr;column-gap:16px;row-gap:8px;font-size:14px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:500}
+.ch{display:flex;align-items:center;gap:12px;padding:16px 8px 8px 16px}
+.ch h3{font-size:16px;font-weight:600;flex:1}
+.field{display:flex;flex-direction:column;gap:4px}
+.field input{height:40px;border:1px solid var(--line);border-radius:8px;padding:0 12px;font:15px Roboto,sans-serif;color:var(--text);background:var(--card);box-sizing:border-box;width:100%}
+.field input:focus,.field input.focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:var(--accent)}
+.field .hint{font-size:12px;color:var(--muted)}
+.edit{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="width: 1800px; height: 1040px; box-sizing: border-box; padding: 32px; background: var(--board); display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; align-items: baseline; gap: 16px">
+    <h1 style="font-size: 28px; font-weight: 600">A · Calm cards</h1>
+    <p style="font-size: 16px; color: var(--muted)">Tank and settings as one page of cards. Each card shows its current values; Edit opens the card in place with Save and Cancel.</p>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+
+    <div class="phone">
+      <div class="bar">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 18px; font-weight: 500; flex: 1">Tank</span>
+      </div>
+      <div style="flex: 1; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 16px">
+        <div class="card" style="overflow: hidden">
+          <img src="/_blob/23d7149f9919d2cca8d07d12af6a0b4e" alt="Fish Tank, 28 Nov 14:00" style="display: block; width: 100%; aspect-ratio: 676/300; object-fit: cover">
+          <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 20px; font-weight: 600">Fish Tank</span>
+            <span class="meta">182 L · Aqua One Horizon 182 · cycling, day 9</span>
+          </div>
+        </div>
+        <div class="lab" style="padding: 0 4px">In the tank</div>
+        <div class="card">
+          <sc-for list="{{phoneIn}}" as="s" hint-placeholder-count="3">
+            <div class="srow"><div class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{s.d}}"></path></svg></div><div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px">{{s.label}}</span><span class="meta" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.sub}}</span></div><svg class="i" style="color: var(--muted)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.chev}}"></path></svg></div>
+          </sc-for>
+        </div>
+        <div class="lab" style="padding: 0 4px">Settings</div>
+        <div class="card">
+          <sc-for list="{{phoneSet}}" as="s" hint-placeholder-count="4">
+            <div class="srow"><div class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{s.d}}"></path></svg></div><div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px">{{s.label}}</span><span class="meta" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.sub}}</span></div><svg class="i" style="color: var(--muted)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.chev}}"></path></svg></div>
+          </sc-for>
+        </div>
+      </div>
+      <div class="bnav">
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="bn {{n.on}}"><div class="pill"><svg class="i" style="width: 24px; height: 24px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg></div>{{n.label}}</div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="desk">
+      <div class="bar" style="padding: 0 16px 0 4px; gap: 8px">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 20px; font-weight: 500; margin-right: 24px">Fish Tank</span>
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="tt {{n.on}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg>{{n.label}}</div>
+        </sc-for>
+        <div style="flex: 1"></div>
+        <button class="btn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.claude}}"></path></svg>Ask Claude</button>
+      </div>
+      <div style="flex: 1; overflow: hidden; padding: 24px 40px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-content: start">
+
+        <div class="card" style="overflow: hidden; grid-row: span 2">
+          <img src="/_blob/23d7149f9919d2cca8d07d12af6a0b4e" alt="Fish Tank, 28 Nov 14:00" style="display: block; width: 100%; aspect-ratio: 676/380; object-fit: cover">
+          <div class="ch"><h3>Tank</h3><button class="btn">Edit</button></div>
+          <dl class="kv" style="margin: 0; padding: 4px 16px 18px">
+            <dt>Name</dt><dd>Fish Tank</dd>
+            <dt>Model</dt><dd>Aqua One Horizon 182</dd>
+            <dt>Size</dt><dd>122 × 36 × 45 cm</dd>
+            <dt>Volume</dt><dd>182 L, dose for 180 L</dd>
+            <dt>Temperature</dt><dd>25 °C</dd>
+            <dt>Filled</dt><dd>21 Nov, cycling</dd>
+            <dt>First fish</dt><dd>About 21 Dec</dd>
+          </dl>
+        </div>
+
+        <div class="card edit">
+          <div class="ch"><h3>Tap water</h3><span class="meta" style="padding-right: 8px">Editing</span></div>
+          <div style="padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+              <label class="field"><span class="lab">Supplier</span><input value="Severn Trent"></label>
+              <label class="field"><span class="lab">Zone</span><input value="Shipston"></label>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+              <label class="field"><span class="lab">pH</span><input value="7.42"></label>
+              <label class="field"><span class="lab">GH</span><input value="9"></label>
+              <label class="field"><span class="lab">Nitrate</span><input value="20.6"></label>
+              <label class="field"><span class="lab">KH</span><input class="focus" value="" placeholder="Not listed"></label>
+            </div>
+            <span class="meta">From the supplier's report. Your own tap tests are in the log.</span>
+            <div style="display: flex; justify-content: flex-end; gap: 8px"><button class="btn">Cancel</button><button class="btn pri">Save</button></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="ch"><h3>Equipment</h3><button class="btn">Edit</button></div>
+          <div style="padding: 0 8px 8px">
+            <sc-for list="{{equip}}" as="e" hint-placeholder-count="4">
+              <div class="srow" style="min-height: 52px; padding-left: 8px"><div class="ico" style="width: 32px; height: 32px; border-radius: 8px"><svg class="i" style="width: 18px; height: 18px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{e.d}}"></path></svg></div><span class="meta" style="width: 72px">{{e.k}}</span><span style="font-size: 14px; font-weight: 500">{{e.v}}</span></div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="ch"><h3>Contents</h3><a class="btn" href="#">Open</a></div>
+          <div style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px">
+            <div style="display: flex; gap: 24px"><div><span style="font-size: 24px; font-weight: 600">9</span> <span class="meta">plants</span></div><div><span style="font-size: 24px; font-weight: 600">2</span> <span class="meta">hardscape</span></div><div><span style="font-size: 24px; font-weight: 600">3</span> <span class="meta">substrates</span></div></div>
+            <span class="meta">Hygrophila rosae australis ×3, Riccia fluitans ×2, Echinodorus, Cryptocoryne · Driftwood XL</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="ch"><h3>Products</h3><a class="btn" href="#">Open</a></div>
+          <div style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px">
+            <sc-for list="{{products}}" as="p" hint-placeholder-count="5">
+              <div style="display: flex; align-items: center; gap: 10px; font-size: 14px"><svg class="i" style="width: 16px; height: 16px; color: var(--accent-text)" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.dose}}"></path></svg><span style="flex: 1">{{p.n}}</span><span class="meta">{{p.s}}</span></div>
+            </sc-for>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="ch"><h3>Notifications and camera</h3><button class="btn">Edit</button></div>
+          <dl class="kv" style="margin: 0; padding: 4px 16px 18px">
+            <dt>Task reminders</dt><dd>Off</dd>
+            <dt>Status alerts</dt><dd>On</dd>
+            <dt>Daily photo</dt><dd>14:00, reviewed by Claude</dd>
+          </dl>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1800,"height":1040}}'>
+const I={
+today:'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4',
+plan:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+log:'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+tank:'M6.5 12c.9-3.5 4.9-6 8.5-6s6.1 2.5 7 6c-.9 3.5-3.4 6-7 6s-7.6-2.5-8.5-6zM18 12v.5M7 10.7C7 8 5.6 6 2.7 5.5c-1 1.5-1 5 .2 6.5-1.2 1.5-1.2 5-.2 6.5C5.6 18 7 16 7 13.3',
+claude:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+dose:'M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5.5 12 3c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7z',
+test:'M9 3h6M10 3v6.5L4.6 18.4A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.4-2.6L14 9.5V3M7 15h10',
+tap:'M4 9h8a4 4 0 0 1 4 4v1M4 6v6M16 18v.5M12 6V3M9 3h6',
+leaf:'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10zM2 21c0-3 1.9-5.4 5.2-6.1',
+rock:'M3 18l4-9 4 3 3-6 7 12z',
+light:'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z',
+filter:'M4 4h16v4H4zM6 8v12h12V8M10 12h4',
+heat:'M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z',
+camera:'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3zM12 10a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+bell:'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0',
+gauge:'M12 14l4-4M3.3 19a10 10 0 1 1 17.4 0',
+chev:'M9 18l6-6-6-6'
+};
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.dark ?? false;
+    const navItems = [['Today', 'today'], ['Plan', 'plan'], ['Log', 'log'], ['Tank', 'tank'], ['Claude', 'claude']];
+    return {
+      ic: I,
+      rootClass: dark ? 'tk dark' : 'tk',
+      nav: navItems.map(([label, k]) => ({ label, d: I[k], on: label === 'Tank' ? 'on' : '' })),
+      phoneIn: [
+        { label: 'Plants', sub: '9 plants, 6 kinds', d: I.leaf },
+        { label: 'Hardscape and substrate', sub: 'Driftwood XL, rocks, 3 layers', d: I.rock },
+        { label: 'Products', sub: '5 products', d: I.dose }
+      ],
+      phoneSet: [
+        { label: 'Tank', sub: '182 L · 25 °C · 122 × 36 × 45 cm', d: I.tank },
+        { label: 'Equipment', sub: 'AquaManta EFX 400 · 200 W heater · LED', d: I.filter },
+        { label: 'Tap water', sub: 'Severn Trent, Shipston · pH 7.42', d: I.tap },
+        { label: 'Limits', sub: 'Cycling limits for ammonia and nitrite', d: I.gauge },
+        { label: 'Notifications', sub: 'Status alerts on · reminders off', d: I.bell }
+      ],
+      equip: [
+        { k: 'Filter', v: 'AquaManta EFX 400', d: I.filter },
+        { k: 'Heater', v: 'Superfish Pro 200 W', d: I.heat },
+        { k: 'Light', v: 'LED 10120, 12:00–20:00', d: I.light },
+        { k: 'Test kit', v: 'AquaCare Master', d: I.test },
+        { k: 'CO2', v: 'No pressurised CO2', d: I.leaf }
+      ],
+      products: [
+        { n: 'Tap Water Conditioner', s: '11 ml per 45 L' },
+        { n: 'Bio Boost', s: '45 ml weekly' },
+        { n: 'ARKA Bio-CO2', s: '3.6 ml every other day' },
+        { n: 'ARKA Plants Green', s: '9 ml weekly' },
+        { n: "Dr Tim's Ammonium Chloride", s: '9 ml for 2 ppm' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

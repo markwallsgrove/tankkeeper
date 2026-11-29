@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Log, calm cards</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.tk{--board:#e9edef;--bg:#f4f6f7;--card:#ffffff;--line:#dfe4e7;--text:#1c2226;--muted:#58636a;--accent:#0f9fa8;--accent-text:#0b7d85;--accent-tint:#e3f5f6;--on-accent:#ffffff;--ok:#1b7f37;--ok-tint:#e6f4ea;--watch:#9a5800;--watch-tint:#fff3e0;--act:#c5221f;--act-tint:#fdecea;font-family:Roboto,system-ui,sans-serif;color:var(--text);font-variant-numeric:tabular-nums}
+.tk.dark{--board:#0b0e10;--bg:#111416;--card:#1c2023;--line:#2e3438;--text:#e8ecee;--muted:#9aa5ab;--accent:#3cc4cc;--accent-text:#5fd3da;--accent-tint:#12393c;--on-accent:#06282a;--ok:#5cc27a;--ok-tint:#173322;--watch:#f0a43a;--watch-tint:#3a2a12;--act:#f28b82;--act-tint:#3d1a19}
+.tk h1,.tk h2,.tk h3,.tk p{margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.meta{font-size:13px;color:var(--muted)}
+.sec{font-size:20px;font-weight:600}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.phone{width:390px;height:844px;box-sizing:content-box;border:8px solid #22282c;border-radius:36px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none;position:relative}
+.desk{width:1280px;height:844px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;flex:none}
+.bar{height:56px;display:flex;align-items:center;gap:4px;padding:0 4px;background:var(--card);border-bottom:1px solid var(--line);flex:none}
+.bnav{height:64px;display:flex;background:var(--card);border-top:1px solid var(--line);flex:none}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted)}
+.bn .pill{width:56px;height:28px;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.bn.on{color:var(--accent-text)}.bn.on .pill{background:var(--accent-tint)}
+.tt{display:flex;align-items:center;gap:8px;padding:0 16px;height:56px;box-sizing:border-box;font-size:14px;font-weight:500;color:var(--muted);border-bottom:2px solid transparent}
+.tt.on{color:var(--accent-text);border-bottom-color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font:500 14px Roboto,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--accent-text);border-color:var(--accent-text);color:var(--on-accent)}
+.ib{width:44px;height:44px;border:0;background:none;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted);flex:none;cursor:pointer;padding:0}
+.chips{display:flex;gap:8px;flex-wrap:nowrap;overflow:hidden}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);font-size:14px;color:var(--text);background:var(--card);white-space:nowrap;flex:none}
+.chip.on{background:var(--accent-tint);border-color:var(--accent-tint);color:var(--accent-text);font-weight:500}
+.chip .i{width:16px;height:16px}
+.ico{width:40px;height:40px;border-radius:999px;background:var(--accent-tint);color:var(--accent-text);display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
+.ico.t{background:var(--watch-tint);color:var(--watch)}
+.ico.e{background:var(--bg);color:var(--muted)}
+.ico img{width:100%;height:100%;object-fit:cover}
+.row{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 0;box-sizing:border-box}
+.dh{display:flex;align-items:baseline;justify-content:space-between;padding:14px 16px 2px}
+.dh span:first-child{font-size:16px;font-weight:600}
+.fab{position:absolute;right:16px;bottom:80px;height:56px;padding:0 20px;border-radius:16px;border:0;background:var(--accent-text);color:var(--on-accent);display:inline-flex;align-items:center;gap:8px;font:500 15px Roboto,sans-serif}
+</style>
+</helmet>
+<div class="{{rootClass}}" style="width: 1800px; height: 1040px; box-sizing: border-box; padding: 32px; background: var(--board); display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; align-items: baseline; gap: 16px">
+    <h1 style="font-size: 28px; font-weight: 600">A · Calm cards</h1>
+    <p style="font-size: 16px; color: var(--muted)">One card per day, newest first. Filter chips with icons. The amount is the number you scan for; the reason sits under it.</p>
+  </div>
+  <div style="display: flex; gap: 40px; align-items: flex-start">
+
+    <div class="phone">
+      <div class="bar">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 18px; font-weight: 500; flex: 1">Log</span>
+        <button class="ib" aria-label="Search the log"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg></button>
+      </div>
+      <div style="flex: 1; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div class="chips">
+          <sc-for list="{{filters}}" as="f" hint-placeholder-count="5"><span class="chip {{f.on}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{f.d}}"></path></svg>{{f.label}}</span></sc-for>
+        </div>
+        <sc-for list="{{days}}" as="day" hint-placeholder-count="2">
+          <div class="card">
+            <div class="dh"><span>{{day.title}}</span><span class="meta">{{day.count}}</span></div>
+            <div style="padding: 0 16px 4px">
+              <sc-for list="{{day.items}}" as="e" hint-placeholder-count="3">
+                <div class="row" style="border-bottom: {{e.border}}">
+                  <div class="ico {{e.k}}">
+                    <sc-if value="{{e.photo}}" hint-placeholder-val="{{ false }}"><img src="/_blob/23d7149f9919d2cca8d07d12af6a0b4e" alt=""></sc-if>
+                    <sc-if value="{{e.icon}}" hint-placeholder-val="{{ true }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{e.d}}"></path></svg></sc-if>
+                  </div>
+                  <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px">{{e.title}}</span><span class="meta" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.why}}</span></div>
+                  <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{e.amt}}</span><span class="meta">{{e.time}}</span></div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <button class="fab"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.plus}}"></path></svg>Record</button>
+      <div class="bnav">
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="bn {{n.on}}"><div class="pill"><svg class="i" style="width: 24px; height: 24px" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg></div>{{n.label}}</div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div class="desk">
+      <div class="bar" style="padding: 0 16px 0 4px; gap: 8px">
+        <button class="ib" aria-label="Home Assistant menu"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg></button>
+        <span style="font-size: 20px; font-weight: 500; margin-right: 24px">Fish Tank</span>
+        <sc-for list="{{nav}}" as="n" hint-placeholder-count="5">
+          <div class="tt {{n.on}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{n.d}}"></path></svg>{{n.label}}</div>
+        </sc-for>
+        <div style="flex: 1"></div>
+        <button class="btn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.claude}}"></path></svg>Ask Claude</button>
+      </div>
+      <div style="flex: 1; overflow: hidden; padding: 28px 48px; display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 32px">
+        <div style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+          <div style="display: flex; align-items: center; gap: 12px">
+            <h2 style="font-size: 28px; font-weight: 600; flex: 1">Log</h2>
+            <label style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); width: 260px; color: var(--muted)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.search}}"></path></svg><input aria-label="Search the log" placeholder="Search" style="border: 0; outline: 0; background: none; font: 14px Roboto, sans-serif; color: var(--text); flex: 1"></label>
+          </div>
+          <div class="chips">
+            <sc-for list="{{filtersAll}}" as="f" hint-placeholder-count="7"><span class="chip {{f.on}}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{f.d}}"></path></svg>{{f.label}}</span></sc-for>
+          </div>
+          <sc-for list="{{deskDays}}" as="day" hint-placeholder-count="2">
+            <div class="card">
+              <div class="dh"><span>{{day.title}}</span><span class="meta">{{day.count}}</span></div>
+              <div style="padding: 0 8px 4px 16px">
+                <sc-for list="{{day.items}}" as="e" hint-placeholder-count="3">
+                  <div class="row" style="border-bottom: {{e.border}}; min-height: 60px">
+                    <span class="meta" style="width: 44px">{{e.time}}</span>
+                    <div class="ico {{e.k}}">
+                      <sc-if value="{{e.photo}}" hint-placeholder-val="{{ false }}"><img src="/_blob/23d7149f9919d2cca8d07d12af6a0b4e" alt=""></sc-if>
+                      <sc-if value="{{e.icon}}" hint-placeholder-val="{{ true }}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="{{e.d}}"></path></svg></sc-if>
+                    </div>
+                    <div style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-size: 16px">{{e.title}}</span><span class="meta">{{e.deskWhy}}</span></div>
+                    <span style="font-size: 16px; font-weight: 600; min-width: 64px; text-align: right">{{e.amt}}</span>
+                    <button class="ib" aria-label="More for this entry"><svg class="i" style="stroke-width: 3" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ic.more}}"></path></svg></button>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 20px; padding-top: 4px">
+          <div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 12px">
+            <span style="font-size: 16px; font-weight: 600">Record</span>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+              <sc-for list="{{record}}" as="r" hint-placeholder-count="4">
+                <button class="btn" style="height: 48px; justify-content: flex-start"><svg class="i" style="color: {{r.color}}" viewBox="0 0 24 24" aria-hidden="true"><path d="{{r.d}}"></path></svg>{{r.label}}</button>
+              </sc-for>
+            </div>
+          </div>
+          <div class="card" style="padding: 20px; display: flex; flex-direction: column; gap: 4px">
+            <span style="font-size: 16px; font-weight: 600; padding-bottom: 8px">Last 7 days</span>
+            <sc-for list="{{week}}" as="w" hint-placeholder-count="4">
+              <div style="display: flex; align-items: center; gap: 10px; min-height: 40px">
+                <svg class="i" style="color: {{w.color}}" viewBox="0 0 24 24" aria-hidden="true"><path d="{{w.d}}"></path></svg>
+                <span style="font-size: 14px; flex: 1">{{w.label}}</span>
+                <span style="font-size: 16px; font-weight: 600">{{w.n}}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1800,"height":1040}}'>
+const I={
+today:'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4',
+plan:'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+log:'M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01',
+tank:'M6.5 12c.9-3.5 4.9-6 8.5-6s6.1 2.5 7 6c-.9 3.5-3.4 6-7 6s-7.6-2.5-8.5-6zM18 12v.5M7 10.7C7 8 5.6 6 2.7 5.5c-1 1.5-1 5 .2 6.5-1.2 1.5-1.2 5-.2 6.5C5.6 18 7 16 7 13.3',
+claude:'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+dose:'M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5S12.5 5.5 12 3c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7z',
+test:'M9 3h6M10 3v6.5L4.6 18.4A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.4-2.6L14 9.5V3M7 15h10',
+water:'M2 6c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2c1.3 0 1.9.5 2.5 1M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2c1.3 0 1.9.5 2.5 1M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2c1.3 0 1.9.5 2.5 1',
+tap:'M4 9h8a4 4 0 0 1 4 4v1M4 6v6M16 18v.5M12 6V3M9 3h6',
+camera:'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3zM12 10a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+note:'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z',
+all:'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+search:'M11 19a8 8 0 1 0 0-16a8 8 0 1 0 0 16M21 21l-4.3-4.3',
+plus:'M12 5v14M5 12h14',
+more:'M12 5h.01M12 12h.01M12 19h.01'
+};
+const base = { photo: false, icon: true };
+const DAYS = [
+  { title: 'Yesterday, Sat 28 Nov', items: [
+    { ...base, k: '', d: I.dose, title: 'Bio Boost', amt: '45 ml', time: '21:18', why: 'Weekly, after the water change', deskWhy: 'Weekly bacteria dose, after the water change' },
+    { ...base, k: '', d: I.water, title: 'Water change, conditioner', amt: '45 L', time: '21:13', why: 'Conditioner 11 ml · pH under 7 twice', deskWhy: 'Tap Water Conditioner 11 ml · because pH was under 7 twice · gravel not cleaned' },
+    { ...base, k: 't', d: I.test, title: 'Tank test', amt: 'pH 6.5', time: '20:25', why: 'pH 6.5 · nitrite 2.0 · ammonia 0.2', deskWhy: 'pH 6.5 · KH 2 · nitrite 2.0 · ammonia 0.2 · nitrate 40 · phosphate 0' },
+    { ...base, k: 't', d: I.tap, title: 'Tap water test', amt: 'pH 7.0', time: '19:45', why: 'pH 7.0 · KH 5 · nitrate 40', deskWhy: 'pH 7.0 · KH 5 · phosphate 0.5 · nitrite 0 · ammonia 0 · nitrate 40' },
+    { photo: true, icon: false, k: '', title: 'Daily photo', amt: '', time: '14:00', why: 'Healthy plants · no action', deskWhy: 'Plants healthy, no algae, slightly hazy at the back' }
+  ] },
+  { title: 'Thu 26 Nov', items: [
+    { ...base, k: '', d: I.dose, title: 'Tap Water Conditioner', amt: '1.25 ml', time: '21:00', why: 'For a 5 L top-up', deskWhy: 'For a 5 L top-up' },
+    { ...base, k: 'e', d: I.note, title: 'Topped up, removed dead leaves', amt: '5 L', time: '21:00', why: 'Some leaves had turned to slime', deskWhy: 'Topped up about 5 L · some leaves had turned to slime' },
+    { ...base, k: '', d: I.dose, title: 'ARKA Bio-CO2', amt: '5 ml', time: '12:17', why: 'Every other day', deskWhy: 'Every other day' }
+  ] }
+].map((d) => ({ ...d, count: d.items.length + ' entries', items: d.items.map((e, i, a) => ({ ...e, border: i === a.length - 1 ? '0' : '1px solid var(--line)' })) }));
+class Component extends DCLogic {
+  renderVals() {
+    const dark = this.props.dark ?? false;
+    const navItems = [['Today', 'today'], ['Plan', 'plan'], ['Log', 'log'], ['Tank', 'tank'], ['Claude', 'claude']];
+    const filtersAll = [['All', 'all'], ['Doses', 'dose'], ['Tests', 'test'], ['Water', 'water'], ['Photos', 'camera'], ['Events', 'note'], ['Tap', 'tap']].map(([label, k], i) => ({ label, d: I[k], on: i === 0 ? 'on' : '' }));
+    return {
+      ic: I,
+      rootClass: dark ? 'tk dark' : 'tk',
+      nav: navItems.map(([label, k]) => ({ label, d: I[k], on: label === 'Log' ? 'on' : '' })),
+      filters: filtersAll.slice(0, 4),
+      filtersAll,
+      days: [DAYS[0], { ...DAYS[1], items: DAYS[1].items.slice(0, 2) }],
+      deskDays: DAYS,
+      record: [
+        { label: 'Dose', d: I.dose, color: 'var(--accent-text)' },
+        { label: 'Test', d: I.test, color: 'var(--watch)' },
+        { label: 'Water change', d: I.water, color: 'var(--accent-text)' },
+        { label: 'Note', d: I.note, color: 'var(--muted)' }
+      ],
+      week: [
+        { label: 'Doses', n: '8', d: I.dose, color: 'var(--accent-text)' },
+        { label: 'Tests', n: '3', d: I.test, color: 'var(--watch)' },
+        { label: 'Water changes', n: '1 · 45 L', d: I.water, color: 'var(--accent-text)' },
+        { label: 'Events', n: '1', d: I.note, color: 'var(--muted)' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
