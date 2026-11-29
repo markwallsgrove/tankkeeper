@@ -173,19 +173,6 @@ function icons(root: Element): (string | null)[][] {
   ]);
 }
 
-/** Open every history in the selector with its history button, then name each one. */
-async function histories(element: TkOverview, selector: string): Promise<[string, string][]> {
-  expect(findAll(element, `${selector} tk-history, ${selector} details`)).toEqual([]);
-  for (const button of findAll(element, `${selector} ha-icon-button.history`)) {
-    (button as HTMLElement).click();
-  }
-  await settle(element);
-  return findAll(element, `${selector} tk-history`).map((item) => {
-    const history = item as unknown as { collection: string; recordId: string };
-    return [history.collection, history.recordId];
-  });
-}
-
 function cogs(element: Element): (string | null)[] {
   return findAll(element, "ha-icon-button.settings").map((cog) => cog.getAttribute("label"));
 }
@@ -362,31 +349,16 @@ describe("tk-overview", () => {
     expect(changes).toBe(2);
   });
 
-  it("shows the tank, the water and the rule limits read-only, each with history", async () => {
+  it("leaves the tank, the water, the lights and the limits to the Tank page", async () => {
     const element = await view(connection());
 
-    expect(findAll(element, "tk-form")).toEqual([]);
-    expect(text(find(element, "#tank"))).toContain("Volume (litres) 60");
-    expect(text(find(element, "#tank"))).toContain("Notes Not set");
-    expect(text(find(element, "#water"))).toContain("pH 7.4");
-    expect(text(find(element, "#water"))).toContain("GH (dGH) Not set");
-    expect(text(find(element, "#rules"))).toContain("Ammonia or nitrite Watch above (ppm) 2");
-    expect(await histories(element, "#tank")).toEqual([["tank", "tank"]]);
-    expect(await histories(element, "#water")).toEqual([["water", "water"]]);
-    expect(await histories(element, "#rules")).toEqual([["settings", "rules"]]);
-  });
-
-  it("has no cog on the settings cards, as the panel has one for all settings", async () => {
-    const element = await view(connection());
-
+    expect(findAll(element, "#tank, #water, #light, #rules")).toEqual([]);
     expect(cogs(element)).toEqual([]);
-    expect(findAll(element, "#tank h2, #water h2, #light h2, #rules h2").length).toBe(4);
   });
 
   it("shows a tank without water values", async () => {
     const element = await view(connection().on("get_tank", { ...tank, water: null }));
 
-    expect(text(find(element, "#water"))).toContain("pH Not set");
     expect(findAll(element, "#parameters [data-parameter=ph] line.target")).toEqual([]);
   });
 
@@ -417,67 +389,6 @@ describe("tk-overview", () => {
     expect(text(find(element, "#parameters"))).toContain(
       "No readings yet for: Ammonia (ppm), Nitrite (ppm), Nitrate (mg/l), pH",
     );
-  });
-
-  it("shows the lights with their schedule and a 30-day chart, read-only", async () => {
-    const element = await view(connection());
-
-    const lightText = text(find(element, "#light"));
-    expect(lightText).toContain("Chihiros WRGB II");
-    expect(lightText).toContain("13:00 to 20:00, 60%, 30 min ramp");
-    expect(lightText).toContain("Today 14:00 to 20:00");
-    expect(lightText).not.toContain("false");
-    const link = find(element, "#light a.automation");
-    expect(link.getAttribute("href")).toBe("/config/automation/edit/tank_light");
-    expect(text(link)).toBe("automation.tank_light");
-    expect(findAll(element, "#light .error")).toEqual([]);
-    expect(find(element, "#light svg").getAttribute("aria-label")).toBe(
-      "Light on and off, last 30 days",
-    );
-    expect(findAll(element, "#light tk-form, #light button")).toEqual([]);
-    expect(await histories(element, "#light")).toEqual([["lights", "light1"]]);
-  });
-
-  it("shows a light that needs helpers with what it should run", async () => {
-    const element = await view(
-      connection([
-        {
-          ...light,
-          needs_helpers: true,
-          schedule: null,
-          automation: null,
-          problem: true,
-          problems: ["Chihiros WRGB II needs an automation and helpers"],
-        },
-        {
-          ...light,
-          id: "light2",
-          model: "Plug",
-          brightness_pct: null,
-          needs_helpers: true,
-          schedule: null,
-          automation: null,
-          problem: true,
-          problems: [],
-        },
-      ]),
-    );
-    const lightText = text(find(element, "#light"));
-    expect(lightText).toContain("Needs helpers");
-    expect(lightText).toContain("Should run 13:00 to 20:00, 60%");
-    expect(text(find(element, '#light [data-light="light2"]'))).toContain(
-      "Should run 13:00 to 20:00 Today",
-    );
-    expect(findAll(element, "#light a.automation")).toEqual([]);
-    expect(findAll(element, "#light .error").map(text)).toEqual([
-      "Chihiros WRGB II needs an automation and helpers",
-    ]);
-  });
-
-  it("shows the light card when there are no lights", async () => {
-    const element = await view(connection([]));
-    expect(text(find(element, "#light"))).toContain("No lights yet");
-    expect(findAll(element, "#light li")).toEqual([]);
   });
 
   it("accepts, rejects and discusses what is waiting", async () => {
@@ -518,25 +429,8 @@ describe("tk-overview", () => {
     expect(text(find(element, "#status"))).toContain("Not checked yet");
   });
 
-  it("shows lights and tasks with missing details", async () => {
+  it("shows tasks with missing details", async () => {
     const conn = connection()
-      .on("get_light", {
-        today: "2026-11-26",
-        lights: [
-          {
-            ...light,
-            state: null,
-            schedule: { on: null, off: null, brightness_pct: null, ramp_minutes: null },
-            automation: { entity_id: "automation.tank_light", state: null, id: null },
-            problem: true,
-            problems: [
-              "Chihiros WRGB II did not turn on at 13:00",
-              "automation.tank_light is missing",
-            ],
-          },
-        ],
-        next_change: null,
-      })
       .on("get_plan", {
         start: "2026-11-26",
         end: "2026-12-03",
@@ -552,16 +446,6 @@ describe("tk-overview", () => {
         rules: [{ rule: "test", level: "act", reason: "No test for 4 days", action: null }],
       });
     const element = await view(conn);
-    const lightText = text(find(element, "#light"));
-    expect(lightText).toContain("unknown");
-    expect(lightText).toContain("? to ? Automation");
-    expect(findAll(element, "#light a.automation")).toEqual([]);
-    expect(lightText).toContain("automation.tank_light (missing)");
-    expect(findAll(element, "#light .error").map(text)).toEqual([
-      "Chihiros WRGB II did not turn on at 13:00",
-      "automation.tank_light is missing",
-    ]);
-    expect(lightText).not.toContain("Next change");
     expect(text(find(element, "#today"))).toContain("Test water skip");
     expect(text(find(element, "#week"))).toContain("2026-11-28 Trim plants");
     expect(text(find(element, "#status"))).toContain("Act No test for 4 days");

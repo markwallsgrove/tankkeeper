@@ -109,6 +109,12 @@ export class TkForm extends LitElement {
         font-size: 0.9em;
         color: var(--secondary-text-color);
       }
+      label.check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--primary-text-color);
+      }
       input:not([type="checkbox"]),
       select,
       textarea {
@@ -178,10 +184,16 @@ export class TkForm extends LitElement {
     </fieldset>`;
   }
 
+  private required(field: Field): boolean {
+    return (
+      field.required === true || (field.keep === true && shown(this.values[field.name]) !== "")
+    );
+  }
+
   private input(field: Field): TemplateResult {
     const value = shown(this.values[field.name]);
     if (field.type === "select") {
-      return html`<select name=${field.name} ?required=${field.required === true} .value=${value}>
+      return html`<select name=${field.name} ?required=${this.required(field)} .value=${value}>
         <option value="" ?selected=${value === ""}></option>
         ${(field.options ?? []).map(
           (option) =>
@@ -200,7 +212,7 @@ export class TkForm extends LitElement {
       return html`<textarea
         name=${field.name}
         rows="3"
-        ?required=${field.required === true}
+        ?required=${this.required(field)}
         .value=${value}
       ></textarea>`;
     }
@@ -208,7 +220,7 @@ export class TkForm extends LitElement {
       name=${field.name}
       type=${field.type}
       step=${ifDefined(field.step ?? (field.type === "number" ? "any" : undefined))}
-      ?required=${field.required === true}
+      ?required=${this.required(field)}
       .value=${value}
     />`;
   }
@@ -230,7 +242,9 @@ export class TkForm extends LitElement {
       ${this.fields.map((field) =>
         field.type === "weekdays"
           ? this.weekdays(field)
-          : html`<label>${field.label} ${this.input(field)}</label>`,
+          : field.type === "checkbox"
+            ? html`<label class="check">${this.input(field)} ${field.label}</label>`
+            : html`<label>${field.label} ${this.input(field)}</label>`,
       )}
       ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
       <button class="with-icon" type="submit" ?disabled=${this.busy}>

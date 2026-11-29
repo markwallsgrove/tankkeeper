@@ -29,6 +29,23 @@ function set(element: TkForm, name: string, value: string): void {
 }
 
 describe("tk-form", () => {
+  it("asks for a value the record holds when the field cannot be emptied", async () => {
+    const element = mount<TkForm>("tk-form", {
+      fields: [
+        { name: "ph", label: "pH", type: "number", keep: true },
+        { name: "kh", label: "KH", type: "number", keep: true },
+        { name: "source", label: "Source", type: "select", options: ["tap"], keep: true },
+        { name: "notes", label: "Notes", type: "textarea" },
+      ],
+      values: { ph: 7, source: "tap", notes: "x" },
+    });
+    await settle(element);
+
+    const required = (name: string): boolean =>
+      (find(element, `[name=${name}]`) as HTMLInputElement).required;
+    expect(["ph", "kh", "source", "notes"].map(required)).toEqual([true, false, true, false]);
+  });
+
   it("sends only the fields that changed", async () => {
     const { element, saved } = await form({
       name: "Fern",
@@ -112,6 +129,14 @@ describe("tk-form", () => {
 
     expect(find(element, ".error").textContent).toBe("No such note");
     expect((find(element, "button[type=submit]") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("puts a checkbox before its label", async () => {
+    const { element } = await form({ name: "Fern", on: true });
+    const label = find(element, "label.check");
+
+    expect(label.firstElementChild?.getAttribute("name")).toBe("on");
+    expect(text(label)).toBe("On");
   });
 
   it("sends a checkbox only when it changed", async () => {

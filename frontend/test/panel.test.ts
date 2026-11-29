@@ -53,6 +53,18 @@ function connection(): FakeConnection {
     .on("get_history", { history: [] })
     .on("list_products", { products: [] })
     .on("list_contents", { contents: [] })
+    .on("get_camera", {
+      camera: null,
+      check_time: null,
+      after_test: false,
+      alerts: false,
+      keep_days: 30,
+      check_plants: false,
+      check_fish: false,
+      thorough_days: [],
+      latest: null,
+      open: [],
+    })
     .on("list_notes", { notes: [] })
     .on("list_decisions", { decisions: [] })
     .on("list_conversations", { conversations: [] })
@@ -82,14 +94,7 @@ const AREAS: [string, [Page, ...Page[]]][] = [
   ["today", [["overview", "tk-overview"]]],
   ["plan", [["plan", "tk-plan"]]],
   ["log", [["log", "tk-log"]]],
-  [
-    "tank",
-    [
-      ["contents", "tk-records"],
-      ["products", "tk-records"],
-      ["setup", "tk-claude"],
-    ],
-  ],
+  ["tank", [["tank", "tk-tank"]]],
   [
     "claude",
     [
@@ -97,6 +102,7 @@ const AREAS: [string, [Page, ...Page[]]][] = [
       ["conversations", "tk-conversations"],
       ["decisions", "tk-decisions"],
       ["notes", "tk-records"],
+      ["reviews", "tk-claude"],
     ],
   ],
 ];
@@ -231,18 +237,15 @@ describe("tankkeeper-panel", () => {
     expect(findAll(element, "tk-gallery")).toEqual([]);
   });
 
-  it("gives each records page its own view, so typed text stays on its page", async () => {
+  it("tells the Tank page whether it is on a phone", async () => {
     const element = mount<TankkeeperPanel>("tankkeeper-panel", {
       hass: hassWith(connection()),
-      narrow: false,
+      narrow: true,
     });
     await settle(element);
-    await openPage(element, "tank", "products");
-    const products = find(element, "tk-records");
+    await openPage(element, "tank");
 
-    await openPage(element, "claude", "notes");
-
-    expect(find(element, "tk-records")).not.toBe(products);
+    expect((find(element, "tk-tank") as unknown as { narrow: boolean }).narrow).toBe(true);
   });
 
   it.each([

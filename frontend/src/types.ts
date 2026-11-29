@@ -35,6 +35,8 @@ export interface Field {
     "text" | "textarea" | "number" | "date" | "time" | "select" | "list" | "checkbox" | "weekdays";
   options?: string[];
   required?: boolean;
+  /** Once the record holds a value, the field cannot be emptied. */
+  keep?: boolean;
   step?: string;
 }
 

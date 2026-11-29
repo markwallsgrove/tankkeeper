@@ -18,24 +18,12 @@ import {
 } from "../buttons";
 import { changeText } from "../format";
 import { finding, heading, photo, photoStyles } from "../photo";
-import { facts } from "../settings";
 import "../tk-history";
-import type { CameraInfo, Field, PhotoCheck, Proposal } from "../types";
-
-const CAMERA_FIELDS: Field[] = [
-  { name: "camera", label: "Camera entity, such as a Tapo C100", type: "text" },
-  { name: "check_time", label: "Daily check at, only while a light is on", type: "time" },
-  { name: "after_test", label: "Check after each test", type: "checkbox" },
-  { name: "alerts", label: "Alert me about issues", type: "checkbox" },
-  { name: "keep_days", label: "Keep photos for (days)", type: "number" },
-  { name: "check_plants", label: "Check plant health", type: "checkbox" },
-  { name: "check_fish", label: "Check fish health", type: "checkbox" },
-  { name: "thorough_days", label: "Thorough check on", type: "weekdays" },
-];
+import type { CameraInfo, PhotoCheck, Proposal } from "../types";
 
 /**
  * The camera: the latest photo, Check now, Thorough check, Look closer at an area, a way to the photos kept, the issues
- * waiting and the settings read-only.
+ * waiting.
  */
 export class TkCamera extends TkView {
   static override properties = {
@@ -162,17 +150,6 @@ export class TkCamera extends TkView {
     </li>`;
   }
 
-  private renderSettings(info: CameraInfo): TemplateResult {
-    return html`<details class="settings">
-      <summary>Camera settings</summary>
-      <p class="muted">
-        Each check sends the photo to Anthropic through the AI task entity, uses paid API calls and
-        counts toward Claude's comments a day.
-      </p>
-      ${facts(CAMERA_FIELDS, info)} ${this.historyDetails("settings", "camera")}
-    </details>`;
-  }
-
   override render(): TemplateResult {
     const info = this.info;
     if (info === undefined) {
@@ -184,10 +161,9 @@ export class TkCamera extends TkView {
         <h2>Camera</h2>
         ${error}
         <p class="muted">
-          No camera is set. Add one in the settings, such as a Tapo C100, to have Claude look at the
-          tank.
+          No camera is set. Add one under Tank, Camera, such as a Tapo C100, to have Claude look at
+          the tank.
         </p>
-        ${this.renderSettings(info)}
       </section>`;
     }
     const latest = info.latest;
@@ -233,7 +209,6 @@ export class TkCamera extends TkView {
             },
           })}
         </div>
-        ${this.renderSettings(info)}
       </section>
       ${
         info.open.length === 0

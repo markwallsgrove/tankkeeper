@@ -12,16 +12,6 @@ function icons(root: Element): (string | null)[][] {
   ]);
 }
 
-const product = {
-  id: "p1",
-  name: "Easy Green",
-  purpose: "Fertiliser",
-  label_dose: { amount_ml: 5, per_litres: 100, frequency: "weekly" },
-  label_dose_for_tank_ml: 2.7,
-  your_dose: "1 ml daily",
-  notes: "Shake first",
-  links: ["https://example.com/easy-green"],
-};
 const note = {
   id: "n1",
   kind: "question",
@@ -32,12 +22,6 @@ const note = {
 
 function connection(): FakeConnection {
   return new FakeConnection()
-    .on("list_products", (message) =>
-      (message.args as { include_removed?: boolean }).include_removed === true
-        ? { products: [product, { ...product, id: "p2", name: "Old", removed: "2026-11-01" }] }
-        : { products: [product] },
-    )
-    .on("list_contents", { contents: [] })
     .on("list_notes", { notes: [note] })
     .on("get_history", { history: [] })
     .on("add_note", { applied: true })
@@ -60,148 +44,61 @@ function save(element: Element, selector: string, detail: Record<string, unknown
   );
 }
 
-describe("tk-records for products", () => {
-  it("lists products with the label dose for the tank", async () => {
-    const element = await records("products");
-
-    expect(text(element)).toContain("Easy Green");
-    expect(text(element)).toContain("Fertiliser");
-    expect(text(element)).toContain("Label: 5 ml per 100 l, weekly (2.7 ml for this tank)");
-    expect(text(element)).toContain("Your dose: 1 ml daily");
-    expect(text(element)).toContain("Shake first");
-    expect(text(element)).toContain("https://example.com/easy-green");
-    expect(findAll(element, "a")).toEqual([]);
-  });
-
-  it("lists a product without a label dose, or without a dose for the tank", async () => {
-    const conn = connection().on("list_products", {
-      products: [
-        {
-          id: "p3",
-          name: "Plain",
-          purpose: "Water",
-          label_dose: null,
-          your_dose: "",
-          notes: "",
-        },
-        { ...product, id: "p4", name: "No volume", label_dose_for_tank_ml: undefined },
-      ],
-    });
-    const element = await records("products", conn);
-    expect(text(find(element, "li[data-id=p3]"))).not.toContain("Label");
-    expect(text(find(element, "li[data-id=p4]"))).toContain("Label: 5 ml per 100 l, weekly");
-    expect(text(find(element, "li[data-id=p4]"))).not.toContain("for this tank");
-  });
-
+describe("tk-records for notes", () => {
   it("shows when the records cannot be loaded", async () => {
     const element = await records(
-      "products",
-      connection().fail("list_products", "not_loaded", "TankKeeper is not loaded"),
+      "notes",
+      connection().fail("list_notes", "not_loaded", "TankKeeper is not loaded"),
     );
     expect(find(element, ".error").textContent).toBe("TankKeeper is not loaded");
   });
 
-  it("shows products read-only, with each product's history and no cog", async () => {
-    const conn = connection();
-    const element = await records("products", conn);
-
-    expect(findAll(element, "tk-form, button")).toEqual([]);
-    expect(text(element)).not.toContain("Add");
-    expect(findAll(element, "ha-icon-button.settings")).toEqual([]);
-    expect(icons(find(element, "li[data-id=p1]"))).toEqual([["History", HISTORY]]);
-    expect(findAll(element, "details")).toEqual([]);
-    find(element, "li[data-id=p1] ha-icon-button.history").click();
-    await settle(element);
-    const history = find(element, "li[data-id=p1] tk-history") as unknown as {
-      collection: string;
-      recordId: string;
-    };
-    expect([history.collection, history.recordId]).toEqual(["products", "p1"]);
-  });
-
-  it("shows removed products when asked", async () => {
-    const element = await records("products");
-    const toggle = find(element, "input.show-removed") as HTMLInputElement;
-
-    toggle.checked = true;
-    toggle.dispatchEvent(new Event("change"));
-    await settle(element);
-
-    expect(text(element)).toContain("Removed 2026-11-01");
-  });
-
   it("keeps an open history with its record when the list changes order", async () => {
-    const other = { ...product, id: "p2", name: "Prime" };
-    const conn = connection().on("list_products", { products: [product, other] });
-    const element = await records("products", conn);
-    find(element, "li[data-id=p1] ha-icon-button.history").click();
+    const other = { ...note, id: "n2", topic: "Light" };
+    const conn = connection().on("list_notes", { notes: [note, other] });
+    const element = await records("notes", conn);
+    find(element, "li[data-id=n1] ha-icon-button.history").click();
     await settle(element);
 
-    conn.on("list_products", { products: [other, product] });
+    conn.on("list_notes", { notes: [other, note] });
     await element.reload();
     await settle(element);
 
-    expect(findAll(element, "li[data-id=p1] tk-history").length).toBe(1);
-    expect(findAll(element, "li[data-id=p2] tk-history")).toEqual([]);
+    expect(findAll(element, "li[data-id=n1] tk-history").length).toBe(1);
+    expect(findAll(element, "li[data-id=n2] tk-history")).toEqual([]);
   });
 
-  it("loads the history of a product only when its history button opens it", async () => {
+  it("loads the history of a note only when its history button opens it", async () => {
     const conn = connection();
-    const element = await records("products", conn);
+    const element = await records("notes", conn);
     expect(conn.types()).not.toContain("tankkeeper/get_history");
 
-    find(element, "li[data-id=p1] ha-icon-button.history").click();
+    find(element, "li[data-id=n1] ha-icon-button.history").click();
     await settle(element);
 
     expect(conn.last("get_history").args).toEqual({
-      collection: "products",
-      record_id: "p1",
+      collection: "notes",
+      record_id: "n1",
       limit: 10,
     });
   });
 
   it("shows only the answer to the latest load, and clears an old error", async () => {
     let answer: (value: unknown) => void = () => undefined;
-    const conn = connection().on("list_notes", { notes: [] });
-    const element = await records("products", conn);
-    conn.on("list_products", () => new Promise((resolve) => (answer = resolve)));
+    const conn = connection();
+    const element = await records("notes", conn);
+    conn.on("list_notes", () => new Promise((resolve) => (answer = resolve)));
     element.error = "Old problem";
 
     const slow = element.reload();
-    element.kind = "notes";
+    element.api = new TankkeeperApi(connection().on("list_notes", { notes: [] }));
     await settle(element);
-    answer({ products: [product] });
+    answer({ notes: [note] });
     await slow;
     await settle(element);
 
-    expect(text(element)).not.toContain("Easy Green");
+    expect(text(element)).not.toContain("Is CO2 needed?");
     expect(element.error).toBe("");
-  });
-});
-
-describe("tk-records for contents and notes", () => {
-  it("shows contents with their count and place", async () => {
-    const conn = connection().on("list_contents", {
-      contents: [
-        {
-          id: "c1",
-          number: 2,
-          type: "plant",
-          name: "Fern",
-          count: 2,
-          where: "Back",
-          added: "2026-11-20",
-          removed: null,
-          notes: "",
-        },
-      ],
-    });
-    const element = await records("contents", conn);
-
-    expect(text(element)).toContain("2 Fern");
-    expect(text(element)).toContain("plant · 2 · Not placed · Back · added 2026-11-20");
-    expect(findAll(element, "tk-form, button")).toEqual([]);
-    expect(findAll(element, "ha-icon-button.settings")).toEqual([]);
   });
 
   it("gives each note edit, history and remove icon buttons, and an add button", async () => {

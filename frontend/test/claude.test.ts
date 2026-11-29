@@ -48,43 +48,18 @@ function connection(listed: unknown[] = reviews): FakeConnection {
 }
 
 describe("tk-claude", () => {
-  it("shows the settings read-only, the model note and their history", async () => {
-    const element = mount<TkClaude>("tk-claude", { api: new TankkeeperApi(connection()) });
-    await settle(element);
-
-    expect(text(element)).toContain("Choose the model in the Anthropic integration.");
-    expect(text(element)).toContain(
-      "Conversation agent TankKeeper chats through conversation.claude_conversation",
-    );
-    expect(text(element)).toContain("Claude comments on reviews No");
-    expect(text(element)).toContain("Review after test, status");
-    expect(findAll(element, "tk-form")).toEqual([]);
-    expect(findAll(element, "tk-history, details")).toEqual([]);
-    find(element, "ha-icon-button.history").click();
-    await settle(element);
-    const history = find(element, "tk-history") as unknown as {
-      collection: string;
-      recordId: string;
-    };
-    expect([history.collection, history.recordId]).toEqual(["settings", "claude"]);
-    expect(findAll(element, "ha-icon-button.settings")).toEqual([]);
-  });
-
-  it("shows the agent the chat uses when none is chosen", async () => {
-    const conn = connection().on("get_claude", {
-      ...settings,
-      agent: null,
-      chat_agent: "conversation.only_agent",
-    });
+  it("shows the reviews only, as the settings are on the Tank page", async () => {
+    const conn = connection();
     const element = mount<TkClaude>("tk-claude", { api: new TankkeeperApi(conn) });
     await settle(element);
 
-    expect(text(element)).toContain("Conversation agent TankKeeper chats through Not set");
-    expect(text(element)).toContain("Conversation agent the chat uses conversation.only_agent");
+    expect(find(element, "h2").textContent).toBe("Reviews");
+    expect(findAll(element, "dl, tk-form, ha-icon-button.history")).toEqual([]);
+    expect(conn.types()).not.toContain("tankkeeper/get_claude");
   });
 
-  it("shows why the settings could not load", async () => {
-    const conn = connection().fail("get_claude", "not_loaded", "TankKeeper is not loaded");
+  it("shows why the reviews could not load", async () => {
+    const conn = connection().fail("get_reviews", "not_loaded", "TankKeeper is not loaded");
     const element = mount<TkClaude>("tk-claude", { api: new TankkeeperApi(conn) });
     await settle(element);
 

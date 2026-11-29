@@ -23,6 +23,7 @@ import "./views/log";
 import "./views/overview";
 import "./views/plan";
 import "./views/records";
+import "./views/tank";
 
 /** The query parameters a notification's Discuss link opens the chat with. Ids are plain, as TankKeeper makes them. */
 const DISCUSS_KINDS = ["proposal", "photo", "review", "status"] as const;
@@ -70,11 +71,7 @@ const AREAS: Area[] = [
     id: "tank",
     label: "Tank",
     icon: mdiFishbowlOutline,
-    pages: [
-      ["contents", "Contents"],
-      ["products", "Products"],
-      ["setup", "Claude setup"],
-    ],
+    pages: [["tank", "Tank"]],
   },
   {
     id: "claude",
@@ -85,6 +82,7 @@ const AREAS: Area[] = [
       ["conversations", "Conversations"],
       ["decisions", "Decisions"],
       ["notes", "Notes"],
+      ["reviews", "Reviews"],
     ],
   },
 ];
@@ -337,14 +335,14 @@ export class TankkeeperPanel extends LitElement {
         return html`<tk-log .api=${this.api}></tk-log>`;
       case "decisions":
         return html`<tk-decisions .api=${this.api}></tk-decisions>`;
-      case "setup":
+      case "reviews":
         return html`<tk-claude .api=${this.api}></tk-claude>`;
+      case "tank":
+        return html`<tk-tank .api=${this.api} .narrow=${this.narrow}></tk-tank>`;
       case PHOTOS:
         return html`<tk-gallery .api=${this.api}></tk-gallery>`;
       case "conversations":
         return html`<tk-conversations .api=${this.api}></tk-conversations>`;
-      case "contents":
-      case "products":
       case "notes":
         return html`${keyed(this.page, html`<tk-records .api=${this.api} .kind=${this.page}></tk-records>`)}`;
       default:
