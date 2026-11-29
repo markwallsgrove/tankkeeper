@@ -542,6 +542,25 @@ describe("tk-chat", () => {
     expect(draft(element)).toBe("");
   });
 
+  it("does not send a later draft by itself after the chat failed to load for an ask", async () => {
+    const conn = connection().fail("chat_agent", "not_loaded", "TankKeeper is not loaded");
+    const element = await chat(conn, { kind: "ask", id: "Why is the water cloudy?" });
+    expect(element.error).toBe("TankKeeper is not loaded");
+
+    element.draft = "Something else";
+    conn.on("chat_agent", {
+      agent_id: AGENT,
+      ready: true,
+      chat_agent: "conversation.claude_conversation",
+      chat_agent_name: "Claude conversation",
+    });
+    await element.reload();
+    await settle(element);
+
+    expect(processed(conn)).toEqual([]);
+    expect(element.draft).toBe("Something else");
+  });
+
   it("keeps what the owner asked in the box when no agent is ready", async () => {
     const conn = connection(false);
     const element = await chat(conn, { kind: "ask", id: "Why is the water cloudy?" });

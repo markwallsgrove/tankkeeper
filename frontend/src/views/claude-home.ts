@@ -191,16 +191,23 @@ export class TkClaudeHome extends TkView {
     this.words = "";
   }
 
+  protected override reloadOn(): string[] {
+    return ["api", "narrow"];
+  }
+
+  /** A phone shows no decisions, so it does not load them. */
   protected override async load(api: TankkeeperApi): Promise<() => void> {
     const [notes, conversations, decisions] = await Promise.all([
       api.call<{ notes: Note[] }>("list_notes", {}),
       api.call<{ conversations: Conversation[] }>("list_conversations", { limit: CONVERSATIONS }),
-      api.call<{ decisions: Decision[] }>("list_decisions", {}),
+      this.narrow ? { decisions: [] } : api.call<{ decisions: Decision[] }>("list_decisions", {}),
     ]);
     return () => {
       this.notes = notes.notes;
       this.conversations = conversations.conversations;
-      this.decisions = [...decisions.decisions].sort((a, b) => b.number - a.number);
+      this.decisions = decisions.decisions
+        .filter((decision) => decision.status !== "replaced")
+        .sort((a, b) => b.number - a.number);
     };
   }
 

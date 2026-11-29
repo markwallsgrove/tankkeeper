@@ -267,6 +267,9 @@ export class TkChat extends TkView {
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
     const id = this.conversationId;
+    // Taken now, so a failed load does not send a later draft.
+    const asking = this.asking;
+    this.asking = false;
     const [agent, pending, detail] = await Promise.all([
       api.chatAgent(),
       api.call<{ proposals: Proposal[] }>("list_proposals", {
@@ -277,10 +280,7 @@ export class TkChat extends TkView {
     ]);
     return () => {
       this.agent = agent;
-      if (this.asking) {
-        this.asking = false;
-        void this.send();
-      }
+      if (asking) void this.send();
       if (detail === null) {
         this.begin(undefined);
         return;

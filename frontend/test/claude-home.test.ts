@@ -186,8 +186,25 @@ describe("tk-claude-home", () => {
     expect(pages).toEqual([page]);
   });
 
+  it("shows only the current decisions", async () => {
+    const element = await home(
+      connection().on("list_decisions", {
+        decisions: [
+          decision(1),
+          { ...decision(2), status: "replaced", replaced_by: 3 },
+          decision(3),
+        ],
+      }),
+    );
+
+    expect(rows(element, ".decisions li")).toEqual(["0003 Decision 3", "0001 Decision 1"]);
+    expect(text(find(element, ".decisions h3"))).toBe("Decisions 2");
+  });
+
   it("shows only the ask box, what is waiting and three recent conversations on a phone", async () => {
-    const element = await home(connection(), true);
+    const conn = connection();
+    const element = await home(conn, true);
+    expect(conn.types()).not.toContain("tankkeeper/list_decisions");
 
     expect(findAll(element, ".decisions, .notes")).toEqual([]);
     expect(findAll(element, ".conversations li").length).toBe(3);

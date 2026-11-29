@@ -263,7 +263,8 @@ export class TankkeeperPanel extends LitElement {
       this.openChat((event as CustomEvent<ChatStart>).detail);
     });
     this.addEventListener(PAGE, (event) => {
-      this.page = (event as CustomEvent<string>).detail;
+      const page = (event as CustomEvent<string>).detail;
+      if (AREAS.some((area) => area.pages.some(([id]) => id === page))) this.page = page;
     });
     this.addEventListener(GALLERY, (event) => {
       void this.openGallery((event as CustomEvent<boolean>).detail);
