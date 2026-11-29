@@ -383,17 +383,22 @@ export abstract class TkView extends LitElement {
     </tk-dialog>`;
   }
 
+  /** Open a record's history, or close it when it is open. */
+  protected toggleHistory(collection: string, recordId: string): void {
+    const key = `${collection}/${recordId}`;
+    const open = new Set(this.openHistories);
+    if (!open.delete(key)) open.add(key);
+    this.openHistories = open;
+  }
+
   /** The icon button that opens and closes a record's history. */
   protected historyButton(collection: string, recordId: string): TemplateResult {
-    const key = `${collection}/${recordId}`;
     return iconButton({
       icon: HISTORY,
       label: "History",
       className: "history",
       onClick: () => {
-        const open = new Set(this.openHistories);
-        if (!open.delete(key)) open.add(key);
-        this.openHistories = open;
+        this.toggleHistory(collection, recordId);
       },
     });
   }

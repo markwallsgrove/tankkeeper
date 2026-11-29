@@ -42,6 +42,32 @@ export function addDays(day: string, days: number): string {
   return new Date(Date.UTC(year, month - 1, date + days)).toISOString().slice(0, 10);
 }
 
+const DAY_NAME = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  timeZone: "UTC",
+});
+const DAY_NAME_YEAR = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const NEAR: Record<number, string> = { [-1]: "Yesterday", 0: "Today", 1: "Tomorrow" };
+
+/** A YYYY-MM-DD day in words, such as "Today, Sun 29 Nov" or "Tue 1 Dec". The year shows when it is not today's. */
+export function dayTitle(day: string, today: string): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  const name = (day.slice(0, 4) === today.slice(0, 4) ? DAY_NAME : DAY_NAME_YEAR)
+    .format(date)
+    .replace(",", "");
+  const offset = Math.round((date.getTime() - new Date(`${today}T00:00:00Z`).getTime()) / DAY);
+  const near = NEAR[offset];
+  return near === undefined ? name : `${near}, ${name}`;
+}
+
 /** A time as local YYYY-MM-DD HH:MM. */
 export function shortTime(time: string): string {
   const date = new Date(time);
