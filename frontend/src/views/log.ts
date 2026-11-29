@@ -3,7 +3,8 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import type { TankkeeperApi } from "../api";
 import { TkView, openGallery, shared } from "../base";
 import { CAMERA, DOSE, TEST, icon, textButton } from "../buttons";
-import { dayName, dayTitle, isoDate, zoned } from "../format";
+import { LABELS, type TestValue } from "../charts";
+import { dayName, dayTitle, isoDate, pad, zoned } from "../format";
 import { REASONS } from "../photo";
 import { railStyles } from "../rail";
 import type { Field, LogEntry, PhotoCheck, Values } from "../types";
@@ -27,17 +28,19 @@ const VIEWS: [View, string][] = [
   ["trends", "Trends"],
 ];
 
-/** Each test reading: its name, its label in the form and the trends table, and its short label on the timeline. */
-const TEST_VALUES: [string, string, string][] = [
-  ["ammonia", "Ammonia (ppm)", "NH3"],
-  ["nitrite", "Nitrite (ppm)", "NO2"],
-  ["nitrate", "Nitrate (ppm)", "NO3"],
-  ["phosphate", "Phosphate (ppm)", "PO4"],
-  ["ph", "pH", "pH"],
-  ["kh", "KH (dKH)", "KH"],
-  ["gh", "GH (dGH)", "GH"],
-  ["temperature_c", "Temperature (°C)", "°C"],
-];
+/** Each test reading: its name, its label in the form and the trends table (as on the charts), and its short label on the timeline. */
+const TEST_VALUES: [TestValue, string, string][] = (
+  [
+    ["ammonia", "NH3"],
+    ["nitrite", "NO2"],
+    ["nitrate", "NO3"],
+    ["phosphate", "PO4"],
+    ["ph", "pH"],
+    ["kh", "KH"],
+    ["gh", "GH"],
+    ["temperature_c", "°C"],
+  ] as const
+).map(([name, short]) => [name, LABELS[name], short]);
 
 const TEST_FIELDS: Field[] = [
   { name: "source", label: "Water", type: "select", options: ["tank", "tap"] },
@@ -45,13 +48,19 @@ const TEST_FIELDS: Field[] = [
   { name: "notes", label: "Notes", type: "textarea" },
 ];
 
-const EMPTY = "Nothing recorded yet. Record a dose or a test to start the log.";
+/** What the log says when a kind has nothing in it. */
+const EMPTY: Record<Kind, string> = {
+  all: "Nothing recorded yet. Record a dose or a test to start the log.",
+  dose: "No doses recorded yet.",
+  test: "No tests recorded yet.",
+  event: "No events recorded yet.",
+  photo: "No photos kept yet.",
+};
 
 /** One thing on the timeline: a log entry or a photo check. */
 type Item = { time: string; entry: LogEntry } | { time: string; check: PhotoCheck };
 
 function hhmm(minutes: number): string {
-  const pad = (value: number): string => String(value).padStart(2, "0");
   return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
 }
 
@@ -77,7 +86,7 @@ function about(entry: LogEntry): { name: string; amount: string; path: string; d
       name: tap ? "Tap water test" : "Tank test",
       amount: "",
       path: tap ? mdiFaucet : TEST,
-      detail: joined(entry.notes),
+      detail: joined(entry.why, entry.notes),
     };
   }
   const percent = entry.water_change_percent;
@@ -85,7 +94,14 @@ function about(entry: LogEntry): { name: string; amount: string; path: string; d
   const tasks = entry.tasks ?? [];
   const water = typeof percent === "number";
   return {
-    name: tasks.length > 0 ? tasks.join(". ") : water ? "Water change" : "Event",
+    name:
+      tasks.length > 0
+        ? tasks.join(". ")
+        : water
+          ? "Water change"
+          : typeof litres === "number"
+            ? "Water"
+            : "Event",
     amount: joined(
       water ? `${String(percent)}%` : undefined,
       typeof litres === "number" ? `${String(litres)} l` : undefined,
@@ -374,11 +390,29 @@ export class TkLog extends TkView {
     </li>`;
   }
 
+  /**
+   * The entries and photos newest first. A full list may stop before the other does,
+   * so the timeline keeps only the time both lists cover.
+   */
   private items(): Item[] {
+    const oldest = (times: string[], limit: number): number =>
+      times.length < limit ? -Infinity : Math.min(...times.map((time) => new Date(time).getTime()));
+    const from = Math.max(
+      oldest(
+        this.entries.map((entry) => entry.time),
+        LOG_LIMIT,
+      ),
+      oldest(
+        this.photos.map((check) => check.time),
+        LOG_PHOTOS,
+      ),
+    );
     return [
       ...this.entries.map((entry): Item => ({ time: entry.time, entry })),
       ...this.photos.map((check): Item => ({ time: check.time, check })),
-    ].sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
+    ]
+      .filter((item) => new Date(item.time).getTime() >= from)
+      .sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime());
   }
 
   private renderRail(items: Item[]): TemplateResult {
@@ -513,6 +547,11 @@ export class TkLog extends TkView {
   private renderTrends(): TemplateResult {
     const of = (kind: string): LogEntry[] => this.entries.filter((entry) => entry.kind === kind);
     return html`<div class="trends">
+      ${
+        this.entries.length < LOG_LIMIT
+          ? nothing
+          : html`<p class="partial muted">From the latest ${LOG_LIMIT} entries</p>`
+      }
       ${this.renderTotals(of("dose"))} ${this.renderTests(of("test"))}
       ${this.renderEvents(of("event"))}
     </div>`;
@@ -544,7 +583,9 @@ export class TkLog extends TkView {
   private renderBody(): TemplateResult {
     const items = this.items();
     const empty = this.view === "trends" ? this.entries.length === 0 : items.length === 0;
-    if (empty) return html`<p class="empty muted">${icon(mdiNoteTextOutline)} ${EMPTY}</p>`;
+    if (empty) {
+      return html`<p class="empty muted">${icon(mdiNoteTextOutline)} ${EMPTY[this.kind]}</p>`;
+    }
     return this.view === "trends" ? this.renderTrends() : this.renderRail(items);
   }
 

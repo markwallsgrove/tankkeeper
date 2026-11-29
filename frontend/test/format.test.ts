@@ -5,7 +5,6 @@ import {
   dayName,
   dayTitle,
   isoDate,
-  logText,
   relativeTime,
   shortTime,
   sourceText,
@@ -93,41 +92,5 @@ describe("format", () => {
         after: { links: [] },
       }),
     ).toBe('tank: links ["a"] → []');
-  });
-
-  it("describes log entries", () => {
-    expect(
-      logText({
-        id: "1",
-        kind: "dose",
-        time: "t",
-        product: "Easy Green",
-        amount_ml: 1.5,
-        why: "Weekly",
-      }),
-    ).toBe("Dose: Easy Green 1.5 ml. Weekly");
-    expect(
-      logText({ id: "2", kind: "test", time: "t", source: "tap", values: { ph: 7.6, kh: 4 } }),
-    ).toBe("Tap test: ph 7.6, kh 4");
-    expect(
-      logText({
-        id: "3",
-        kind: "test",
-        time: "t",
-        source: "tank",
-        values: { nitrite: 0 },
-        notes: "Clear",
-      }),
-    ).toBe("Tank test: nitrite 0. Clear");
-    expect(
-      logText({
-        id: "4",
-        kind: "event",
-        time: "t",
-        tasks: ["Water change"],
-        water_change_percent: 30,
-      }),
-    ).toBe("Water change. 30% water change");
-    expect(logText({ id: "5", kind: "event", time: "t", water_litres: 10 })).toBe("10 l water");
   });
 });

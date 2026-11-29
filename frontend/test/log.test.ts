@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TankkeeperApi } from "../src/api";
 import "../src/views/log";
-import type { TkLog } from "../src/views/log";
+import { LOG_LIMIT, LOG_PHOTOS, type TkLog } from "../src/views/log";
 import { GALLERY } from "../src/base";
 import { DOSE, TEST } from "../src/buttons";
 import type { LogEntry, PhotoCheck } from "../src/types";
@@ -39,6 +39,7 @@ const ENTRIES: LogEntry[] = [
     time: "2026-11-28T19:45:00+00:00",
     source: "tap",
     values: { ph: 7, nitrate: 40 },
+    why: "Before the water change",
     notes: "Cold tap",
   },
   {
@@ -182,7 +183,7 @@ describe("tk-log", () => {
     expect(text(find(row("t2"), ".name"))).toBe("Tap water test");
     expect(find(row("t2"), ".dot path").getAttribute("d")).not.toBe(TEST);
     expect(findAll(row("t2"), ".reading").map(text)).toEqual(["NO3 40", "pH 7"]);
-    expect(text(find(row("t2"), ".detail"))).toBe("Cold tap");
+    expect(text(find(row("t2"), ".detail"))).toBe("Before the water change · Cold tap");
   });
 
   it("names an event with nothing in it", async () => {
@@ -192,6 +193,68 @@ describe("tk-log", () => {
     const element = await open(conn);
     expect(text(find(element, 'li[data-entry="e3"] .name'))).toBe("Event");
     expect(findAll(element, 'li[data-entry="e3"] .amount')).toHaveLength(0);
+  });
+
+  it("names an event with only water in it", async () => {
+    const conn = connection().on("get_log", {
+      entries: [{ id: "e4", kind: "event", time: "2026-11-28T09:00:00+00:00", water_litres: 10 }],
+    });
+    const element = await open(conn);
+    expect(text(find(element, 'li[data-entry="e4"] .name'))).toBe("Water");
+    expect(text(find(element, 'li[data-entry="e4"] .amount'))).toBe("10 l");
+  });
+
+  it("shows only the time both lists cover once one of them is full", async () => {
+    const day = (index: number): string =>
+      new Date(Date.UTC(2026, 10, 28, 12) - index * 3_600_000).toISOString();
+    const full: LogEntry[] = Array.from({ length: LOG_LIMIT }, (_, index) => ({
+      id: `d${String(index)}`,
+      kind: "dose",
+      time: day(index),
+      product: "Bio Boost",
+      amount_ml: 1,
+    }));
+    const element = await open(
+      connection()
+        .on("get_log", { entries: full })
+        .on("list_photos", { photos: [{ ...PHOTO, time: day(LOG_LIMIT + 1) }] }),
+    );
+    expect(rows(element)).not.toContain("c1");
+    expect(rows(element)).toHaveLength(LOG_LIMIT);
+
+    const photos = Array.from({ length: LOG_PHOTOS }, (_, index) => ({
+      ...PHOTO,
+      id: `c${String(index)}`,
+      time: day(index),
+    }));
+    const few = await open(
+      connection()
+        .on("get_log", {
+          entries: [{ ...full[0], id: "old", time: day(LOG_PHOTOS + 1) } as LogEntry],
+        })
+        .on("list_photos", { photos }),
+    );
+    expect(rows(few)).not.toContain("old");
+    expect(rows(few)).toHaveLength(LOG_PHOTOS);
+  });
+
+  it("says the trends cover only the latest entries once the log is full", async () => {
+    const full: LogEntry[] = Array.from({ length: LOG_LIMIT }, (_, index) => ({
+      id: `d${String(index)}`,
+      kind: "dose",
+      time: "2026-11-28T12:00:00+00:00",
+      product: "Bio Boost",
+      amount_ml: 1,
+    }));
+    const element = await open(connection().on("get_log", { entries: full }));
+    find(element, ".views button.trends").click();
+    await settle(element);
+    expect(text(find(element, ".trends .partial"))).toBe("From the latest 100 entries");
+
+    const short = await open();
+    find(short, ".views button.trends").click();
+    await settle(short);
+    expect(findAll(short, ".trends .partial")).toHaveLength(0);
   });
 
   it("shows a photo check's photo in place of its icon, and opens the photos", async () => {
@@ -275,7 +338,7 @@ describe("tk-log", () => {
     ]);
     expect(cells(element, "table.tests")).toEqual([
       ["Ammonia (ppm)", "0.2", "–"],
-      ["Nitrate (ppm)", "–", "40"],
+      ["Nitrate (mg/l)", "–", "40"],
       ["pH", "6.5", "7"],
       ["KH (dKH)", "2", "–"],
     ]);
@@ -305,9 +368,7 @@ describe("tk-log", () => {
     find(element, ".kinds button.event").click();
     await settle(element);
     expect(findAll(element, "table")).toHaveLength(0);
-    expect(text(find(element, ".empty"))).toBe(
-      "Nothing recorded yet. Record a dose or a test to start the log.",
-    );
+    expect(text(find(element, ".empty"))).toBe("No events recorded yet.");
   });
 
   it("records a dose and a test from two buttons, each with its own dialog", async () => {
