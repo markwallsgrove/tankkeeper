@@ -125,6 +125,18 @@ async def test_an_occurrence_is_completed_or_skipped_on_its_own(call: Caller) ->
     assert await call.error("complete_task", task_id="missing@2026-11-26") == "not_found"
 
 
+async def test_completing_an_occurrence_adds_it_to_the_log(call: Caller) -> None:
+    series_id = await _repeat(call, every_days=3)
+
+    await call.ok("complete_task", task_id=f"{series_id}@2026-11-26", note="Cloudy after")
+    await call.ok("skip_task", task_id=f"{series_id}@2026-11-29")
+
+    entries = list_of((await call.ok("get_log", kind="event", limit=10))["entries"])
+    assert [(dict_of(entry)["task_id"], dict_of(entry)["tasks"], dict_of(entry)["notes"]) for entry in entries] == [
+        (f"{series_id}@2026-11-26", ["Water change 25%"], "Cloudy after")
+    ]
+
+
 async def test_update_this_one_moves_only_that_occurrence(call: Caller) -> None:
     series_id = await _repeat(call, every_days=3)
     occurrence = f"{series_id}@2026-11-29"

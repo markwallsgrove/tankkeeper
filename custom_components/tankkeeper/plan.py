@@ -491,19 +491,23 @@ def task_log_targets(
     """The targets with the log events that keep each completed task in the log.
 
     Completing a task adds its event, editing a completed task updates it and reopening or skipping takes it out.
-    A new or removed task changes nothing, and a target for the event itself, as in an undo, wins.
+    A repeating task's occurrence with no record of its own counts as open. A new or removed task changes nothing,
+    and a target for the event itself, as in an undo, wins.
     """
     given = list(targets)
     logged = {record_id for collection, record_id, _ in given if collection is Collection.LOG}
     events: list[tuple[Collection, str, Record | None]] = []
     for collection, task_id, after in given:
         log_id = task_log_id(task_id)
+        if collection is not Collection.TASKS or after is None or log_id in logged:
+            continue
         before = current(collection, task_id)
-        if collection is not Collection.TASKS or after is None or before is None or log_id in logged:
+        if before is None and parse_occurrence_id(task_id) is None:
             continue
         task = Task.from_record(task_id, after)
         event = current(Collection.LOG, log_id)
-        if task.status is TaskStatus.COMPLETE and (event is not None or before.get("state") != task.status.value):
+        was_complete = before is not None and before.get("state") == TaskStatus.COMPLETE.value
+        if task.status is TaskStatus.COMPLETE and (event is not None or not was_complete):
             events.append((Collection.LOG, log_id, _task_event(task)))
         elif task.status is not TaskStatus.COMPLETE and event is not None:
             events.append((Collection.LOG, log_id, None))

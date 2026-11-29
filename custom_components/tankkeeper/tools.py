@@ -1744,8 +1744,8 @@ SPECS: tuple[Spec, ...] = (
         title="Get the log",
         annotations=READ,
         handler=get_log,
-        description="Doses, water tests and events (tasks done, fills and water changes from an imported log), "
-        "newest first. since and until are ISO dates or times.",
+        description="Doses, water tests and events (completed tasks, and tasks done, fills and water changes from an "
+        "imported log), newest first. since and until are ISO dates or times.",
         schema={
             p.Optional("kind", default="all"): p.In(["all", "dose", "test", "event"]),
             p.Optional("since"): NON_EMPTY,
