@@ -59,6 +59,7 @@ Use HA variables where one exists (`--primary-text-color`, `--secondary-text-col
 | --- | --- | --- |
 | `--tk-accent` | `#0f9fa8` / `#3cc4cc` | selected nav underline, focus ring. White text on it is only 3.2:1, so never use it as a button fill |
 | `--tk-accent-text` | `#0b7d85` / `#5fd3da` | links, accent text and primary button fill (4.9:1 with white) |
+| `--tk-on-accent` | `#ffffff` / `#06282a` | text on a primary button |
 | `--tk-accent-tint` | `#e3f5f6` / `#12393c` | selected backgrounds |
 | `--tk-ok` | `#1b7f37` / `#5cc27a` | OK |
 | `--tk-ok-tint` | `#e6f4ea` / `#173322` | OK card |
