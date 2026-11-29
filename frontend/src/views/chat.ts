@@ -119,7 +119,7 @@ export class TkChat extends TkView {
         .list {
           display: block;
           position: sticky;
-          top: 0;
+          top: var(--header-height, 56px);
           max-height: 80vh;
           overflow-y: auto;
         }

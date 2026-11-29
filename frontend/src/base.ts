@@ -52,6 +52,10 @@ export const shared = css`
   li:last-child {
     border-bottom: none;
   }
+  section,
+  tk-camera {
+    scroll-margin-top: calc(var(--header-height, 56px) + 8px);
+  }
   button {
     font: var(--tk-type-label, inherit);
     min-height: 36px;

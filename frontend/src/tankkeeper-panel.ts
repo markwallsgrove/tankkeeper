@@ -139,6 +139,8 @@ export class TankkeeperPanel extends LitElement {
       }
       nav {
         display: flex;
+        min-width: 0;
+        overflow-x: auto;
       }
       button.area,
       button.tab {
@@ -176,7 +178,9 @@ export class TankkeeperPanel extends LitElement {
         position: sticky;
         bottom: 0;
         z-index: 2;
-        height: 64px;
+        height: calc(64px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        box-sizing: border-box;
         background: var(--card-background-color, #fff);
         border-top: 1px solid var(--divider-color);
       }
@@ -394,8 +398,8 @@ export class TankkeeperPanel extends LitElement {
       <header>
         ${this.narrow ? html`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>` : nothing}
         <h1>TankKeeper</h1>
-        ${this.narrow ? html`<span class="spacer"></span>` : this.areas("top")}
-        ${this.narrow ? nothing : html`<span class="spacer"></span>`} ${settingsButton(this.api)}
+        ${this.narrow ? nothing : this.areas("top")}<span class="spacer"></span
+        >${settingsButton(this.api)}
       </header>
       ${this.pages()}
       <main data-page=${this.page}>${this.view()}</main>

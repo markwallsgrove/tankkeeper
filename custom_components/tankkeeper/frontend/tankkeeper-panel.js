@@ -218,6 +218,10 @@ var o5="M7 11H9V13H7V11M21 5V19C21 20.11 20.11 21 19 21H5C3.89 21 3 20.1 3 19V5C
   li:last-child {
     border-bottom: none;
   }
+  section,
+  tk-camera {
+    scroll-margin-top: calc(var(--header-height, 56px) + 8px);
+  }
   button {
     font: var(--tk-type-label, inherit);
     min-height: 36px;
@@ -422,10 +426,10 @@ var o5="M7 11H9V13H7V11M21 5V19C21 20.11 20.11 21 19 21H5C3.89 21 3 20.1 3 19V5C
     --tk-radius-card: 12px;
     --tk-radius-control: 8px;
     --tk-accent: #0f9fa8;
-    --tk-accent-text: #0b7d85;
+    --tk-accent-text: #0a747c;
     --tk-on-accent: #ffffff;
     --tk-accent-tint: #e3f5f6;
-    --tk-ok: #1b7f37;
+    --tk-ok: #18783a;
     --tk-ok-tint: #e6f4ea;
     --tk-watch: #9a5800;
     --tk-watch-tint: #fff3e0;
@@ -590,6 +594,7 @@ var o5="M7 11H9V13H7V11M21 5V19C21 20.11 20.11 21 19 21H5C3.89 21 3 20.1 3 19V5C
         border: none;
         padding: 2px 0;
         color: inherit;
+        background: none;
       }
       .name {
         display: block;
@@ -682,7 +687,7 @@ var o5="M7 11H9V13H7V11M21 5V19C21 20.11 20.11 21 19 21H5C3.89 21 3 20.1 3 19V5C
         .list {
           display: block;
           position: sticky;
-          top: 0;
+          top: var(--header-height, 56px);
           max-height: 80vh;
           overflow-y: auto;
         }
@@ -1769,6 +1774,8 @@ var o5="M7 11H9V13H7V11M21 5V19C21 20.11 20.11 21 19 21H5C3.89 21 3 20.1 3 19V5C
       }
       nav {
         display: flex;
+        min-width: 0;
+        overflow-x: auto;
       }
       button.area,
       button.tab {
@@ -1806,7 +1813,9 @@ var o5="M7 11H9V13H7V11M21 5V19C21 20.11 20.11 21 19 21H5C3.89 21 3 20.1 3 19V5C
         position: sticky;
         bottom: 0;
         z-index: 2;
-        height: 64px;
+        height: calc(64px + env(safe-area-inset-bottom, 0px));
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+        box-sizing: border-box;
         background: var(--card-background-color, #fff);
         border-top: 1px solid var(--divider-color);
       }
@@ -1893,8 +1902,8 @@ var o5="M7 11H9V13H7V11M21 5V19C21 20.11 20.11 21 19 21H5C3.89 21 3 20.1 3 19V5C
       <header>
         ${this.narrow?r`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>`:o}
         <h1>TankKeeper</h1>
-        ${this.narrow?r`<span class="spacer"></span>`:this.areas("top")}
-        ${this.narrow?o:r`<span class="spacer"></span>`} ${Y5(this.api)}
+        ${this.narrow?o:this.areas("top")}<span class="spacer"></span
+        >${Y5(this.api)}
       </header>
       ${this.pages()}
       <main data-page=${this.page}>${this.view()}</main>

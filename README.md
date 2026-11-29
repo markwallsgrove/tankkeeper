@@ -77,7 +77,7 @@ Saved. TankKeeper is live.
 
 **Look back.** Your chats are listed beside the chat: search what was said, open one with a click, rename it or delete it. The Conversations page shows every conversation, where it happened and what it changed, with undo. Chats started in the panel can be continued.
 
-**Use the panel.** The TankKeeper panel in the sidebar has five areas: Today, Plan, Log, Tank and Claude. Claude holds the chat to talk to Claude, whose replies can show tank photos and charts, and shows the status, today's tasks, the cycle chart, a chart for each water parameter, the light and the changes waiting for you. Tests, doses, tasks, notes and decisions are added there, with history and undo. Settings are read-only there: the cog in the panel's header opens **Configure**, where they change.
+**Use the panel.** The TankKeeper panel in the sidebar has five areas: Today, Plan, Log, Tank and Claude. Today shows the status, today's tasks, the cycle chart, a chart for each water parameter, the light and the changes waiting for you. Claude holds the chat to talk to Claude, whose replies can show tank photos and charts. Tests, doses, tasks, notes and decisions are added there, with history and undo. Settings are read-only there: the cog in the panel's header opens **Configure**, where they change.
 
 **Optional extras:**
 

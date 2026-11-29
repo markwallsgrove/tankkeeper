@@ -19,10 +19,10 @@ export const tokens = css`
     --tk-radius-card: 12px;
     --tk-radius-control: 8px;
     --tk-accent: #0f9fa8;
-    --tk-accent-text: #0b7d85;
+    --tk-accent-text: #0a747c;
     --tk-on-accent: #ffffff;
     --tk-accent-tint: #e3f5f6;
-    --tk-ok: #1b7f37;
+    --tk-ok: #18783a;
     --tk-ok-tint: #e6f4ea;
     --tk-watch: #9a5800;
     --tk-watch-tint: #fff3e0;
