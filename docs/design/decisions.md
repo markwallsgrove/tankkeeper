@@ -33,7 +33,7 @@ Settled while defining the design philosophy. Review notes: [current/README.md](
 ## Round 3
 
 18. **Concepts**: three directions per area: A Calm cards, B Dashboard, C Timeline (one chronological stream for Today, Plan and Log). Each shown at phone and desktop width.
-19. **Accent**: teal, about `#0f9fa8`, for links, selected nav and primary buttons.
+19. **Accent**: teal, about `#0f9fa8`, for selected nav. Links and primary buttons use a darker teal, so white text on them passes WCAG AA.
 20. **Type**: HA's theme font. Scale: 28 page title, 20 section, 16 body, 13 meta, 32–40 big numbers. Tabular numbers for values.
 21. **Editing in Tank**: each settings group is a card with its current values. Edit turns it into a form in place (a full-screen sheet on phone), with Save and Cancel. One group at a time.
 22. **Empty states**: an icon, one line on why it is empty, one action. Never full screen.

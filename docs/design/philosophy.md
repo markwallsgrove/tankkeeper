@@ -58,10 +58,10 @@ Use HA variables where one exists (`--primary-text-color`, `--secondary-text-col
 | Token | Light / dark | Use |
 | --- | --- | --- |
 | `--tk-accent` | `#0f9fa8` / `#3cc4cc` | selected nav underline, focus ring. White text on it is only 3.2:1, so never use it as a button fill |
-| `--tk-accent-text` | `#0b7d85` / `#5fd3da` | links, accent text and primary button fill (4.9:1 with white) |
+| `--tk-accent-text` | `#0a747c` / `#5fd3da` | links, accent text and primary button fill (5.5:1 with white, 4.9:1 on the tint) |
 | `--tk-on-accent` | `#ffffff` / `#06282a` | text on a primary button |
 | `--tk-accent-tint` | `#e3f5f6` / `#12393c` | selected backgrounds |
-| `--tk-ok` | `#1b7f37` / `#5cc27a` | OK |
+| `--tk-ok` | `#18783a` / `#5cc27a` | OK (4.9:1 on its tint) |
 | `--tk-ok-tint` | `#e6f4ea` / `#173322` | OK card |
 | `--tk-watch` | `#9a5800` / `#f0a43a` | Watch |
 | `--tk-watch-tint` | `#fff3e0` / `#3a2a12` | Watch card |
@@ -86,14 +86,14 @@ Use HA variables where one exists (`--primary-text-color`, `--secondary-text-col
 
 ## Concepts
 
-The canvas holds every concept: https://claude.ai/artifact/C1ft4QhaHzWw8BAGDvdwen. `concepts/` keeps the source of each board (`<Area>-A` calm cards, `-B` dashboard, `-C` timeline). The boards run only inside the canvas; read them as a reference for layout, data and copy.
+The canvas holds every concept: https://claude.ai/artifact/C1ft4QhaHzWw8BAGDvdwen. `concepts/` keeps the source of each board (`<Area>-A` calm cards, `-B` dashboard, `-C` timeline). The boards run only inside the canvas; read them as a reference for layout, data and copy. Where a board breaks a rule above (44px touch targets, the type scale, never colour alone, Edit in `⋮`), the rule wins.
 
 Chosen per area:
 
 | Area | Concept | Build |
 |---|---|---|
-| Today | A · Calm cards | Status card, trend tiles, then today's tasks. One clear action per row. |
+| Today | A · Calm cards | Status card, today's tasks and what is waiting, then trend tiles. One clear action per row. |
 | Plan | C · Timeline | Day-by-day agenda on a rail. Today is marked; the fish check ends the plan. |
 | Log | C · Timeline, plus B's totals and tests | The timeline is the default view. Photos replace the action icon. A Trends view holds B's product totals, test table and events table. |
 | Tank | A · Calm cards, B's side nav on desktop | Phone: photo hero, then "In the tank" and Settings lists. Desktop: B's side nav with A's settings cards; contents use B's table. |
-| Claude | A · Calm cards | Question box and suggestions first, then Waiting for you, Conversations, Decisions and Notes. Tell conversations with the same title apart by time. |
+| Claude | A · Calm cards | Question box and suggestions first, then Waiting for you, Conversations, Decisions and Notes. Tell conversations with the same title apart by time. Reviews is a page of the Claude area, though the board leaves it out. |
