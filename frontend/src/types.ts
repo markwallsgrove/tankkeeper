@@ -403,10 +403,14 @@ export interface PhotoCheck {
   trend: string | null;
   trends: Record<string, Trend>;
   trend_days: number;
+  statuses: Record<string, AreaStatus>;
 }
 
 /** How an area changed since the recent photo checks. */
 export type Trend = "better" | "same" | "worse";
+
+/** How an area looks in a photo: good, with a problem, or out of view. */
+export type AreaStatus = "good" | "problem" | "unseen";
 
 export interface CameraInfo {
   camera: string | null;

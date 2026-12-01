@@ -18,6 +18,7 @@ from custom_components.tankkeeper.photos import (
     CheckReason,
     IssueState,
     PhotoCheck,
+    Status,
     Trend,
     cut_photo,
     cut_tiles,
@@ -220,6 +221,20 @@ def test_a_stored_trend_that_is_wrong_is_ignored() -> None:
 
     assert PhotoCheck.from_json(stored) == replace(_check(1), trends={"fish": Trend.SAME})
     assert PhotoCheck.from_json({**_check(1).to_json(), "trends": ["worse"], "trend_days": True}) == _check(1)
+
+
+def test_a_check_with_statuses_survives_storage() -> None:
+    check = replace(_check(1), statuses={"water": Status.GOOD, "algae": Status.PROBLEM, "fish": Status.UNSEEN})
+
+    assert check.to_json()["statuses"] == {"water": "good", "algae": "problem", "fish": "unseen"}
+    assert PhotoCheck.from_json(check.to_json()) == check
+
+
+def test_a_stored_status_that_is_wrong_is_ignored() -> None:
+    stored: Record = {**_check(1).to_json(), "statuses": {"water": "fine", "algae": "good"}}
+
+    assert PhotoCheck.from_json(stored) == replace(_check(1), statuses={"algae": Status.GOOD})
+    assert PhotoCheck.from_json({**_check(1).to_json(), "statuses": ["good"]}) == _check(1)
 
 
 def test_the_recent_checks_are_the_latest_full_frame_check_seen_on_each_of_the_last_seven_days() -> None:

@@ -148,6 +148,7 @@ const check: PhotoCheck = {
   trend: null,
   trends: {},
   trend_days: 0,
+  statuses: {},
 };
 
 function connection(lights: Light[] = [light]): FakeConnection {

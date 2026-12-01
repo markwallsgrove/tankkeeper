@@ -62,6 +62,17 @@ class Trend(StrEnum):
 TRENDS = frozenset(trend.value for trend in Trend)
 
 
+class Status(StrEnum):
+    """How an area looks in a photo: good, with a problem, or out of view."""
+
+    GOOD = "good"
+    PROBLEM = "problem"
+    UNSEEN = "unseen"
+
+
+STATUSES = frozenset(status.value for status in Status)
+
+
 class IssueState(StrEnum):
     """Where an issue the camera found is: open until the owner answers it."""
 
@@ -179,7 +190,7 @@ class PhotoCheck:
     area is the box the photo was cut from, and question what the owner asked about it, for an area check.
     tiles is how many full-resolution tiles of the frame are stored beside the photo, for a thorough check.
     trend says what changed since the recent checks, trends how each area changed, and trend_days how many days the
-    recent checks went back, today included; 0 when there were none.
+    recent checks went back, today included; 0 when there were none. statuses is how each area looks.
     """
 
     id: str
@@ -200,6 +211,7 @@ class PhotoCheck:
     trend: str | None = None
     trends: dict[str, Trend] = field(default_factory=dict)
     trend_days: int = 0
+    statuses: dict[str, Status] = field(default_factory=dict)
 
     def to_json(self) -> Record:
         """Serialise for storage and tools."""
@@ -222,6 +234,7 @@ class PhotoCheck:
             "trend": self.trend,
             "trends": {area: trend.value for area, trend in self.trends.items()},
             "trend_days": self.trend_days,
+            "statuses": {area: status.value for area, status in self.statuses.items()},
         }
 
     @classmethod
@@ -233,6 +246,7 @@ class PhotoCheck:
         tiles = data.get("tiles")
         trends = data.get("trends")
         trend_days = data.get("trend_days")
+        statuses = data.get("statuses")
         return cls(
             id=str(data["id"]),
             time=datetime.fromisoformat(str(data["time"])),
@@ -254,6 +268,9 @@ class PhotoCheck:
             if isinstance(trends, dict)
             else {},
             trend_days=_count(trend_days),
+            statuses={str(area): Status(status) for area, status in statuses.items() if status in STATUSES}
+            if isinstance(statuses, dict)
+            else {},
         )
 
 
