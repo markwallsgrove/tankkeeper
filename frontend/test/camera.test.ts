@@ -123,7 +123,7 @@ describe("tk-camera", () => {
     expect(text(latest)).toContain("Fish One tetra has white spots");
   });
 
-  it("sets the photo beside its own text, and the buttons apart below", async () => {
+  it("sets the photo beside its summary, what Claude saw across below, and the buttons apart", async () => {
     const element = await view(connection());
 
     const latest = find(element, ".latest");
@@ -132,9 +132,13 @@ describe("tk-camera", () => {
       "muted",
       "summary",
       "suggestion",
-      "seen",
     ]);
-    expect(findAll(latest, ".seen .label").map(text)).toEqual(["Water", "Algae", "Fish"]);
+    expect(findAll(latest, ":scope > *").map((item) => item.getAttribute("class"))).toEqual([
+      "shot",
+      "text",
+      "details",
+    ]);
+    expect(findAll(latest, ".details .seen .label").map(text)).toEqual(["Water", "Algae", "Fish"]);
     expect(findAll(element, "#camera .latest + .row.buttons")).toHaveLength(1);
   });
 

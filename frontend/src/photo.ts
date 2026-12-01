@@ -67,11 +67,22 @@ export function verdict(check: PhotoCheck): TemplateResult | typeof nothing {
 
 /** What Claude saw in a photo, or why it did not look. */
 export function finding(check: PhotoCheck): TemplateResult {
-  const seen = SEEN.filter(([area]) => check.seen[area] !== undefined);
+  return html`${findingHead(check)} ${findingDetail(check)}`;
+}
+
+/** The question asked, Claude's summary and suggestion. */
+export function findingHead(check: PhotoCheck): TemplateResult {
   return html`
     ${check.question === null ? nothing : html`<div class="question">You asked: ${check.question}</div>`}
     ${check.summary === null ? nothing : html`<div class="summary">${check.summary}</div>`}
     ${check.suggestion === null ? nothing : html`<div class="suggestion">Suggested: ${check.suggestion}</div>`}
+  `;
+}
+
+/** What Claude saw in each area, and why it did not look. */
+export function findingDetail(check: PhotoCheck): TemplateResult {
+  const seen = SEEN.filter(([area]) => check.seen[area] !== undefined);
+  return html`
     ${
       seen.length === 0
         ? nothing
