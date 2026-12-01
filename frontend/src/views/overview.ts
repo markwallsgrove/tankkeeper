@@ -18,7 +18,7 @@ import {
   trendTiles,
   type TrendTile,
 } from "../charts";
-import { careLabel, daysLeft, dueWhen, nextJob, ring, used } from "../filters";
+import { careLabel, daysLeft, dueChip, dueWhen, nextJob, used } from "../filters";
 import { addDays, changeText, dayName, isoDate, shortTime, sourceText } from "../format";
 import "../tk-history";
 import { kindOf } from "../tk-week";
@@ -344,15 +344,59 @@ export class TkOverview extends TkView {
       #filters .next strong {
         font: var(--tk-type-title);
       }
-      #filters .when {
+      #filters .chip {
+        display: inline-block;
+        padding: 2px var(--tk-space-3);
+        border-radius: 999px;
         font: var(--tk-type-label);
         color: var(--tk-ok);
+        background: var(--tk-ok-tint);
       }
-      #filters .when.due {
+      #filters .chip.due {
         color: var(--tk-watch);
+        background: var(--tk-watch-tint);
       }
-      #filters .when.late {
+      #filters .chip.late {
         color: var(--tk-act);
+        background: var(--tk-act-tint);
+      }
+      #filters .chip.held {
+        color: var(--secondary-text-color);
+        background: var(--secondary-background-color);
+      }
+      .due-date {
+        display: grid;
+        flex: none;
+        width: 72px;
+        overflow: hidden;
+        text-align: center;
+        border: 1px solid var(--divider-color);
+        border-radius: var(--tk-radius-control, 12px);
+      }
+      .due-date .weekday {
+        padding: 3px 0;
+        font: var(--tk-type-meta);
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--secondary-text-color);
+        background: var(--secondary-background-color);
+      }
+      .due-date.due .weekday {
+        color: #fff;
+        background: var(--tk-watch);
+      }
+      .due-date.late .weekday {
+        color: #fff;
+        background: var(--tk-act);
+      }
+      .due-date .day {
+        padding-top: var(--tk-space-1);
+        font: var(--tk-type-title);
+      }
+      .due-date .month {
+        padding-bottom: var(--tk-space-2);
+        font: var(--tk-type-meta);
+        color: var(--secondary-text-color);
       }
       #filters .summary {
         display: grid;
@@ -417,31 +461,6 @@ export class TkOverview extends TkView {
         box-sizing: border-box;
         background: none;
         border: 1px dashed var(--secondary-text-color);
-      }
-      svg.ring .track {
-        stroke: var(--divider-color);
-      }
-      svg.ring .arc {
-        stroke: var(--tk-ok);
-      }
-      svg.ring.due .arc {
-        stroke: var(--tk-watch);
-      }
-      svg.ring.late .arc {
-        stroke: var(--tk-act);
-      }
-      svg.ring.held .arc {
-        stroke: var(--secondary-text-color);
-      }
-      svg.ring text {
-        fill: var(--primary-text-color);
-      }
-      svg.ring .days {
-        font: var(--tk-type-title);
-      }
-      svg.ring .unit {
-        fill: var(--secondary-text-color);
-        font: var(--tk-type-meta);
       }
       #week .days > li {
         display: grid;
@@ -765,8 +784,8 @@ export class TkOverview extends TkView {
   }
 
   /**
-   * Each filter: a ring for the next job with a summary beside it, then a bar for each other job, held ones last.
-   * The arc and the bars are the time used since the job was last done.
+   * Each filter: a date tile for the next job with a summary beside it, then a bar for each other job, held ones last.
+   * The bars are the time used since the job was last done.
    */
   private renderFilters(): TemplateResult | typeof nothing {
     const info = this.filters;
@@ -786,11 +805,11 @@ export class TkOverview extends TkView {
         return html`<div class="filter" data-filter=${filter.id}>
           <div class="top">
             <div class="lead">
-              ${ring(next, 72)}
+              ${dueDate(next, info.today)}
               <div class="next">
                 <span class="muted">${filter.name}</span>
                 <strong>${careLabel(next)}</strong>
-                <span class="when ${next.due}">${dueWhen(next, info.today)}</span>
+                <span><span class="chip ${next.due}">${dueChip(next)}</span></span>
               </div>
             </div>
             <dl class="summary">
@@ -1033,6 +1052,21 @@ function tileColumns(count: number): number {
 }
 
 const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
+const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
+
+/** A calendar tile with the day a job is due, its head coloured when the job is due or late. */
+function dueDate(item: CareItem, today: string): TemplateResult {
+  const day = utcDay(item.due_on);
+  return html`<div
+    class="due-date ${item.due}"
+    role="img"
+    aria-label="${careLabel(item)}: ${dueWhen(item, today)}"
+  >
+    <span class="weekday">${WEEKDAY.format(day)}</span>
+    <span class="day">${String(day.getUTCDate())}</span>
+    <span class="month">${MONTH.format(day)}</span>
+  </div>`;
+}
 
 /** A YYYY-MM-DD day at midnight UTC. */
 function utcDay(day: string): Date {

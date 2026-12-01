@@ -1,4 +1,3 @@
-import { html, svg, type TemplateResult } from "lit";
 import { dayName } from "./format";
 import type {
   CareInterval,
@@ -238,6 +237,16 @@ export function dueText(item: CareItem): string {
   return `${String(-left)} ${left === -1 ? "day" : "days"} overdue`;
 }
 
+/** How far off the job is in a few words: "In 3 days", "Due today", "2 days late". */
+export function dueChip(item: CareItem): string {
+  if (item.due === "held") return "On hold";
+  const left = daysLeft(item);
+  if (left > 1) return `In ${String(left)} days`;
+  if (left === 1) return "Tomorrow";
+  if (left === 0) return "Due today";
+  return `${String(-left)} ${left === -1 ? "day" : "days"} late`;
+}
+
 /** The due text with the day: "Due in 3 days · Fri 5 Dec", "2 days overdue · since Wed 2 Dec". */
 export function dueWhen(item: CareItem, today: string): string {
   const due = dueText(item);
@@ -250,36 +259,4 @@ export function dueWhen(item: CareItem, today: string): string {
 export function careLabel(item: CareItem): string {
   if (item.media_id !== null) return item.text;
   return `${item.care.charAt(0).toUpperCase()}${item.care.slice(1)} the filter`;
-}
-
-/** A ring: the arc is the time used, the middle shows the days left or over. */
-export function ring(item: CareItem, size: number): TemplateResult {
-  const left = daysLeft(item);
-  const stroke = 6;
-  const radius = (size - stroke) / 2;
-  const length = 2 * Math.PI * radius;
-  const centre = size / 2;
-  return html`<svg
-    class="ring ${item.due}"
-    width=${size}
-    height=${size}
-    viewBox="0 0 ${size} ${size}"
-    role="img"
-    aria-label="${careLabel(item)}: ${dueText(item)}"
-  >
-    ${svg`<circle class="track" cx=${centre} cy=${centre} r=${radius} stroke-width=${stroke} fill="none"></circle>
-      <circle
-        class="arc"
-        cx=${centre}
-        cy=${centre}
-        r=${radius}
-        stroke-width=${stroke}
-        fill="none"
-        stroke-linecap="round"
-        stroke-dasharray="${length * used(item)} ${length}"
-        transform="rotate(-90 ${centre} ${centre})"
-      ></circle>
-      <text class="days" x=${centre} y=${centre - 6} text-anchor="middle" dominant-baseline="central">${String(Math.abs(left))}</text>
-      <text class="unit" x=${centre} y=${centre + 14} text-anchor="middle" dominant-baseline="central">${left < 0 ? "days over" : "days left"}</text>`}
-  </svg>`;
 }
