@@ -34,6 +34,7 @@ const issue: PhotoCheck = {
   trend: null,
   trends: {},
   trend_days: 0,
+  statuses: {},
 };
 
 const clear: PhotoCheck = {
@@ -128,6 +129,7 @@ describe("tk-gallery", () => {
       trend: "Algae has spread since Saturday.",
       trends: { algae: "worse" },
       trend_days: 7,
+      statuses: {},
     };
     const element = await view(connection([trended]));
 

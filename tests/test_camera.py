@@ -67,6 +67,7 @@ TREND: JsonObjectType = {
     "fish_trend": "same",
     "snails_trend": "better",
 }
+STATUS_FIELDS = {"water_status", "algae_status", "plants_status", "fish_status", "level_status"}
 TREND_FIELDS = {"trend", "water_trend", "algae_trend", "plants_trend", "fish_trend", "level_trend"}
 
 
@@ -262,6 +263,7 @@ async def test_check_now_keeps_the_photo_and_what_claude_saw(
         "trend": None,
         "trends": {},
         "trend_days": 0,
+        "statuses": {},
         "photo_url": check["photo_url"],
         "embed": f"![The tank](tankkeeper:photo/{check_id})",
     }
@@ -367,6 +369,9 @@ async def test_with_both_health_checks_off_claude_still_looks_at_the_water(call:
         "water",
         "algae",
         "level",
+        "water_status",
+        "algae_status",
+        "level_status",
     }
 
 
@@ -1507,6 +1512,30 @@ async def test_the_trend_claude_sees_is_kept_for_the_areas_it_describes(
     assert check["trend"] == "Algae is spreading on the front glass."
     assert check["trends"] == {"algae": "worse"}
     assert check["trend_days"] == 3
+
+
+async def test_claude_rates_each_area_it_describes(call: Caller, camera_on: FakeClaude) -> None:
+    await _set_camera(call, check_fish=False)
+    camera_on.ai_task.answers.append(
+        Answer(
+            data={
+                **CLEAR,
+                "water_status": "good",
+                "algae_status": "problem",
+                "plants_status": "unseen",
+                "level_status": "fine",
+                "fish_status": "good",
+                "snails_status": "good",
+            }
+        )
+    )
+
+    check = await call.ok("check_now")
+
+    fields = set(_fields(camera_on.ai_task.tasks[0].structure))
+    assert fields >= STATUS_FIELDS - {"fish_status"}
+    assert "fish_status" not in fields
+    assert check["statuses"] == {"water": "good", "algae": "problem", "plants": "unseen"}
 
 
 async def test_an_area_check_has_no_history_and_no_trend(

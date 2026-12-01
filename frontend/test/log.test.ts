@@ -87,6 +87,7 @@ const PHOTO: PhotoCheck = {
   trend: null,
   trends: {},
   trend_days: 0,
+  statuses: {},
 };
 
 const PRUNED: PhotoCheck = {

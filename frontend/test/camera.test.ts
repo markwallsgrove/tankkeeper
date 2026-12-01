@@ -46,6 +46,7 @@ const issue: PhotoCheck = {
   trend: null,
   trends: {},
   trend_days: 0,
+  statuses: {},
 };
 
 const info: CameraInfo = {
@@ -151,6 +152,7 @@ describe("tk-camera", () => {
       trend: "Algae has spread since Saturday.",
       trends: { water: "better", algae: "worse", fish: "same" },
       trend_days: 3,
+      statuses: {},
     };
     const element = await view(connection({ ...info, latest: trended }));
 
@@ -162,7 +164,44 @@ describe("tk-camera", () => {
       "chip same",
     ]);
     expect(text(find(details, ".trend .head"))).toBe("Last 3 days");
-    expect(text(find(details, ".trend .text"))).toBe("Algae has spread since Saturday.");
+    expect(text(find(details, ".trend .said"))).toBe("Algae has spread since Saturday.");
+  });
+
+  it("ticks each area that looks good and marks the ones out of view", async () => {
+    const rated: PhotoCheck = {
+      ...issue,
+      statuses: { water: "good", algae: "problem", fish: "unseen" },
+    };
+    const element = await view(connection({ ...info, latest: rated }));
+
+    const details = find(element, ".latest .details");
+    expect(findAll(details, ".seen .change").map(text)).toEqual(["Good", "", "Not seen"]);
+    expect(findAll(details, ".seen .chip").map((chip) => chip.getAttribute("class"))).toEqual([
+      "chip good",
+      "chip unseen",
+    ]);
+  });
+
+  it("shows how an area changed in place of how it looks", async () => {
+    const rated: PhotoCheck = {
+      ...issue,
+      statuses: { water: "good", algae: "problem" },
+      trends: { algae: "worse" },
+    };
+    const element = await view(connection({ ...info, latest: rated }));
+
+    const details = find(element, ".latest .details");
+    expect(findAll(details, ".seen .change").map(text)).toEqual(["Good", "Worse", ""]);
+  });
+
+  it("keeps the trend last, sized to its text", async () => {
+    const trended: PhotoCheck = { ...issue, trend: "Nothing has changed.", trend_days: 5 };
+    const element = await view(connection({ ...info, latest: trended }));
+
+    const details = find(element, ".latest .details");
+    expect(details.lastElementChild?.className).toBe("trend");
+    // The Camera card's .text rule sets a 240px flex basis, which would stretch the trend.
+    expect(findAll(details, ".trend .text")).toEqual([]);
   });
 
   it("marks only the areas that changed, and says Today when the earlier checks were today", async () => {
@@ -171,6 +210,7 @@ describe("tk-camera", () => {
       trend: "The water is clearer.",
       trends: { water: "better" },
       trend_days: 1,
+      statuses: {},
     };
     const element = await view(connection({ ...info, latest: trended }));
 

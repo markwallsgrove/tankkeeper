@@ -1,6 +1,6 @@
 import { css, html, nothing, svg, type TemplateResult } from "lit";
 import { shortTime } from "./format";
-import type { PhotoCheck, Trend } from "./types";
+import type { AreaStatus, PhotoCheck, Trend } from "./types";
 
 export const REASONS: Record<PhotoCheck["reason"], string> = {
   daily: "Daily",
@@ -19,10 +19,12 @@ const SEEN: [string, string][] = [
   ["level", "Water level"],
 ];
 
-const TRENDS: Record<Trend, { label: string; path: string }> = {
+const CHIPS: Record<Trend | Exclude<AreaStatus, "problem">, { label: string; path: string }> = {
   better: { label: "Better", path: "M12 19V5M5 12l7-7 7 7" },
   worse: { label: "Worse", path: "M12 5v14M5 12l7 7 7-7" },
   same: { label: "Same", path: "M5 12h14M13 6l6 6-6 6" },
+  good: { label: "Good", path: "M5 12.5l4.5 4.5L19 7.5" },
+  unseen: { label: "Not seen", path: "M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6zM4 20L20 4" },
 };
 
 /** How a photo check's photo and text look. */
@@ -48,7 +50,7 @@ export const photoStyles = css`
     grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--tk-space-1, 4px) var(--tk-space-3, 12px);
   }
-  .seen.trended {
+  .seen.marked {
     grid-template-columns: max-content max-content minmax(0, 1fr);
     align-items: baseline;
   }
@@ -73,7 +75,8 @@ export const photoStyles = css`
     stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .chip.better {
+  .chip.better,
+  .chip.good {
     color: var(--tk-ok);
     background: var(--tk-ok-tint);
   }
@@ -81,7 +84,8 @@ export const photoStyles = css`
     color: var(--tk-watch);
     background: var(--tk-watch-tint);
   }
-  .chip.same {
+  .chip.same,
+  .chip.unseen {
     color: var(--secondary-text-color);
     background: var(--secondary-background-color);
   }
@@ -135,23 +139,24 @@ export function findingHead(check: PhotoCheck): TemplateResult {
   `;
 }
 
-/** What Claude saw in each area and how it changed, what is trending, and why Claude did not look. */
+/** What Claude saw in each area and how it looks or changed, why Claude did not look, and what is trending. */
 export function findingDetail(check: PhotoCheck): TemplateResult {
   const seen = SEEN.filter(([area]) => check.seen[area] !== undefined);
-  const trended = seen.some(([area]) => check.trends[area] !== undefined);
+  const marked = seen.some(([area]) => mark(check, area) !== undefined);
   return html`
     ${
       seen.length === 0
         ? nothing
-        : html`<div class="seen ${trended ? "trended" : ""}">
+        : html`<div class="seen ${marked ? "marked" : ""}">
             ${seen.map(
               ([area, label]) =>
                 html`<span class="label">${label}</span>
-                  ${trended ? html`<span class="change">${chip(check.trends[area])}</span>` : nothing}
+                  ${marked ? html`<span class="change">${chip(mark(check, area))}</span>` : nothing}
                   <span>${check.seen[area]}</span>`,
             )}
           </div>`
     }
+    ${check.note === null ? nothing : html`<div class="muted note">${check.note}</div>`}
     ${
       check.trend === null
         ? nothing
@@ -159,18 +164,23 @@ export function findingDetail(check: PhotoCheck): TemplateResult {
             <span class="head"
               >${check.trend_days > 1 ? `Last ${String(check.trend_days)} days` : "Today"}</span
             >
-            <span class="text">${check.trend}</span>
+            <span class="said">${check.trend}</span>
           </div>`
     }
-    ${check.note === null ? nothing : html`<div class="muted note">${check.note}</div>`}
   `;
 }
 
-/** A chip saying how an area changed, or nothing when it did not. */
-function chip(trend: Trend | undefined): TemplateResult | typeof nothing {
-  if (trend === undefined) return nothing;
-  const { label, path } = TRENDS[trend];
-  return html`<span class="chip ${trend}"
+/** How an area changed, else whether it looks good or is out of view; nothing for a problem that did not change. */
+function mark(check: PhotoCheck, area: string): keyof typeof CHIPS | undefined {
+  const status = check.statuses[area];
+  return check.trends[area] ?? (status === "problem" ? undefined : status);
+}
+
+/** A chip saying how an area changed or looks, or nothing. */
+function chip(mark: keyof typeof CHIPS | undefined): TemplateResult | typeof nothing {
+  if (mark === undefined) return nothing;
+  const { label, path } = CHIPS[mark];
+  return html`<span class="chip ${mark}"
     ><svg viewBox="0 0 24 24" aria-hidden="true">${svg`<path d=${path}></path>`}</svg>${label}</span
   >`;
 }

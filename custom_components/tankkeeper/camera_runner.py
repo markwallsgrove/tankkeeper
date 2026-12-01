@@ -33,12 +33,14 @@ from .photos import (
     IMAGE_TYPES,
     MAX_TEXT,
     PHOTO_PATH,
+    STATUSES,
     TRENDS,
     Area,
     CameraSettings,
     CheckReason,
     IssueState,
     PhotoCheck,
+    Status,
     Trend,
     cut_photo,
     cut_tiles,
@@ -511,6 +513,11 @@ def _photo_schema(settings: CameraSettings, *, trend: bool) -> p.Schema:
     """
     areas = _areas(settings)
     schema: dict[p.Marker, object] = {**ANSWER, **{AREA_FIELDS[area]: str for area in areas}}
+    for area in areas:
+        key = p.Optional(
+            f"{area}_status", description=f"The state of {AREA_TEXT[area]}: good, a problem or out of view"
+        )
+        schema[key] = p.In([status.value for status in Status])
     if trend:
         schema[TREND_FIELD] = str
         for area in areas:
@@ -543,6 +550,11 @@ def _seen(check: PhotoCheck, data: object, proposal_ids: tuple[str, ...], kept: 
         issue=issue,
         suggestion=_text(answer.get("suggestion")),
         seen={area: text for area in kept if (text := _text(answer.get(area))) is not None},
+        statuses={
+            area: Status(value)
+            for area in kept
+            if isinstance(value := answer.get(f"{area}_status"), str) and value in STATUSES
+        },
         state=IssueState.OPEN if issue else None,
         proposal_ids=proposal_ids,
     )
