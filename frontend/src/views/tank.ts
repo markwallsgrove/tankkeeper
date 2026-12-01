@@ -1,4 +1,6 @@
 import {
+  mdiAirFilter,
+  mdiArrowUp,
   mdiBellOutline,
   mdiBottleTonicOutline,
   mdiCameraOutline,
@@ -14,8 +16,21 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import { TkView, shared } from "../base";
-import { BACK, CLOSE, DELETE, HISTORY, PENCIL, PLUS, textButton } from "../buttons";
+import { BACK, CHECK, CLOSE, DELETE, HISTORY, PENCIL, PLUS, textButton } from "../buttons";
 import { lightRows, renderLightChart } from "../charts";
+import {
+  FILTER_FIELDS,
+  MEDIA_FIELDS,
+  checkArgs,
+  checkFields,
+  dueText,
+  filterArgs,
+  filterValues,
+  intervalText,
+  mediaArg,
+  mediaFrom,
+  mediaValues,
+} from "../filters";
 import { isoDate } from "../format";
 import { facts } from "../settings";
 import { LIGHT_DAYS } from "./overview";
@@ -29,12 +44,15 @@ import type {
   CameraInfo,
   ClaudeSettings,
   Field,
+  FilterInfo,
+  FilterMedia,
   Light,
   LightInfo,
   LightSchedule,
   Plan,
   Reminders,
   Status,
+  TankFilter,
   TankInfo,
   Values,
 } from "../types";
@@ -255,6 +273,7 @@ interface Loaded {
   settings: Record<string, number>;
   reminders: Reminders;
   lights: LightInfo;
+  filters: FilterInfo;
   camera: CameraInfo;
   claude: ClaudeSettings;
   contents: Item[];
@@ -264,6 +283,7 @@ interface Loaded {
 const SECTIONS: [string, string, string][] = [
   ["contents", "Contents", mdiSprout],
   ["products", "Products", mdiBottleTonicOutline],
+  ["filters", "Filters", mdiAirFilter],
   ["tank", "Tank", mdiFishbowlOutline],
   ["water", "Tap water", mdiWaterOutline],
   ["lights", "Lights", mdiLightbulbOutline],
@@ -272,7 +292,7 @@ const SECTIONS: [string, string, string][] = [
   ["camera", "Camera", mdiCameraOutline],
   ["claude", "Claude", mdiRobotOutline],
 ];
-const IN_TANK = new Set(["contents", "products"]);
+const IN_TANK = new Set(["contents", "products", "filters"]);
 
 function str(value: unknown): string {
   return typeof value === "string" || typeof value === "number" ? String(value) : "";
@@ -478,6 +498,19 @@ export class TkTank extends TkView {
       .empty ha-svg-icon {
         --mdc-icon-size: 40px;
       }
+      .filter + .filter {
+        margin-top: var(--tk-space-4, 16px);
+      }
+      .filter .care {
+        display: grid;
+        gap: var(--tk-space-1, 4px);
+        margin: var(--tk-space-2, 8px) 0;
+        padding: 0;
+        list-style: none;
+      }
+      .care .late {
+        color: var(--error-color);
+      }
       .light {
         padding: var(--tk-space-3, 12px) 0;
         border-top: 1px solid var(--divider-color);
@@ -513,22 +546,25 @@ export class TkTank extends TkView {
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
     const today = isoDate(new Date(), api.timeZone);
-    const [tank, status, plan, lights, camera, claude, contents, products] = await Promise.all([
-      api.call<TankInfo>("get_tank"),
-      api.call<Status>("get_status"),
-      api.call<Plan & { reminders: Reminders }>("get_plan", { start: today, end: today }),
-      api.call<LightInfo>("get_light", { days: LIGHT_DAYS }),
-      api.call<CameraInfo>("get_camera"),
-      api.call<ClaudeSettings>("get_claude"),
-      api.call<{ contents: Item[] }>("list_contents", { include_removed: this.removedContents }),
-      api.call<{ products: Item[] }>("list_products", { include_removed: this.removedProducts }),
-    ]);
+    const [tank, status, plan, lights, filters, camera, claude, contents, products] =
+      await Promise.all([
+        api.call<TankInfo>("get_tank"),
+        api.call<Status>("get_status"),
+        api.call<Plan & { reminders: Reminders }>("get_plan", { start: today, end: today }),
+        api.call<LightInfo>("get_light", { days: LIGHT_DAYS }),
+        api.call<FilterInfo>("get_filter"),
+        api.call<CameraInfo>("get_camera"),
+        api.call<ClaudeSettings>("get_claude"),
+        api.call<{ contents: Item[] }>("list_contents", { include_removed: this.removedContents }),
+        api.call<{ products: Item[] }>("list_products", { include_removed: this.removedProducts }),
+      ]);
     return () => {
       this.data = {
         tank,
         settings: status.settings,
         reminders: plan.reminders,
         lights,
+        filters,
         camera,
         claude,
         contents: contents.contents,
@@ -576,6 +612,7 @@ export class TkTank extends TkView {
     if (section === "contents") return this.active(data.contents).length;
     if (section === "products") return this.active(data.products).length;
     if (section === "lights") return data.lights.lights.length;
+    if (section === "filters") return data.filters.filters.length;
     return undefined;
   }
 
@@ -617,6 +654,10 @@ export class TkTank extends TkView {
           .map(([name, value]) => `${str(name)} ${str(value)}`);
         return parts.length === 0 ? "Not set" : parts.join(" · ");
       }
+      case "filters":
+        return data.filters.filters.length === 0
+          ? "No filters yet"
+          : data.filters.filters.map((filter) => filter.name).join(", ");
       case "lights":
         return data.lights.lights.length === 0
           ? "No lights yet"
@@ -717,6 +758,8 @@ export class TkTank extends TkView {
         return this.renderProducts(data);
       case "lights":
         return this.renderLights(data);
+      case "filters":
+        return this.renderFilters(data);
       default:
         return this.renderCard(this.card(id, data));
     }
@@ -915,6 +958,250 @@ export class TkTank extends TkView {
               (light) => this.renderLight(light, lights.today),
             )
       }
+    </section>`;
+  }
+
+  private setFilter(args: Values): Promise<boolean> {
+    return this.saveRecord("set_filter", args);
+  }
+
+  /** Change a filter's media: set_filter takes the whole list. */
+  private setMedia(filter: TankFilter, media: Values[]): Promise<boolean> {
+    return this.setFilter({ action: "update", filter_id: filter.id, media });
+  }
+
+  private mediaMenu(filter: TankFilter, media: FilterMedia, index: number): MenuItem[] {
+    const others = filter.media.filter((other) => other.id !== media.id).map(mediaArg);
+    const items: MenuItem[] = [
+      {
+        icon: PENCIL,
+        label: "Edit",
+        className: "edit-media",
+        onClick: () => {
+          this.openDialog(`edit-media:${filter.id}:${media.id}`);
+        },
+      },
+    ];
+    const previous = filter.media[index - 1];
+    if (previous !== undefined) {
+      items.push({
+        icon: mdiArrowUp,
+        label: "Move up",
+        className: "move-up",
+        onClick: () => {
+          const order = filter.media.map(mediaArg);
+          order.splice(index - 1, 2, mediaArg(media), mediaArg(previous));
+          void this.setMedia(filter, order);
+        },
+      });
+    }
+    items.push({
+      icon: DELETE,
+      label: "Remove",
+      className: "remove-media",
+      confirm: `Remove ${media.name} from ${filter.name}?`,
+      onClick: () => void this.setMedia(filter, others),
+    });
+    return items;
+  }
+
+  private filterMenu(filter: TankFilter): MenuItem[] {
+    return [
+      {
+        icon: PENCIL,
+        label: "Edit",
+        className: "edit",
+        onClick: () => {
+          this.openDialog(`edit-filter:${filter.id}`);
+        },
+      },
+      {
+        icon: PLUS,
+        label: "Add media",
+        className: "add-media",
+        onClick: () => {
+          this.openDialog(`add-media:${filter.id}`);
+        },
+      },
+      {
+        icon: HISTORY,
+        label: "History",
+        className: "history",
+        onClick: () => {
+          this.toggleHistory("filters", filter.id);
+        },
+      },
+      {
+        icon: DELETE,
+        label: "Remove",
+        className: "remove",
+        confirm: `Remove the filter ${filter.name}?`,
+        onClick: () => void this.setFilter({ action: "remove", filter_id: filter.id }),
+      },
+    ];
+  }
+
+  private renderFilter(filter: TankFilter): TemplateResult {
+    const own = filter.care.filter((item) => item.media_id === null);
+    const about = [
+      filter.type.replace("_", " "),
+      filter.flow_lph === null ? "" : `${String(filter.flow_lph)} L/h`,
+      `since ${filter.set_up}`,
+      filter.flow === null ? "" : `flow ${filter.flow} at the last check`,
+    ];
+    return html`<div class="card filter" data-filter=${filter.id}>
+      <div class="row">
+        <strong class="grow">${filter.name}</strong>
+        ${textButton({
+          icon: CHECK,
+          label: "Record a check",
+          className: "record-check",
+          disabled: this.busy,
+          onClick: () => {
+            this.openDialog(`check:${filter.id}`);
+          },
+        })}
+        <tk-menu .items=${this.filterMenu(filter)} ?disabled=${this.busy}></tk-menu>
+      </div>
+      <div class="muted">${about.filter((part) => part !== "").join(" · ")}</div>
+      ${filter.notes ? html`<p class="muted">${filter.notes}</p>` : nothing}
+      <ul class="care">
+        ${own.map(
+          (item) =>
+            html`<li data-care=${item.care} class=${item.due}>
+              ${item.text}, ${intervalText(item)}: ${dueText(item)}
+            </li>`,
+        )}
+      </ul>
+      ${
+        filter.media.length === 0
+          ? html`<p class="muted">No media yet.</p>`
+          : html`<div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Media, in flow order</th>
+                    <th>Kind</th>
+                    <th>Clean</th>
+                    <th>Replace</th>
+                    <th>Next</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${repeat(
+                    filter.media,
+                    (media) => media.id,
+                    (media, index) => this.mediaRow(filter, media, index),
+                  )}
+                </tbody>
+              </table>
+            </div>`
+      }
+      ${this.historyPanel("filters", filter.id)}
+      ${this.formDialog({
+        key: `check:${filter.id}`,
+        className: "check",
+        heading: `Check ${filter.name}`,
+        fields: checkFields(filter),
+        submitLabel: "Log it",
+        submitIcon: CHECK,
+        save: (values) => this.saveRecord("record_filter_check", checkArgs(filter, values)),
+      })}
+      ${this.formDialog({
+        key: `edit-filter:${filter.id}`,
+        className: "edit",
+        heading: `Edit ${filter.name}`,
+        fields: FILTER_FIELDS,
+        values: filterValues(filter),
+        save: (values) => {
+          const args = filterArgs(values, filter);
+          return Object.keys(args).length === 0
+            ? Promise.resolve(true)
+            : this.setFilter({ action: "update", filter_id: filter.id, ...args });
+        },
+      })}
+      ${this.formDialog({
+        key: `add-media:${filter.id}`,
+        className: "add-media",
+        heading: `Add media to ${filter.name}`,
+        fields: MEDIA_FIELDS,
+        submitLabel: "Add",
+        submitIcon: PLUS,
+        save: (values) => this.setMedia(filter, [...filter.media.map(mediaArg), mediaFrom(values)]),
+      })}
+    </div>`;
+  }
+
+  private mediaRow(filter: TankFilter, media: FilterMedia, index: number): TemplateResult {
+    const next = filter.care.find((item) => item.media_id === media.id);
+    return html`<tr data-media=${media.id}>
+      <td>${media.name}</td>
+      <td>${media.kind}</td>
+      <td>${intervalText(media.clean)}</td>
+      <td>${intervalText(media.replace)}</td>
+      <td class=${next?.due ?? ""}>
+        ${next === undefined ? "" : `${next.text}: ${dueText(next)}`}
+      </td>
+      <td class="menu">
+        <tk-menu .items=${this.mediaMenu(filter, media, index)} ?disabled=${this.busy}></tk-menu>
+        ${this.formDialog({
+          key: `edit-media:${filter.id}:${media.id}`,
+          className: "edit-media",
+          heading: `Edit ${media.name}`,
+          fields: MEDIA_FIELDS,
+          values: mediaValues(media),
+          save: (values) =>
+            Object.keys(values).length === 0
+              ? Promise.resolve(true)
+              : this.setMedia(
+                  filter,
+                  filter.media.map((other) =>
+                    other.id === media.id ? mediaFrom(values, media) : mediaArg(other),
+                  ),
+                ),
+        })}
+      </td>
+    </tr>`;
+  }
+
+  private renderFilters(data: Loaded): TemplateResult {
+    const { filters, cycling } = data.filters;
+    const add = this.addButton("add-filter", "filter");
+    return html`<section id="filters">
+      <div class="head">
+        <ha-svg-icon .path=${mdiAirFilter}></ha-svg-icon>
+        <h2 class="grow">Filters</h2>
+        ${filters.length === 0 ? nothing : add}
+      </div>
+      ${this.renderTopError()}
+      ${
+        filters.length === 0
+          ? html`<div class="empty">
+              <ha-svg-icon .path=${mdiAirFilter}></ha-svg-icon>
+              <p class="muted">No filters yet.</p>
+              ${add}
+            </div>`
+          : html`<p class="muted">
+                Empty days take a general suggestion for the kind of media. Change them to match the
+                maker's
+                manual.${cycling ? " Biological media is left alone while the tank cycles." : ""}
+              </p>
+              ${repeat(
+                filters,
+                (filter) => filter.id,
+                (filter) => this.renderFilter(filter),
+              )}`
+      }
+      ${this.formDialog({
+        key: "add-filter",
+        className: "add",
+        heading: "Add a filter",
+        fields: FILTER_FIELDS,
+        submitLabel: "Add",
+        submitIcon: PLUS,
+        save: (values) => this.setFilter({ action: "add", ...filterArgs(values) }),
+      })}
     </section>`;
   }
 

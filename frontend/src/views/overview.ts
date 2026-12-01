@@ -29,12 +29,14 @@ import {
   trendTiles,
   type TrendTile,
 } from "../charts";
+import { daysLeft, dueText, nextJob, ring } from "../filters";
 import { addDays, changeText, isoDate, shortTime, sourceText } from "../format";
 import "../tk-history";
 import { kindOf } from "../tk-week";
 import "./camera";
 import type {
   CameraInfo,
+  FilterInfo,
   ClaudeSettings,
   Level,
   PhotoCheck,
@@ -77,6 +79,7 @@ export class TkOverview extends TkView {
     plan: { state: true },
     log: { state: true },
     lights: { state: true },
+    filters: { state: true },
     proposals: { state: true },
     camera: { state: true },
     claude: { state: true },
@@ -264,6 +267,53 @@ export class TkOverview extends TkView {
         font: var(--tk-type-label);
         text-decoration: none;
       }
+      #filters .filter {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--tk-space-4);
+        align-items: center;
+      }
+      #filters .filter + .filter {
+        margin-top: var(--tk-space-4);
+      }
+      #filters .next {
+        display: grid;
+        gap: var(--tk-space-1);
+      }
+      #filters .media {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--tk-space-3);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      #filters .media li {
+        display: grid;
+        justify-items: center;
+        gap: var(--tk-space-1);
+        font: var(--tk-type-meta);
+        color: var(--secondary-text-color);
+      }
+      svg.ring .track {
+        stroke: var(--divider-color);
+      }
+      svg.ring .arc {
+        stroke: var(--tk-ok);
+      }
+      svg.ring.due .arc {
+        stroke: var(--tk-watch);
+      }
+      svg.ring.late .arc {
+        stroke: var(--tk-act);
+      }
+      svg.ring.held .arc {
+        stroke: var(--secondary-text-color);
+      }
+      svg.ring text {
+        fill: var(--primary-text-color);
+        font: var(--tk-type-label);
+      }
       #photo .body {
         display: flex;
         flex-wrap: wrap;
@@ -299,6 +349,7 @@ export class TkOverview extends TkView {
   declare plan: Plan | undefined;
   declare log: LogEntry[];
   declare lights: LightInfo | undefined;
+  declare filters: FilterInfo | undefined;
   declare proposals: Proposal[];
   declare camera: CameraInfo | undefined;
   declare claude: ClaudeSettings | undefined;
@@ -312,6 +363,7 @@ export class TkOverview extends TkView {
     this.plan = undefined;
     this.log = [];
     this.lights = undefined;
+    this.filters = undefined;
     this.proposals = [];
     this.camera = undefined;
     this.claude = undefined;
@@ -320,26 +372,30 @@ export class TkOverview extends TkView {
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
     const today = isoDate(new Date(), api.timeZone);
-    const [status, tank, plan, log, lights, proposals, camera, claude] = await Promise.all([
-      api.call<Status>("get_status"),
-      api.call<TankInfo>("get_tank"),
-      api.call<Plan>("get_plan", { start: today, end: addDays(today, WEEK_DAYS) }),
-      api.call<{ entries: LogEntry[] }>("get_log", {
-        kind: "test",
-        since: addDays(today, -CHART_DAYS),
-        limit: 500,
-      }),
-      api.call<LightInfo>("get_light", { days: LIGHT_DAYS }),
-      api.call<{ proposals: Proposal[] }>("list_proposals", { state: "pending" }),
-      api.call<CameraInfo>("get_camera"),
-      api.call<ClaudeSettings>("get_claude"),
-    ]);
+    const [status, tank, plan, log, lights, filters, proposals, camera, claude] = await Promise.all(
+      [
+        api.call<Status>("get_status"),
+        api.call<TankInfo>("get_tank"),
+        api.call<Plan>("get_plan", { start: today, end: addDays(today, WEEK_DAYS) }),
+        api.call<{ entries: LogEntry[] }>("get_log", {
+          kind: "test",
+          since: addDays(today, -CHART_DAYS),
+          limit: 500,
+        }),
+        api.call<LightInfo>("get_light", { days: LIGHT_DAYS }),
+        api.call<FilterInfo>("get_filter"),
+        api.call<{ proposals: Proposal[] }>("list_proposals", { state: "pending" }),
+        api.call<CameraInfo>("get_camera"),
+        api.call<ClaudeSettings>("get_claude"),
+      ],
+    );
     return () => {
       this.status = status;
       this.tank = tank;
       this.plan = plan;
       this.log = log.entries;
       this.lights = lights;
+      this.filters = filters;
       this.proposals = proposals.proposals;
       this.camera = camera;
       this.claude = claude;
@@ -539,6 +595,47 @@ export class TkOverview extends TkView {
     </section>`;
   }
 
+  /**
+   * Each filter: a big ring for the next job, with the days left, and a small ring for each medium's next job.
+   * The arc is the time used since it was last done.
+   */
+  private renderFilters(): TemplateResult | typeof nothing {
+    const filters = this.filters?.filters ?? [];
+    if (filters.length === 0) return nothing;
+    return html`<section id="filters">
+      <div class="sec-head"><h2>Filter</h2></div>
+      ${filters.map((filter) => {
+        const next = nextJob(filter);
+        const media = filter.media.flatMap((medium) => {
+          const item = filter.care.find((care) => care.media_id === medium.id);
+          return item === undefined ? [] : [{ medium, item }];
+        });
+        return html`<div class="filter" data-filter=${filter.id}>
+          ${
+            next === undefined
+              ? html`<p class="muted">${filter.name}: no care set</p>`
+              : html`${ring(next, 88, String(Math.max(0, daysLeft(next))))}
+                  <div class="next">
+                    <strong>${next.text}</strong>
+                    <span class="muted">${dueText(next)}</span>
+                    <span class="muted"
+                      >${filter.name}${filter.flow === null ? "" : ` · flow ${filter.flow} at the last check`}</span
+                    >
+                  </div>`
+          }
+          <ul class="media">
+            ${media.map(
+              ({ medium, item }) =>
+                html`<li data-media=${medium.id}>
+                  ${ring(item, 40, String(Math.max(0, daysLeft(item))))}<span>${medium.name}</span>
+                </li>`,
+            )}
+          </ul>
+        </div>`;
+      })}
+    </section>`;
+  }
+
   /** The latest photo the camera kept, which opens the gallery. */
   private renderPhoto(): TemplateResult | typeof nothing {
     const camera = this.camera;
@@ -671,7 +768,9 @@ export class TkOverview extends TkView {
             </ul>
           </section>
         </div>
-        <div class="side">${this.renderTrends(status)} ${this.renderPhoto()}</div>
+        <div class="side">
+          ${this.renderTrends(status)} ${this.renderFilters()} ${this.renderPhoto()}
+        </div>
       </div>
       <section id="cycle">
         <h2>Cycle</h2>

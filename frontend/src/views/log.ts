@@ -1,4 +1,4 @@
-import { mdiFaucet, mdiNoteTextOutline, mdiWaves } from "@mdi/js";
+import { mdiAirFilter, mdiFaucet, mdiNoteTextOutline, mdiWaves } from "@mdi/js";
 import { css, html, nothing, type TemplateResult } from "lit";
 import type { TankkeeperApi } from "../api";
 import { TkView, openGallery, shared } from "../base";
@@ -87,6 +87,14 @@ function about(entry: LogEntry): { name: string; amount: string; path: string; d
       amount: "",
       path: tap ? mdiFaucet : TEST,
       detail: joined(entry.why, entry.notes),
+    };
+  }
+  if (entry.kind === "filter") {
+    return {
+      name: entry.summary ?? `${entry.filter ?? "Filter"} check`,
+      amount: "",
+      path: mdiAirFilter,
+      detail: joined(entry.notes),
     };
   }
   const percent = entry.water_change_percent;

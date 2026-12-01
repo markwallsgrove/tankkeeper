@@ -5,6 +5,7 @@ import "../src/views/tank";
 import type { TkTank } from "../src/views/tank";
 import type { CameraInfo, ClaudeSettings, Light } from "../src/types";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
+import { efx, filterInfo } from "./filter-fixture";
 
 const tank = {
   tank: {
@@ -112,6 +113,7 @@ function connection(lights: Light[] = [light]): FakeConnection {
     .on("get_tank", tank)
     .on("get_status", status)
     .on("get_plan", { start: "2026-11-26", end: "2026-12-03", tasks: [], series: [], reminders })
+    .on("get_filter", { today: "2026-11-26", cycling: false, filters: [] })
     .on("get_light", { today: "2026-11-26", lights, next_change: null })
     .on("get_camera", camera)
     .on("get_claude", claude)
@@ -134,7 +136,9 @@ function connection(lights: Light[] = [light]): FakeConnection {
     .on("set_reminders", { applied: true })
     .on("set_camera", { applied: true })
     .on("set_claude", { applied: true })
-    .on("set_light", { applied: true });
+    .on("set_light", { applied: true })
+    .on("set_filter", { applied: true })
+    .on("record_filter_check", { recorded: true });
 }
 
 async function view(conn = connection(), narrow = false): Promise<TkTank> {
@@ -179,6 +183,7 @@ describe("tk-tank on a desktop", () => {
     expect(nav.map((button) => button.getAttribute("data-section"))).toEqual([
       "contents",
       "products",
+      "filters",
       "tank",
       "water",
       "lights",
@@ -219,7 +224,10 @@ describe("tk-tank on a phone", () => {
     expect(text(find(element, ".hero"))).toContain("60 L · Cycling");
     expect(
       findAll(element, "ul.in-tank button").map((button) => button.getAttribute("data-section")),
-    ).toEqual(["contents", "products"]);
+    ).toEqual(["contents", "products", "filters"]);
+    expect(text(find(element, "ul.in-tank button[data-section=filters]"))).toContain(
+      "No filters yet",
+    );
     expect(text(find(element, "ul.in-tank button[data-section=contents]"))).toContain(
       "1 plant · 1 rock",
     );
@@ -717,5 +725,154 @@ describe("tk-tank lights", () => {
     await open(element, "lights");
 
     expect(text(find(element, "#lights .empty"))).toContain("No lights yet");
+  });
+});
+
+describe("tk-tank filters", () => {
+  const withFilter = (): FakeConnection => connection().on("get_filter", filterInfo);
+
+  it("adds the first filter with the suggested days", async () => {
+    const conn = connection();
+    const element = await view(conn);
+    await open(element, "filters");
+
+    expect(text(find(element, "#filters .empty"))).toContain("No filters yet.");
+    find(element, "#filters .empty button.add").click();
+    await settle(element);
+    save(element, "tk-form.add", { name: "Fluval 307", type: "canister" });
+    await settle(element);
+
+    expect(conn.last("set_filter").args).toEqual({
+      action: "add",
+      name: "Fluval 307",
+      type: "canister",
+      inspect: { watch_days: 7, act_days: 14, note: expect.any(String) as string },
+      service: { watch_days: 28, act_days: 56, note: expect.any(String) as string },
+    });
+  });
+
+  it("shows each filter's care and its media in flow order", async () => {
+    const element = await view(withFilter());
+    await open(element, "filters");
+
+    expect(text(find(element, "nav button[data-section=filters]"))).toBe("Filters 1");
+    const card = find(element, "#filters [data-filter=efx]");
+    expect(text(card)).toContain("canister · 1400 L/h · since 2026-11-21 · flow weaker");
+    expect(text(card)).toContain("Under the cabinet");
+    expect(text(find(card, "li[data-care=service]"))).toBe(
+      "Service EFX 400, every 28 to 42 days: Due in 8 days",
+    );
+    expect(findAll(card, "tbody tr").map((row) => row.getAttribute("data-media"))).toEqual([
+      "sponge",
+      "carbon",
+    ]);
+    expect(findAll(find(card, "tr[data-media=sponge]"), "td").map(text).slice(0, 5)).toEqual([
+      "Black sponge",
+      "mechanical",
+      "every 14 to 28 days",
+      "never",
+      "Clean Black sponge: Late since 2026-12-19",
+    ]);
+  });
+
+  it("says when biological media is left alone while the tank cycles", async () => {
+    const element = await view(
+      connection().on("get_filter", {
+        ...filterInfo,
+        cycling: true,
+        filters: [{ ...efx, media: [] }],
+      }),
+    );
+    await open(element, "filters");
+
+    expect(text(find(element, "#filters"))).toContain("left alone while the tank cycles");
+    expect(text(find(element, "#filters [data-filter=efx]"))).toContain("No media yet.");
+  });
+
+  it("records a check of what was done and the flow", async () => {
+    const conn = withFilter();
+    const element = await view(conn);
+    await open(element, "filters");
+
+    find(element, "[data-filter=efx] button.record-check").click();
+    await settle(element);
+    save(element, "tk-form.check", { "clean:sponge": true, flow: "normal", notes: "Rinsed" });
+    await settle(element);
+
+    expect(conn.last("record_filter_check").args).toEqual({
+      filter_id: "efx",
+      done: [{ care: "clean", media_id: "sponge" }],
+      flow: "normal",
+      notes: "Rinsed",
+    });
+  });
+
+  it("edits a filter's details and days", async () => {
+    const conn = withFilter();
+    const element = await view(conn);
+    await open(element, "filters");
+
+    await pick(element, "[data-filter=efx] .row", "edit");
+    save(element, "tk-form.edit", { service_watch: 21 });
+    await settle(element);
+
+    expect(conn.last("set_filter").args).toEqual({
+      action: "update",
+      filter_id: "efx",
+      service: { watch_days: 21, act_days: 42, note: null },
+    });
+  });
+
+  it("adds, edits, moves and removes media, sending the whole list", async () => {
+    const conn = withFilter();
+    const element = await view(conn);
+    await open(element, "filters");
+    const sent = (): { id?: string; name: string; replace: unknown }[] =>
+      (conn.last("set_filter").args as { media: { id?: string; name: string; replace: unknown }[] })
+        .media;
+    const ids = (): string[] => sent().map((media) => media.id ?? media.name);
+
+    await pick(element, "[data-filter=efx] .row", "add-media");
+    save(element, "tk-form.add-media", { name: "Ceramic", kind: "biological" });
+    await settle(element);
+    expect(ids()).toEqual(["sponge", "carbon", "Ceramic"]);
+
+    await pick(element, "tr[data-media=carbon]", "edit-media");
+    save(element, "tk-form.edit-media", { replace_act: 56 });
+    await settle(element);
+    expect(sent()[1]?.replace).toEqual({
+      watch_days: 28,
+      act_days: 56,
+      note: "Replace every 4-6 weeks",
+    });
+
+    await pick(element, "tr[data-media=carbon]", "move-up");
+    expect(ids()).toEqual(["carbon", "sponge"]);
+
+    await pick(element, "tr[data-media=sponge]", "remove-media");
+    expect(ids()).toEqual(["carbon"]);
+  });
+
+  it("shows a filter's history", async () => {
+    const conn = withFilter();
+    const element = await view(conn);
+    await open(element, "filters");
+
+    await pick(element, "[data-filter=efx] .row", "history");
+
+    expect(conn.last("get_history").args).toMatchObject({
+      collection: "filters",
+      record_id: "efx",
+    });
+  });
+
+  it("removes a filter", async () => {
+    const conn = withFilter();
+    const element = await view(conn);
+    await open(element, "filters");
+
+    await pick(element, "[data-filter=efx] .row", "remove");
+
+    expect(conn.last("set_filter").args).toEqual({ action: "remove", filter_id: "efx" });
   });
 });
