@@ -4,7 +4,7 @@ import { CHANGED, CHAT, GALLERY } from "../src/base";
 import { CAMERA, CHAT as CHAT_ICON, CHECK, CLOSE, DOSE, SKIP, TEST } from "../src/buttons";
 import "../src/views/overview";
 import type { TkOverview } from "../src/views/overview";
-import type { CameraInfo, ClaudeSettings, Light, PhotoCheck } from "../src/types";
+import type { CameraInfo, CareItem, ClaudeSettings, Light, PhotoCheck } from "../src/types";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
 import { efx, filterInfo } from "./filter-fixture";
 
@@ -335,25 +335,84 @@ describe("tk-overview", () => {
     expect(text(find(noPhoto, "#photo"))).toContain("The latest check kept no photo");
   });
 
-  it("shows a ring for each filter's next job and each medium, with the last flow", async () => {
+  it("shows a ring for the next job, a summary beside it and a bar for each other job", async () => {
     expect(findAll(await view(connection()), "#filters")).toEqual([]);
     const element = await view(connection().on("get_filter", filterInfo));
 
     const card = find(element, "#filters [data-filter=efx]");
-    const big = find(card, ".next");
-    expect(text(big)).toBe(
-      "Clean Black sponge Late since 2026-12-19 EFX 400 · flow weaker at the last check",
+    expect(text(find(card, ".next"))).toBe(
+      "EFX 400 Clean Black sponge 15 days overdue · since Sat 5 Dec",
     );
-    const rings = findAll(card, "svg.ring");
-    expect(rings.map((ring) => ring.getAttribute("class"))).toEqual([
-      "ring late",
-      "ring late",
-      "ring ok",
+    const big = find(card, "svg.ring");
+    expect(big.getAttribute("class")).toBe("ring late");
+    expect(big.getAttribute("width")).toBe("72");
+    expect(findAll(big, "text").map(text)).toEqual(["15", "days over"]);
+    expect(big.getAttribute("aria-label")).toBe("Clean Black sponge: 15 days overdue");
+    expect(findAll(card, ".summary dt").map(text)).toEqual([
+      "This week",
+      "Next service",
+      "Media",
+      "Flow",
     ]);
-    expect(rings.map((ring) => ring.getAttribute("width"))).toEqual(["88", "40", "40"]);
-    expect(rings.map((ring) => text(ring))).toEqual(["0", "0", "8"]);
-    expect(rings[2]?.getAttribute("aria-label")).toBe("Replace Carbon bag: Due in 8 days");
-    expect(findAll(card, ".media li").map(text)).toEqual(["0 Black sponge", "8 Carbon bag"]);
+    expect(findAll(card, ".summary dd").map(text)).toEqual([
+      "Nothing due",
+      "Mon 28 Dec",
+      "2",
+      "Weaker at the last check",
+    ]);
+    expect(findAll(card, "li[data-care]").map((row) => row.getAttribute("data-care"))).toEqual([
+      "service:",
+      "replace:carbon",
+    ]);
+    const service = find(card, "li[data-care='service:']");
+    expect(text(service)).toBe("Service the filter Due in 8 days · Mon 28 Dec");
+    expect(find(service, ".bar").getAttribute("class")).toBe("bar ok");
+    expect(find(service, ".bar span").getAttribute("style")).toBe("width: 71%");
+  });
+
+  it("counts the jobs this week and puts held jobs last", async () => {
+    const [sponge, service, carbon] = efx.care as [CareItem, CareItem, CareItem];
+    const care = [
+      { ...carbon, due: "held" as const },
+      { ...sponge, days: 11, due_on: "2026-12-23", due: "ok" as const },
+      {
+        ...service,
+        care: "inspect" as const,
+        text: "Inspect EFX 400",
+        days: 22,
+        due_on: "2026-12-26",
+      },
+    ];
+    const element = await view(
+      connection().on("get_filter", { ...filterInfo, filters: [{ ...efx, care, flow: null }] }),
+    );
+
+    const card = find(element, "#filters [data-filter=efx]");
+    expect(findAll(find(card, "svg.ring"), "text").map(text)).toEqual(["3", "days left"]);
+    expect(text(find(card, ".next"))).toBe("EFX 400 Clean Black sponge Due in 3 days · Wed 23 Dec");
+    expect(findAll(card, ".summary dt").map(text)).toEqual(["This week", "Media"]);
+    expect(findAll(card, ".summary dd").map(text)).toEqual(["1 job · Sat 26 Dec", "2 · 1 on hold"]);
+    expect(findAll(card, "li[data-care]").map(text)).toEqual([
+      "Inspect the filter Due in 6 days · Sat 26 Dec",
+      "Replace Carbon bag On hold while cycling",
+    ]);
+    expect(find(card, "li[data-care='replace:carbon'] .bar").getAttribute("class")).toBe(
+      "bar held",
+    );
+  });
+
+  it("counts every job due this week", async () => {
+    const [sponge, service, carbon] = efx.care as [CareItem, CareItem, CareItem];
+    const care = [
+      sponge,
+      { ...service, days: 24, due_on: "2026-12-24" },
+      { ...carbon, days: 23, due_on: "2026-12-25" },
+    ];
+    const element = await view(
+      connection().on("get_filter", { ...filterInfo, filters: [{ ...efx, care }] }),
+    );
+
+    expect(text(find(element, "#filters .summary dd"))).toBe("2 jobs · Thu 24 Dec");
   });
 
   it("says when a filter has no care set", async () => {
