@@ -5,6 +5,7 @@ import {
   checkArgs,
   checkFields,
   daysLeft,
+  dueChip,
   dueText,
   dueWhen,
   filterArgs,
@@ -165,6 +166,15 @@ describe("when care is due", () => {
     expect(dueWhen({ ...service, days: 28, due: "due" }, "2026-12-20")).toBe("Due today");
     expect(dueWhen({ ...service, due: "held" }, "2026-12-20")).toBe("On hold while cycling");
     expect(dueWhen(service, "2027-01-01")).toBe("Due in 8 days · Mon 28 Dec 2026");
+  });
+
+  it("says how far off it is in a few words", () => {
+    expect(dueChip(service)).toBe("In 8 days");
+    expect(dueChip({ ...service, days: 27 })).toBe("Tomorrow");
+    expect(dueChip({ ...service, days: 28, due: "due" })).toBe("Due today");
+    expect(dueChip({ ...service, days: 29, due: "due" })).toBe("1 day late");
+    expect(dueChip(late)).toBe("15 days late");
+    expect(dueChip({ ...late, due: "held" })).toBe("On hold");
   });
 
   it("names a job in the filter's card", () => {

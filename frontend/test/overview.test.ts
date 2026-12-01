@@ -347,19 +347,20 @@ describe("tk-overview", () => {
     expect(findAll(element, "li[data-care='service:'] .bar span")).toHaveLength(1);
   });
 
-  it("shows a ring for the next job, a summary beside it and a bar for each other job", async () => {
+  it("shows a date tile for the next job, a summary beside it and a bar for each other job", async () => {
     expect(findAll(await view(connection()), "#filters")).toEqual([]);
     const element = await view(connection().on("get_filter", filterInfo));
 
     const card = find(element, "#filters [data-filter=efx]");
-    expect(text(find(card, ".next"))).toBe(
-      "EFX 400 Clean Black sponge 15 days overdue · since Sat 5 Dec",
+    expect(findAll(card, "svg.ring")).toEqual([]);
+    expect(text(find(card, ".next"))).toBe("EFX 400 Clean Black sponge 15 days late");
+    expect(find(card, ".next .chip").getAttribute("class")).toBe("chip late");
+    const tile = find(card, ".due-date");
+    expect(tile.getAttribute("class")).toBe("due-date late");
+    expect(findAll(tile, "span").map(text)).toEqual(["Sat", "5", "Dec"]);
+    expect(tile.getAttribute("aria-label")).toBe(
+      "Clean Black sponge: 15 days overdue · since Sat 5 Dec",
     );
-    const big = find(card, "svg.ring");
-    expect(big.getAttribute("class")).toBe("ring late");
-    expect(big.getAttribute("width")).toBe("72");
-    expect(findAll(big, "text").map(text)).toEqual(["15", "days over"]);
-    expect(big.getAttribute("aria-label")).toBe("Clean Black sponge: 15 days overdue");
     expect(findAll(card, ".summary dt").map(text)).toEqual([
       "This week",
       "Next service",
@@ -400,8 +401,9 @@ describe("tk-overview", () => {
     );
 
     const card = find(element, "#filters [data-filter=efx]");
-    expect(findAll(find(card, "svg.ring"), "text").map(text)).toEqual(["3", "days left"]);
-    expect(text(find(card, ".next"))).toBe("EFX 400 Clean Black sponge Due in 3 days · Wed 23 Dec");
+    expect(findAll(find(card, ".due-date"), "span").map(text)).toEqual(["Wed", "23", "Dec"]);
+    expect(find(card, ".due-date").getAttribute("class")).toBe("due-date ok");
+    expect(text(find(card, ".next"))).toBe("EFX 400 Clean Black sponge In 3 days");
     expect(findAll(card, ".summary dt").map(text)).toEqual(["This week", "Media"]);
     expect(findAll(card, ".summary dd").map(text)).toEqual(["1 job · Sat 26 Dec", "2 · 1 on hold"]);
     expect(findAll(card, "li[data-care]").map(text)).toEqual([
