@@ -210,6 +210,8 @@ export class TkOverview extends TkView {
       }
       li.task .actions {
         display: flex;
+        flex: none;
+        flex-wrap: nowrap;
         gap: var(--tk-space-2);
       }
       li.task button {

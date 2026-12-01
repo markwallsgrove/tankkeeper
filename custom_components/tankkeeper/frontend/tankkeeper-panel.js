@@ -2107,6 +2107,8 @@ var a1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       }
       li.task .actions {
         display: flex;
+        flex: none;
+        flex-wrap: nowrap;
         gap: var(--tk-space-2);
       }
       li.task button {
