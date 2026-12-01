@@ -1,7 +1,8 @@
+import { mdiCheckboxMarkedCircleOutline } from "@mdi/js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TankkeeperApi } from "../src/api";
-import { CHANGED, CHAT, GALLERY } from "../src/base";
-import { CAMERA, CHAT as CHAT_ICON, CHECK, CLOSE, DOSE, SKIP, TEST } from "../src/buttons";
+import { CHANGED, CHAT } from "../src/base";
+import { CAMERA, CHAT as CHAT_ICON, CHECK, CLOSE, DOSE, TEST } from "../src/buttons";
 import "../src/views/overview";
 import type { TkOverview } from "../src/views/overview";
 import type { CameraInfo, CareItem, ClaudeSettings, Light, PhotoCheck } from "../src/types";
@@ -208,12 +209,16 @@ describe("tk-overview", () => {
     expect(text(find(element, ".page-head"))).toContain("Cycling");
     expect(statusText).toContain("Change 30% of the water");
     expect(findAll(element, "#today li").length).toBe(2);
-    expect(icons(find(element, "#today"))).toEqual([
-      ["Skip", SKIP],
-      ["Complete", CHECK],
-    ]);
+    expect(icons(find(element, "#today"))).toEqual([]);
+    expect(findAll(element, "#today button").map(text)).toEqual(["Skip", "Done"]);
     expect(text(find(element, "#today"))).toContain("complete");
-    expect(find(element, "#cycle svg").getAttribute("aria-label")).toBe("Cycle");
+    expect(
+      findAll(element, "#cycle .lane").map((lane) => lane.getAttribute("data-parameter")),
+    ).toEqual(["ammonia", "nitrite", "nitrate"]);
+    expect(findAll(element, "#cycle svg").map((chart) => chart.getAttribute("aria-label"))).toEqual(
+      ["Ammonia (ppm)"],
+    );
+    expect(text(find(element, "#cycle [data-parameter=ammonia] .limit"))).toBe("Watch over 2");
     expect(findAll(element, "#cycle polyline").length).toBe(1);
     expect(
       findAll(element, "#parameters svg").map((chart) => chart.getAttribute("aria-label")),
@@ -224,8 +229,11 @@ describe("tk-overview", () => {
     expect(text(find(element, "#parameters .muted"))).toBe(
       "No readings yet for: Nitrite (ppm), Nitrate (mg/l), KH (dKH), GH (dGH), Phosphate (mg/l), Temperature (°C)",
     );
-    expect(text(find(element, "#week"))).toContain("Trim plants");
     expect(text(find(element, "#week"))).not.toContain("Test water");
+    expect(findAll(element, "#week .day").map(text)).toEqual(["Sat 28 09:00 Trim plants"]);
+    expect(find(element, "#week .day .ico svg path").getAttribute("d")).toBe(
+      mdiCheckboxMarkedCircleOutline,
+    );
     expect(findAll(element, "tk-camera").length).toBe(1);
   });
 
@@ -234,7 +242,7 @@ describe("tk-overview", () => {
 
     expect(text(find(element, ".page-head h2"))).toBe("Today");
     expect(text(find(element, ".page-head .muted"))).toBe("Thursday 26 Nov · Cycling");
-    const card = find(element, ".main #status");
+    const card = find(element, ".now #status");
     expect(card.classList.contains("watch")).toBe(true);
     expect(text(find(card, ".level"))).toBe("Watch");
     expect(text(find(card, ".checked"))).toMatch(/^Checked /);
@@ -257,7 +265,7 @@ describe("tk-overview", () => {
   it("gives each task an icon for its kind and counts today's tasks", async () => {
     const element = await view(connection());
 
-    expect(text(find(element, "#today h2"))).toBe("Tasks");
+    expect(text(find(element, "#today h2"))).toBe("Tasks today");
     expect(text(find(element, "#today .count"))).toBe("2 tasks");
     expect(
       findAll(element, "#today li .ico svg path").map((path) => path.getAttribute("d")),
@@ -272,10 +280,10 @@ describe("tk-overview", () => {
     expect(text(find(element, "#waiting"))).toContain("Nothing is waiting for you");
   });
 
-  it("shows a tile for each tested value beside the status, with the latest value and level", async () => {
+  it("shows a tile for each tested value, with the latest value and level", async () => {
     const element = await view(connection());
 
-    const tiles = findAll(element, ".side #trends .tile");
+    const tiles = findAll(element, "#trends .tile");
     expect(tiles.map((tile) => tile.getAttribute("data-parameter"))).toEqual(["ammonia", "ph"]);
     const [ammonia, ph] = tiles;
     if (ammonia === undefined || ph === undefined) throw new Error("missing tiles");
@@ -298,6 +306,7 @@ describe("tk-overview", () => {
     const element = await view(connection().on("get_log", { entries: [] }));
 
     expect(text(find(element, "#trends .empty"))).toBe("No tests yet");
+    expect(text(find(element, "#cycle"))).toBe("Cycle No readings yet");
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });
     find(element, "#trends a.all").dispatchEvent(click);
 
@@ -306,33 +315,36 @@ describe("tk-overview", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows the latest photo beside the status and opens the gallery from it", async () => {
+  it("leaves the latest photo to the Camera section", async () => {
     const latest = { ...check, photo_url: "/api/tankkeeper/photo/c9" };
     const element = await view(
       connection().on("get_camera", { ...camera, camera: "camera.tank", latest }),
     );
-    const opened: boolean[] = [];
-    element.addEventListener(GALLERY, (event) =>
-      opened.push((event as CustomEvent<boolean>).detail),
-    );
 
-    const photo = find(element, ".side #photo");
-    expect(find(photo, "img").getAttribute("src")).toBe("/api/tankkeeper/photo/c9");
-    expect(text(photo)).toContain("Brown film on the plant leaves.");
-    find(photo, "button.open").click();
-    expect(opened).toEqual([true]);
+    expect(findAll(element, "#photo")).toEqual([]);
+    expect(findAll(element, "tk-camera")).toHaveLength(1);
   });
 
-  it("has no photo card without a camera or a photo", async () => {
-    expect(findAll(await view(connection()), "#photo")).toEqual([]);
-    const noPhoto = await view(
-      connection().on("get_camera", {
-        ...camera,
-        camera: "camera.tank",
-        latest: { ...check, photo_url: null, summary: null },
-      }),
+  it("puts the status, today's tasks and what is waiting side by side, then the filter beside the next 7 days", async () => {
+    const element = await view(connection().on("get_filter", filterInfo));
+
+    expect(findAll(element, ".now > section").map((item) => item.id)).toEqual([
+      "status",
+      "today",
+      "waiting",
+    ]);
+    expect(findAll(element, ".pair > section").map((item) => item.id)).toEqual(["filters", "week"]);
+  });
+
+  it("draws a held job as an empty bar", async () => {
+    const [sponge, service, carbon] = efx.care as [CareItem, CareItem, CareItem];
+    const care = [sponge, service, { ...carbon, due: "held" as const }];
+    const element = await view(
+      connection().on("get_filter", { ...filterInfo, filters: [{ ...efx, care }] }),
     );
-    expect(text(find(noPhoto, "#photo"))).toContain("The latest check kept no photo");
+
+    expect(findAll(element, "li[data-care='replace:carbon'] .bar span")).toEqual([]);
+    expect(findAll(element, "li[data-care='service:'] .bar span")).toHaveLength(1);
   });
 
   it("shows a ring for the next job, a summary beside it and a bar for each other job", async () => {
@@ -429,11 +441,11 @@ describe("tk-overview", () => {
     let changes = 0;
     document.body.addEventListener("tk-changed", () => (changes += 1));
 
-    find(element, "#today ha-icon-button.skip").click();
+    find(element, "#today button.skip").click();
     await settle(element);
     expect(conn.last("skip_task").args).toEqual({ task_id: "t1" });
 
-    find(element, "#today ha-icon-button.complete").click();
+    find(element, "#today button.complete").click();
     await settle(element);
     expect(conn.last("complete_task").args).toEqual({ task_id: "t1" });
     expect(changes).toBe(2);
@@ -470,6 +482,13 @@ describe("tk-overview", () => {
 
     expect(findAll(element, "#parameters [data-parameter]").length).toBe(8);
     expect(text(find(element, "#parameters"))).not.toContain("No readings yet");
+    expect(find(element, "#trends .tiles").getAttribute("style")).toBe("--cols: 4");
+  });
+
+  it("puts up to 6 trend tiles in one row", async () => {
+    const element = await view(connection());
+
+    expect(find(element, "#trends .tiles").getAttribute("style")).toBe("--cols: 2");
   });
 
   it("lists every parameter when there are no readings", async () => {
@@ -537,7 +556,7 @@ describe("tk-overview", () => {
       });
     const element = await view(conn);
     expect(text(find(element, "#today"))).toContain("Test water skip");
-    expect(text(find(element, "#week"))).toContain("2026-11-28 Trim plants");
+    expect(text(find(element, "#week"))).toBe("Next 7 days Sat 28 Trim plants");
     expect(text(find(element, "#status"))).toContain("Act No test for 4 days");
     expect(text(find(element, ".page-head"))).toContain("Cycled");
   });
@@ -570,15 +589,14 @@ describe("tk-overview", () => {
       expect(findAll(element, "#analyse")).toEqual([]);
     });
 
-    it("has an icon and says what a check costs", async () => {
+    it("sits beside the day, with an icon and no cost text", async () => {
       const element = await view(withCamera());
       const button = analyse(element);
       expect(button.disabled).toBe(false);
       expect(button.textContent.trim()).toBe("Analyse tank now");
       expect(button.querySelector("svg.icon path")?.getAttribute("d")).toBe(CAMERA);
-      expect(text(find(element, "#analyse .cost"))).toContain(
-        "Each check uses paid Anthropic API usage and counts toward Claude's daily cap of 5",
-      );
+      expect(findAll(element, ".page-head #analyse button.analyse")).toHaveLength(1);
+      expect(text(element)).not.toContain("paid Anthropic API");
       expect(findAll(element, "#analyse .reason, #analyse .no-ai-task")).toEqual([]);
     });
 
@@ -614,14 +632,14 @@ describe("tk-overview", () => {
 
       expect(analyse(element).disabled).toBe(true);
       expect(find(element, "#analyse .reason").textContent).toBe("A check is running.");
-      expect(findAll(element, "#analyse .result")).toEqual([]);
+      expect(findAll(element, "#result")).toEqual([]);
 
       finish(check);
       await settle(element);
 
       expect(analyse(element).disabled).toBe(false);
       expect(findAll(element, "#analyse .reason")).toEqual([]);
-      const result = text(find(element, "#analyse .result"));
+      const result = text(find(element, "#result"));
       expect(result).toContain("Issue found");
       expect(result).toContain("Brown film on the plant leaves.");
       expect(result).toContain("Suggested: Wipe the leaves and dose less.");
@@ -633,8 +651,8 @@ describe("tk-overview", () => {
       const element = await view(withCamera().on("check_now", quiet));
       analyse(element).click();
       await settle(element);
-      expect(text(find(element, "#analyse .result"))).toContain("No issue found");
-      expect(text(find(element, "#analyse .result"))).not.toContain("Suggested");
+      expect(text(find(element, "#result"))).toContain("No issue found");
+      expect(text(find(element, "#result"))).not.toContain("Suggested");
 
       const unasked = {
         ...check,
@@ -648,7 +666,7 @@ describe("tk-overview", () => {
       await settle(element);
       analyse(element).click();
       await settle(element);
-      const result = text(find(element, "#analyse .result"));
+      const result = text(find(element, "#result"));
       expect(result).toContain("No comment: the daily cap of 5 is reached.");
       expect(result).not.toContain("issue found");
     });
@@ -662,7 +680,7 @@ describe("tk-overview", () => {
       analyse(element).click();
       await settle(element);
 
-      const link = find(element, "#analyse a.camera-link");
+      const link = find(element, "#result a.camera-link");
       expect(link.textContent).toBe("See it in the Camera section");
       const click = new MouseEvent("click", { bubbles: true, cancelable: true });
       link.dispatchEvent(click);
@@ -686,7 +704,7 @@ describe("tk-overview", () => {
       analyse(element).click();
       await settle(element);
       expect(find(element, ".error").textContent).toBe("Every tank light is off");
-      expect(findAll(element, "#analyse .result")).toEqual([]);
+      expect(findAll(element, "#result")).toEqual([]);
     });
   });
 });

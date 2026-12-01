@@ -1,4 +1,4 @@
-import { html, nothing, type TemplateResult } from "lit";
+import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import type { AskDetail } from "../area-picker";
@@ -34,7 +34,37 @@ export class TkCamera extends TkView {
     picking: { state: true },
   };
 
-  static override styles = [shared, photoStyles];
+  static override styles = [
+    shared,
+    photoStyles,
+    css`
+      .latest {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--tk-space-5);
+        align-items: flex-start;
+        margin: var(--tk-space-2) 0;
+      }
+      .shot {
+        flex: 3 1 320px;
+        min-width: 0;
+      }
+      .shot .photo {
+        margin: 0;
+      }
+      .text {
+        flex: 2 1 240px;
+        min-width: 0;
+        display: grid;
+        gap: var(--tk-space-3);
+      }
+      .row.buttons {
+        margin-top: var(--tk-space-5);
+        padding-top: var(--tk-space-4);
+        border-top: 1px solid var(--divider-color);
+      }
+    `,
+  ];
 
   declare stamp: number;
   declare info: CameraInfo | undefined;
@@ -87,8 +117,11 @@ export class TkCamera extends TkView {
       ></tk-area-picker>`;
     }
     return html`<div class="latest">
-      <div class="muted">${heading(latest)}</div>
-      ${photo(latest)} ${finding(latest)}
+      ${latest.photo_url === null ? nothing : html`<div class="shot">${photo(latest)}</div>`}
+      <div class="text">
+        <div class="muted">${heading(latest)}</div>
+        ${finding(latest)}
+      </div>
     </div>`;
   }
 
@@ -171,7 +204,7 @@ export class TkCamera extends TkView {
         <h2>Camera</h2>
         ${error}
         ${latest === null ? html`<p class="muted">No photo yet.</p>` : this.renderLatest(latest)}
-        <div class="row">
+        <div class="row buttons">
           ${textButton({
             icon: CAMERA,
             label: "Check now",

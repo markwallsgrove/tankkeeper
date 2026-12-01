@@ -123,6 +123,21 @@ describe("tk-camera", () => {
     expect(text(latest)).toContain("Fish One tetra has white spots");
   });
 
+  it("sets the photo beside its own text, and the buttons apart below", async () => {
+    const element = await view(connection());
+
+    const latest = find(element, ".latest");
+    expect(findAll(latest, ".shot img")).toHaveLength(1);
+    expect(findAll(latest, ".text > *").map((item) => item.getAttribute("class"))).toEqual([
+      "muted",
+      "summary",
+      "suggestion",
+      "seen",
+    ]);
+    expect(findAll(latest, ".seen .label").map(text)).toEqual(["Water", "Algae", "Fish"]);
+    expect(findAll(element, "#camera .latest + .row.buttons")).toHaveLength(1);
+  });
+
   it("shows the latest check's text when its photo is no longer kept", async () => {
     const element = await view(
       connection({ ...info, latest: { ...issue, photo_url: null, embed: null } }),
