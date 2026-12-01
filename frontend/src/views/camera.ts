@@ -17,7 +17,7 @@ import {
   textButton,
 } from "../buttons";
 import { changeText } from "../format";
-import { finding, heading, photo, photoStyles } from "../photo";
+import { finding, findingDetail, findingHead, heading, photo, photoStyles } from "../photo";
 import "../tk-history";
 import type { CameraInfo, PhotoCheck, Proposal } from "../types";
 
@@ -55,6 +55,11 @@ export class TkCamera extends TkView {
       .text {
         flex: 2 1 240px;
         min-width: 0;
+        display: grid;
+        gap: var(--tk-space-3);
+      }
+      .details {
+        flex: 1 1 100%;
         display: grid;
         gap: var(--tk-space-3);
       }
@@ -120,8 +125,13 @@ export class TkCamera extends TkView {
       ${latest.photo_url === null ? nothing : html`<div class="shot">${photo(latest)}</div>`}
       <div class="text">
         <div class="muted">${heading(latest)}</div>
-        ${finding(latest)}
+        ${findingHead(latest)}
       </div>
+      ${
+        Object.keys(latest.seen).length === 0 && latest.note === null
+          ? nothing
+          : html`<div class="details">${findingDetail(latest)}</div>`
+      }
     </div>`;
   }
 
