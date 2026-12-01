@@ -29,13 +29,14 @@ import {
   trendTiles,
   type TrendTile,
 } from "../charts";
-import { daysLeft, dueText, nextJob, ring } from "../filters";
-import { addDays, changeText, isoDate, shortTime, sourceText } from "../format";
+import { careLabel, daysLeft, dueWhen, nextJob, ring, used } from "../filters";
+import { addDays, changeText, dayName, isoDate, shortTime, sourceText } from "../format";
 import "../tk-history";
 import { kindOf } from "../tk-week";
 import "./camera";
 import type {
   CameraInfo,
+  CareItem,
   FilterInfo,
   ClaudeSettings,
   Level,
@@ -47,6 +48,7 @@ import type {
   Stage,
   Status,
   Task,
+  TankFilter,
   TankInfo,
 } from "../types";
 
@@ -268,32 +270,95 @@ export class TkOverview extends TkView {
         text-decoration: none;
       }
       #filters .filter {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
         gap: var(--tk-space-4);
-        align-items: center;
       }
       #filters .filter + .filter {
-        margin-top: var(--tk-space-4);
+        margin-top: var(--tk-space-5);
+      }
+      #filters .top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--tk-space-4) var(--tk-space-5);
+        align-items: center;
+      }
+      #filters .lead {
+        display: flex;
+        flex: 1 1 260px;
+        gap: var(--tk-space-4);
+        align-items: center;
       }
       #filters .next {
         display: grid;
         gap: var(--tk-space-1);
       }
-      #filters .media {
-        display: flex;
-        flex-wrap: wrap;
+      #filters .next strong {
+        font: var(--tk-type-title);
+      }
+      #filters .when {
+        font: var(--tk-type-label);
+        color: var(--tk-ok);
+      }
+      #filters .when.due {
+        color: var(--tk-watch);
+      }
+      #filters .when.late {
+        color: var(--tk-act);
+      }
+      #filters .summary {
+        display: grid;
+        flex: 1 1 220px;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: var(--tk-space-2) var(--tk-space-4);
+        margin: 0;
+        padding-left: var(--tk-space-5);
+        border-left: 1px solid var(--divider-color);
+        font: var(--tk-type-body);
+      }
+      #filters .summary dt {
+        color: var(--secondary-text-color);
+      }
+      #filters .summary dd {
+        margin: 0;
+      }
+      #filters .jobs {
+        display: grid;
         gap: var(--tk-space-3);
         margin: 0;
-        padding: 0;
+        padding: var(--tk-space-4) 0 0;
+        border-top: 1px solid var(--divider-color);
         list-style: none;
       }
-      #filters .media li {
+      #filters .jobs li {
         display: grid;
-        justify-items: center;
-        gap: var(--tk-space-1);
-        font: var(--tk-type-meta);
-        color: var(--secondary-text-color);
+        grid-template-columns: minmax(0, 13rem) minmax(4rem, 1fr) auto;
+        gap: var(--tk-space-4);
+        align-items: center;
+        font: var(--tk-type-body);
+      }
+      #filters .jobs .muted {
+        text-align: right;
+      }
+      #filters .bar {
+        height: 6px;
+        border-radius: 3px;
+        background: var(--divider-color);
+        overflow: hidden;
+      }
+      #filters .bar span {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--tk-ok);
+      }
+      #filters .bar.due span {
+        background: var(--tk-watch);
+      }
+      #filters .bar.late span {
+        background: var(--tk-act);
+      }
+      #filters .bar.held span {
+        background: var(--secondary-text-color);
       }
       svg.ring .track {
         stroke: var(--divider-color);
@@ -312,7 +377,13 @@ export class TkOverview extends TkView {
       }
       svg.ring text {
         fill: var(--primary-text-color);
-        font: var(--tk-type-label);
+      }
+      svg.ring .days {
+        font: var(--tk-type-title);
+      }
+      svg.ring .unit {
+        fill: var(--secondary-text-color);
+        font: var(--tk-type-meta);
       }
       #photo .body {
         display: flex;
@@ -596,41 +667,58 @@ export class TkOverview extends TkView {
   }
 
   /**
-   * Each filter: a big ring for the next job, with the days left, and a small ring for each medium's next job.
-   * The arc is the time used since it was last done.
+   * Each filter: a ring for the next job with a summary beside it, then a bar for each other job, held ones last.
+   * The arc and the bars are the time used since the job was last done.
    */
   private renderFilters(): TemplateResult | typeof nothing {
-    const filters = this.filters?.filters ?? [];
-    if (filters.length === 0) return nothing;
+    const info = this.filters;
+    if (info === undefined || info.filters.length === 0) return nothing;
     return html`<section id="filters">
       <div class="sec-head"><h2>Filter</h2></div>
-      ${filters.map((filter) => {
+      ${info.filters.map((filter) => {
         const next = nextJob(filter);
-        const media = filter.media.flatMap((medium) => {
-          const item = filter.care.find((care) => care.media_id === medium.id);
-          return item === undefined ? [] : [{ medium, item }];
-        });
+        if (next === undefined) {
+          return html`<p class="muted" data-filter=${filter.id}>${filter.name}: no care set</p>`;
+        }
+        const rest = filter.care.filter((item) => item !== next);
+        const rows = [
+          ...rest.filter((item) => item.due !== "held"),
+          ...rest.filter((item) => item.due === "held"),
+        ];
         return html`<div class="filter" data-filter=${filter.id}>
+          <div class="top">
+            <div class="lead">
+              ${ring(next, 72)}
+              <div class="next">
+                <span class="muted">${filter.name}</span>
+                <strong>${careLabel(next)}</strong>
+                <span class="when ${next.due}">${dueWhen(next, info.today)}</span>
+              </div>
+            </div>
+            <dl class="summary">
+              ${summary(filter, rows, info.today).map(
+                ([term, value]) =>
+                  html`<dt>${term}</dt>
+                    <dd>${value}</dd>`,
+              )}
+            </dl>
+          </div>
           ${
-            next === undefined
-              ? html`<p class="muted">${filter.name}: no care set</p>`
-              : html`${ring(next, 88, String(Math.max(0, daysLeft(next))))}
-                  <div class="next">
-                    <strong>${next.text}</strong>
-                    <span class="muted">${dueText(next)}</span>
-                    <span class="muted"
-                      >${filter.name}${filter.flow === null ? "" : ` · flow ${filter.flow} at the last check`}</span
-                    >
-                  </div>`
+            rows.length === 0
+              ? nothing
+              : html`<ul class="jobs">
+                  ${rows.map(
+                    (item) =>
+                      html`<li data-care="${item.care}:${item.media_id ?? ""}">
+                        <span>${careLabel(item)}</span>
+                        <span class="bar ${item.due}"
+                          ><span style="width: ${String(Math.round(used(item) * 100))}%"></span
+                        ></span>
+                        <span class="muted">${dueWhen(item, info.today)}</span>
+                      </li>`,
+                  )}
+                </ul>`
           }
-          <ul class="media">
-            ${media.map(
-              ({ medium, item }) =>
-                html`<li data-media=${medium.id}>
-                  ${ring(item, 40, String(Math.max(0, daysLeft(item))))}<span>${medium.name}</span>
-                </li>`,
-            )}
-          </ul>
         </div>`;
       })}
     </section>`;
@@ -795,6 +883,38 @@ export class TkOverview extends TkView {
 }
 
 customElements.define("tk-overview", TkOverview);
+
+/** The facts beside a filter's next job: the jobs due this week, the next service, the media and the flow. */
+function summary(filter: TankFilter, rows: CareItem[], today: string): [string, string][] {
+  const week = rows.filter((item) => item.due !== "held" && daysLeft(item) <= 7);
+  const first = week[0];
+  const lines: [string, string][] = [
+    [
+      "This week",
+      first === undefined
+        ? "Nothing due"
+        : `${String(week.length)} ${week.length === 1 ? "job" : "jobs"} · ${dayName(first.due_on, today)}`,
+    ],
+  ];
+  const service = filter.care.find((item) => item.media_id === null && item.care === "service");
+  if (service !== undefined) lines.push(["Next service", dayName(service.due_on, today)]);
+  const held = new Set(
+    filter.care
+      .filter((item) => item.due === "held" && item.media_id !== null)
+      .map((item) => item.media_id),
+  ).size;
+  lines.push([
+    "Media",
+    `${String(filter.media.length)}${held === 0 ? "" : ` · ${String(held)} on hold`}`,
+  ]);
+  if (filter.flow !== null) {
+    lines.push([
+      "Flow",
+      `${filter.flow.charAt(0).toUpperCase()}${filter.flow.slice(1)} at the last check`,
+    ]);
+  }
+  return lines;
+}
 
 /** When the status was checked: the time alone today, else the date and time. */
 function checkedTime(time: string): string {

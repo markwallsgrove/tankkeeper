@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   SUGGESTIONS,
+  careLabel,
   checkArgs,
   checkFields,
   daysLeft,
   dueText,
+  dueWhen,
   filterArgs,
   filterValues,
   intervalFrom,
@@ -151,8 +153,23 @@ describe("when care is due", () => {
     expect(dueText(service)).toBe("Due in 8 days");
     expect(dueText({ ...service, days: 27 })).toBe("Due tomorrow");
     expect(dueText({ ...service, days: 28, due: "due" })).toBe("Due today");
-    expect(dueText({ ...service, days: 30, due: "due" })).toBe("Due since 2026-12-19");
-    expect(dueText(late)).toBe("Late since 2026-12-19");
-    expect(dueText({ ...late, due: "held" })).toBe("Left alone while cycling");
+    expect(dueText({ ...service, days: 29, due: "due" })).toBe("1 day overdue");
+    expect(dueText({ ...service, days: 30, due: "due" })).toBe("2 days overdue");
+    expect(dueText(late)).toBe("15 days overdue");
+    expect(dueText({ ...late, due: "held" })).toBe("On hold while cycling");
+  });
+
+  it("says when it is due with the day", () => {
+    expect(dueWhen(service, "2026-12-20")).toBe("Due in 8 days · Mon 28 Dec");
+    expect(dueWhen(late, "2026-12-20")).toBe("15 days overdue · since Sat 5 Dec");
+    expect(dueWhen({ ...service, days: 28, due: "due" }, "2026-12-20")).toBe("Due today");
+    expect(dueWhen({ ...service, due: "held" }, "2026-12-20")).toBe("On hold while cycling");
+    expect(dueWhen(service, "2027-01-01")).toBe("Due in 8 days · Mon 28 Dec 2026");
+  });
+
+  it("names a job in the filter's card", () => {
+    expect(careLabel(late)).toBe("Clean Black sponge");
+    expect(careLabel(service)).toBe("Service the filter");
+    expect(careLabel({ ...service, care: "inspect" })).toBe("Inspect the filter");
   });
 });

@@ -47,4 +47,4 @@ Settled while defining the design philosophy. Review notes: [current/README.md](
 24. **Filters**: a tank has zero or more filters, in a Filters area on the Tank page next to Contents and Products. Each filter has inspect and service triggers; each medium, in flow order, has clean and replace triggers.
 25. **Triggers**: every trigger has a due-after and a late-after day count, and each can be changed. Empty days take a general suggestion for the kind of media, marked as one; the maker's manual wins.
 26. **Checks**: "Record a check" ticks what was done, the flow at the outlet (normal, weaker, weak) and notes. It moves the dates and goes in the log.
-27. **Today**: one card per filter with a big ring for the next job (days left) and a small ring per medium, plus the last flow. No plan tasks: the filter rule and this card are the reminders.
+27. **Today**: one card per filter with a ring for the next job (days left or over), a summary beside it (jobs this week, next service, media, last flow), and a bar per other job with its due day, held jobs last. No plan tasks: the filter rule and this card are the reminders.

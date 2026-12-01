@@ -1,4 +1,5 @@
 import { html, svg, type TemplateResult } from "lit";
+import { dayName } from "./format";
 import type {
   CareInterval,
   CareItem,
@@ -227,20 +228,34 @@ export function used(item: CareItem): number {
   return Math.min(1, Math.max(0, item.days / item.watch_days));
 }
 
-/** "Due in 3 days", "Due today", "Late since 12 Dec" and so on. */
+/** "Due in 3 days", "Due today", "2 days overdue" and so on. */
 export function dueText(item: CareItem): string {
-  if (item.due === "held") return "Left alone while cycling";
-  if (item.due === "late") return `Late since ${item.late_on}`;
+  if (item.due === "held") return "On hold while cycling";
   const left = daysLeft(item);
   if (left > 1) return `Due in ${String(left)} days`;
   if (left === 1) return "Due tomorrow";
   if (left === 0) return "Due today";
-  return `Due since ${item.due_on}`;
+  return `${String(-left)} ${left === -1 ? "day" : "days"} overdue`;
 }
 
-/** A ring: the arc is the time used, the middle shows the label. */
-export function ring(item: CareItem, size: number, label: string): TemplateResult {
-  const stroke = size >= 64 ? 6 : 4;
+/** The due text with the day: "Due in 3 days · Fri 5 Dec", "2 days overdue · since Wed 2 Dec". */
+export function dueWhen(item: CareItem, today: string): string {
+  const due = dueText(item);
+  const left = daysLeft(item);
+  if (item.due === "held" || left === 0) return due;
+  return `${due} · ${left < 0 ? "since " : ""}${dayName(item.due_on, today)}`;
+}
+
+/** The job in its filter's card: "Clean Black sponge" for a medium, "Service the filter" for the filter. */
+export function careLabel(item: CareItem): string {
+  if (item.media_id !== null) return item.text;
+  return `${item.care.charAt(0).toUpperCase()}${item.care.slice(1)} the filter`;
+}
+
+/** A ring: the arc is the time used, the middle shows the days left or over. */
+export function ring(item: CareItem, size: number): TemplateResult {
+  const left = daysLeft(item);
+  const stroke = 6;
   const radius = (size - stroke) / 2;
   const length = 2 * Math.PI * radius;
   const centre = size / 2;
@@ -250,7 +265,7 @@ export function ring(item: CareItem, size: number, label: string): TemplateResul
     height=${size}
     viewBox="0 0 ${size} ${size}"
     role="img"
-    aria-label="${item.text}: ${dueText(item)}"
+    aria-label="${careLabel(item)}: ${dueText(item)}"
   >
     ${svg`<circle class="track" cx=${centre} cy=${centre} r=${radius} stroke-width=${stroke} fill="none"></circle>
       <circle
@@ -264,6 +279,7 @@ export function ring(item: CareItem, size: number, label: string): TemplateResul
         stroke-dasharray="${length * used(item)} ${length}"
         transform="rotate(-90 ${centre} ${centre})"
       ></circle>
-      <text x=${centre} y=${centre} text-anchor="middle" dominant-baseline="central">${label}</text>`}
+      <text class="days" x=${centre} y=${centre - 6} text-anchor="middle" dominant-baseline="central">${String(Math.abs(left))}</text>
+      <text class="unit" x=${centre} y=${centre + 14} text-anchor="middle" dominant-baseline="central">${left < 0 ? "days over" : "days left"}</text>`}
   </svg>`;
 }

@@ -771,7 +771,7 @@ describe("tk-tank filters", () => {
       "mechanical",
       "every 14 to 28 days",
       "never",
-      "Clean Black sponge: Late since 2026-12-19",
+      "Clean Black sponge: 15 days overdue",
     ]);
   });
 

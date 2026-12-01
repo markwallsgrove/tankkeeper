@@ -1,6 +1,6 @@
-var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,16A1,1 0 0,1 2,15A1,1 0 0,1 3,14C3.82,14 4.47,14.08 5,14.21V12.3C4.54,12.12 3.95,12 3,12A1,1 0 0,1 2,11A1,1 0 0,1 3,10C3.82,10 4.47,10.08 5,10.21V8.3C4.54,8.12 3.95,8 3,8A1,1 0 0,1 2,7A1,1 0 0,1 3,6C3.82,6 4.47,6.08 5,6.21V4A2,2 0 0,1 7,2H17A2,2 0 0,1 19,4V6.16C20.78,6.47 21.54,7.13 21.71,7.29C22.1,7.68 22.1,8.32 21.71,8.71C21.32,9.1 20.8,9.09 20.29,8.71V8.71C20.29,8.71 19.25,8 17,8C15.74,8 14.91,8.41 13.95,8.9C12.91,9.41 11.74,10 10,10C9.64,10 9.31,10 9,9.96V7.95C9.3,8 9.63,8 10,8C11.26,8 12.09,7.59 13.05,7.11C14.09,6.59 15.27,6 17,6V4H7V20H17V18C18.5,18 18.97,18.29 19,18.31M17,10C15.27,10 14.09,10.59 13.05,11.11C12.09,11.59 11.26,12 10,12C9.63,12 9.3,12 9,11.95V13.96C9.31,14 9.64,14 10,14C11.74,14 12.91,13.41 13.95,12.9C14.91,12.42 15.74,12 17,12C19.25,12 20.29,12.71 20.29,12.71V12.71C20.8,13.1 21.32,13.1 21.71,12.71C22.1,12.32 22.1,11.69 21.71,11.29C21.5,11.08 20.25,10 17,10M17,14C15.27,14 14.09,14.59 13.05,15.11C12.09,15.59 11.26,16 10,16C9.63,16 9.3,16 9,15.95V17.96C9.31,18 9.64,18 10,18C11.74,18 12.91,17.41 13.95,16.9C14.91,16.42 15.74,16 17,16C19.25,16 20.29,16.71 20.29,16.71V16.71C20.8,17.1 21.32,17.1 21.71,16.71C22.1,16.32 22.1,15.69 21.71,15.29C21.5,15.08 20.25,14 17,14Z";var H3="M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z";var V3="M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16";var L3="M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z";var e3="M10 21H14C14 22.1 13.1 23 12 23S10 22.1 10 21M21 19V20H3V19L5 17V11C5 7.9 7 5.2 10 4.3V4C10 2.9 10.9 2 12 2S14 2.9 14 4V4.3C17 5.2 19 7.9 19 11V17L21 19M17 11C17 8.2 14.8 6 12 6S7 8.2 7 11V18H17V11Z";var Y1="M13 4H11L10 2H14L13 4M19 13V22H5V13C5 10.24 7.24 8 10 8V6H9V5H15V6H14V8C16.76 8 19 10.24 19 13M17 13C17 11.35 15.65 10 14 10H10C8.35 10 7 11.35 7 13V20H17V13Z";var r3="M7 11H9V13H7V11M21 5V19C21 20.11 20.11 21 19 21H5C3.89 21 3 20.1 3 19V5C3 3.9 3.9 3 5 3H6V1H8V3H16V1H18V3H19C20.11 3 21 3.9 21 5M5 7H19V5H5V7M19 19V9H5V19H19M15 13V11H17V13H15M11 13V11H13V13H11M7 15H9V17H7V15M15 17V15H17V17H15M11 17V15H13V17H11Z";var M3="M20,4H16.83L15,2H9L7.17,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6A2,2 0 0,0 20,4M20,18H4V6H8.05L9.88,4H14.12L15.95,6H20V18M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15Z";var t3="M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M12 20C7.59 20 4 16.41 4 12S7.59 4 12 4 20 7.59 20 12 16.41 20 12 20M16.59 7.58L10 14.17L7.41 11.59L6 13L10 17L18 9L16.59 7.58Z";var X1="M20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4C12.76,4 13.5,4.11 14.2,4.31L15.77,2.74C14.61,2.26 13.34,2 12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12M7.91,10.08L6.5,11.5L11,16L21,6L19.59,4.58L11,13.17L7.91,10.08Z";var a1="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z";var i3="M19 14V16H16V14.28L19 14M19 13C19 11.9 18 11 16.8 11H10V10H5V21H10V13.91L19 13M5 9H10V7L15.36 5.21C15.74 5.09 16 4.73 16 4.33C16 3.68 15.36 3.23 14.75 3.45L5 7V9Z";var J1="M19.11,5H21V3H3V5H4.89C3.11,6.8 2,9.27 2,12C2,15.97 4.31,19.39 7.66,21H16.34C19.69,19.39 22,15.97 22,12C22,9.27 20.89,6.8 19.11,5M6.32,6.41L7.7,5H16.3L17.68,6.41C18.23,6.96 18.69,7.58 19.05,8.25C18,8.09 16.94,7.66 16,7C13.56,8.71 10.44,8.71 8,7C7.06,7.66 6,8.09 4.95,8.25C5.31,7.58 5.77,6.96 6.32,6.41M15.85,19H8.15C5.58,17.59 4,14.95 4,12C4,11.43 4.07,10.86 4.19,10.32C5.5,10.29 6.8,9.95 8,9.33C10.5,10.63 13.5,10.63 16,9.33C17.2,9.95 18.5,10.29 19.81,10.32C19.93,10.86 20,11.43 20,12C20,14.95 18.42,17.59 15.85,19M17,14.5C17,15.88 15.32,17 13.25,17C12.09,17 11.06,16.64 10.33,16.16C9.67,17 8.33,17 7,17C8.1,17 8.5,15.88 8.5,14.5C8.5,13.12 8.1,12 7,12C8.33,12 9.67,12 10.37,12.91C11.06,12.36 12.09,12 13.25,12C15.32,12 17,13.12 17,14.5Z";var o3="M5,19A1,1 0 0,0 6,20H18A1,1 0 0,0 19,19C19,18.79 18.93,18.59 18.82,18.43L13,8.35V4H11V8.35L5.18,18.43C5.07,18.59 5,18.79 5,19M6,22A3,3 0 0,1 3,19C3,18.4 3.18,17.84 3.5,17.37L9,7.81V6A1,1 0 0,1 8,5V4A2,2 0 0,1 10,2H14A2,2 0 0,1 16,4V5A1,1 0 0,1 15,6V7.81L20.5,17.37C20.82,17.84 21,18.4 21,19A3,3 0 0,1 18,22H6M13,16L14.34,14.66L16.27,18H7.73L10.39,13.39L13,16M12.5,12A0.5,0.5 0 0,1 13,12.5A0.5,0.5 0 0,1 12.5,13A0.5,0.5 0 0,1 12,12.5A0.5,0.5 0 0,1 12.5,12Z";var a3="M7,5H21V7H7V5M7,13V11H21V13H7M4,4.5A1.5,1.5 0 0,1 5.5,6A1.5,1.5 0 0,1 4,7.5A1.5,1.5 0 0,1 2.5,6A1.5,1.5 0 0,1 4,4.5M4,10.5A1.5,1.5 0 0,1 5.5,12A1.5,1.5 0 0,1 4,13.5A1.5,1.5 0 0,1 2.5,12A1.5,1.5 0 0,1 4,10.5M7,19V17H21V19H7M4,16.5A1.5,1.5 0 0,1 5.5,18A1.5,1.5 0 0,1 4,19.5A1.5,1.5 0 0,1 2.5,18A1.5,1.5 0 0,1 4,16.5Z";var C2="M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z";var k1="M12,2A7,7 0 0,1 19,9C19,11.38 17.81,13.47 16,14.74V17A1,1 0 0,1 15,18H9A1,1 0 0,1 8,17V14.74C6.19,13.47 5,11.38 5,9A7,7 0 0,1 12,2M9,21V20H15V21A1,1 0 0,1 14,22H10A1,1 0 0,1 9,21M12,4A5,5 0 0,0 7,9C7,11.05 8.23,12.81 10,13.58V16H14V13.58C15.77,12.81 17,11.05 17,9A5,5 0 0,0 12,4Z";var A3="M20,2A2,2 0 0,1 22,4V16A2,2 0 0,1 20,18H6L2,22V4C2,2.89 2.9,2 4,2H20M4,4V17.17L5.17,16H20V4H4M6,7H18V9H6V7M6,11H15V13H6V11Z";var y1="M15 3H5A2 2 0 0 0 3 5V19A2 2 0 0 0 5 21H19A2 2 0 0 0 21 19V9L15 3M19 19H5V5H14V10H19M17 14H7V12H17M14 17H7V15H14";var n3="M17.5 15.5C17.5 16.61 16.61 17.5 15.5 17.5S13.5 16.61 13.5 15.5 14.4 13.5 15.5 13.5 17.5 14.4 17.5 15.5M8.5 13.5C7.4 13.5 6.5 14.4 6.5 15.5S7.4 17.5 8.5 17.5 10.5 16.61 10.5 15.5 9.61 13.5 8.5 13.5M23 15V18C23 18.55 22.55 19 22 19H21V20C21 21.11 20.11 22 19 22H5C3.9 22 3 21.11 3 20V19H2C1.45 19 1 18.55 1 18V15C1 14.45 1.45 14 2 14H3C3 10.13 6.13 7 10 7H11V5.73C10.4 5.39 10 4.74 10 4C10 2.9 10.9 2 12 2S14 2.9 14 4C14 4.74 13.6 5.39 13 5.73V7H14C17.87 7 21 10.13 21 14H22C22.55 14 23 14.45 23 15M21 16H19V14C19 11.24 16.76 9 14 9H10C7.24 9 5 11.24 5 14V16H3V17H5V20H19V17H21V16Z";var A1="M2,22V20C2,20 7,18 12,18C17,18 22,20 22,20V22H2M11.3,9.1C10.1,5.2 4,6.1 4,6.1C4,6.1 4.2,13.9 9.9,12.7C9.5,9.8 8,9 8,9C10.8,9 11,12.4 11,12.4V17C11.3,17 11.7,17 12,17C12.3,17 12.7,17 13,17V12.8C13,12.8 13,8.9 16,7.9C16,7.9 14,10.9 14,12.9C21,13.6 21,4 21,4C21,4 12.1,3 11.3,9.1Z";var d3="M8 13C6.14 13 4.59 14.28 4.14 16H2V18H4.14C4.59 19.72 6.14 21 8 21S11.41 19.72 11.86 18H22V16H11.86C11.41 14.28 9.86 13 8 13M8 19C6.9 19 6 18.1 6 17C6 15.9 6.9 15 8 15S10 15.9 10 17C10 18.1 9.1 19 8 19M19.86 6C19.41 4.28 17.86 3 16 3S12.59 4.28 12.14 6H2V8H12.14C12.59 9.72 14.14 11 16 11S19.41 9.72 19.86 8H22V6H19.86M16 9C14.9 9 14 8.1 14 7C14 5.9 14.9 5 16 5S18 5.9 18 7C18 8.1 17.1 9 16 9Z";var H2="M12,3.77L11.25,4.61C11.25,4.61 9.97,6.06 8.68,7.94C7.39,9.82 6,12.07 6,14.23A6,6 0 0,0 12,20.23A6,6 0 0,0 18,14.23C18,12.07 16.61,9.82 15.32,7.94C14.03,6.06 12.75,4.61 12.75,4.61L12,3.77M12,6.9C12.44,7.42 12.84,7.85 13.68,9.07C14.89,10.83 16,13.07 16,14.23C16,16.45 14.22,18.23 12,18.23C9.78,18.23 8,16.45 8,14.23C8,13.07 9.11,10.83 10.32,9.07C11.16,7.85 11.56,7.42 12,6.9Z";var p3="M20,12H22V14H20C18.62,14 17.26,13.65 16,13C13.5,14.3 10.5,14.3 8,13C6.74,13.65 5.37,14 4,14H2V12H4C5.39,12 6.78,11.53 8,10.67C10.44,12.38 13.56,12.38 16,10.67C17.22,11.53 18.61,12 20,12M20,6H22V8H20C18.62,8 17.26,7.65 16,7C13.5,8.3 10.5,8.3 8,7C6.74,7.65 5.37,8 4,8H2V6H4C5.39,6 6.78,5.53 8,4.67C10.44,6.38 13.56,6.38 16,4.67C17.22,5.53 18.61,6 20,6M20,18H22V20H20C18.62,20 17.26,19.65 16,19C13.5,20.3 10.5,20.3 8,19C6.74,19.65 5.37,20 4,20H2V18H4C5.39,18 6.78,17.53 8,16.67C10.44,18.38 13.56,18.38 16,16.67C17.22,17.53 18.61,18 20,18Z";var l3="M3.55 19.09L4.96 20.5L6.76 18.71L5.34 17.29M12 6C8.69 6 6 8.69 6 12S8.69 18 12 18 18 15.31 18 12C18 8.68 15.31 6 12 6M20 13H23V11H20M17.24 18.71L19.04 20.5L20.45 19.09L18.66 17.29M20.45 5L19.04 3.6L17.24 5.39L18.66 6.81M13 1H11V4H13M6.76 5.39L4.96 3.6L3.55 5L5.34 6.81L6.76 5.39M1 13H4V11H1M13 20H11V23H13";var V2=globalThis,L2=V2.ShadowRoot&&(V2.ShadyCSS===void 0||V2.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,_2=Symbol(),m3=new WeakMap,b1=class{constructor(C,H,V){if(this._$cssResult$=!0,V!==_2)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=C,this.t=H}get styleSheet(){let C=this.o,H=this.t;if(L2&&C===void 0){let V=H!==void 0&&H.length===1;V&&(C=m3.get(H)),C===void 0&&((this.o=C=new CSSStyleSheet).replaceSync(this.cssText),V&&m3.set(H,C))}return C}toString(){return this.cssText}},s3=L=>new b1(typeof L=="string"?L:L+"",void 0,_2),l=(L,...C)=>{let H=L.length===1?L[0]:C.reduce((V,e,r)=>V+(t=>{if(t._$cssResult$===!0)return t.cssText;if(typeof t=="number")return t;throw Error("Value passed to 'css' function must be a 'css' function result: "+t+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(e)+L[r+1],L[0]);return new b1(H,L,_2)},v3=(L,C)=>{if(L2)L.adoptedStyleSheets=C.map(H=>H instanceof CSSStyleSheet?H:H.styleSheet);else for(let H of C){let V=document.createElement("style"),e=V2.litNonce;e!==void 0&&V.setAttribute("nonce",e),V.textContent=H.cssText,L.appendChild(V)}},I2=L2?L=>L:L=>L instanceof CSSStyleSheet?(C=>{let H="";for(let V of C.cssRules)H+=V.cssText;return s3(H)})(L):L;var{is:M7,defineProperty:t7,getOwnPropertyDescriptor:i7,getOwnPropertyNames:o7,getOwnPropertySymbols:a7,getPrototypeOf:A7}=Object,e2=globalThis,x3=e2.trustedTypes,n7=x3?x3.emptyScript:"",d7=e2.reactiveElementPolyfillSupport,w1=(L,C)=>L,W2={toAttribute(L,C){switch(C){case Boolean:L=L?n7:null;break;case Object:case Array:L=L==null?L:JSON.stringify(L)}return L},fromAttribute(L,C){let H=L;switch(C){case Boolean:H=L!==null;break;case Number:H=L===null?null:Number(L);break;case Object:case Array:try{H=JSON.parse(L)}catch{H=null}}return H}},u3=(L,C)=>!M7(L,C),c3={attribute:!0,type:String,converter:W2,reflect:!1,useDefault:!1,hasChanged:u3};Symbol.metadata??=Symbol("metadata"),e2.litPropertyMetadata??=new WeakMap;var G=class extends HTMLElement{static addInitializer(C){this._$Ei(),(this.l??=[]).push(C)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(C,H=c3){if(H.state&&(H.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(C)&&((H=Object.create(H)).wrapped=!0),this.elementProperties.set(C,H),!H.noAccessor){let V=Symbol(),e=this.getPropertyDescriptor(C,V,H);e!==void 0&&t7(this.prototype,C,e)}}static getPropertyDescriptor(C,H,V){let{get:e,set:r}=i7(this.prototype,C)??{get(){return this[H]},set(t){this[H]=t}};return{get:e,set(t){let a=e?.call(this);r?.call(this,t),this.requestUpdate(C,a,V)},configurable:!0,enumerable:!0}}static getPropertyOptions(C){return this.elementProperties.get(C)??c3}static _$Ei(){if(this.hasOwnProperty(w1("elementProperties")))return;let C=A7(this);C.finalize(),C.l!==void 0&&(this.l=[...C.l]),this.elementProperties=new Map(C.elementProperties)}static finalize(){if(this.hasOwnProperty(w1("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(w1("properties"))){let H=this.properties,V=[...o7(H),...a7(H)];for(let e of V)this.createProperty(e,H[e])}let C=this[Symbol.metadata];if(C!==null){let H=litPropertyMetadata.get(C);if(H!==void 0)for(let[V,e]of H)this.elementProperties.set(V,e)}this._$Eh=new Map;for(let[H,V]of this.elementProperties){let e=this._$Eu(H,V);e!==void 0&&this._$Eh.set(e,H)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(C){let H=[];if(Array.isArray(C)){let V=new Set(C.flat(1/0).reverse());for(let e of V)H.unshift(I2(e))}else C!==void 0&&H.push(I2(C));return H}static _$Eu(C,H){let V=H.attribute;return V===!1?void 0:typeof V=="string"?V:typeof C=="string"?C.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(C=>this.enableUpdating=C),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(C=>C(this))}addController(C){(this._$EO??=new Set).add(C),this.renderRoot!==void 0&&this.isConnected&&C.hostConnected?.()}removeController(C){this._$EO?.delete(C)}_$E_(){let C=new Map,H=this.constructor.elementProperties;for(let V of H.keys())this.hasOwnProperty(V)&&(C.set(V,this[V]),delete this[V]);C.size>0&&(this._$Ep=C)}createRenderRoot(){let C=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return v3(C,this.constructor.elementStyles),C}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(C=>C.hostConnected?.())}enableUpdating(C){}disconnectedCallback(){this._$EO?.forEach(C=>C.hostDisconnected?.())}attributeChangedCallback(C,H,V){this._$AK(C,V)}_$ET(C,H){let V=this.constructor.elementProperties.get(C),e=this.constructor._$Eu(C,V);if(e!==void 0&&V.reflect===!0){let r=(V.converter?.toAttribute!==void 0?V.converter:W2).toAttribute(H,V.type);this._$Em=C,r==null?this.removeAttribute(e):this.setAttribute(e,r),this._$Em=null}}_$AK(C,H){let V=this.constructor,e=V._$Eh.get(C);if(e!==void 0&&this._$Em!==e){let r=V.getPropertyOptions(e),t=typeof r.converter=="function"?{fromAttribute:r.converter}:r.converter?.fromAttribute!==void 0?r.converter:W2;this._$Em=e;let a=t.fromAttribute(H,r.type);this[e]=a??this._$Ej?.get(e)??a,this._$Em=null}}requestUpdate(C,H,V,e=!1,r){if(C!==void 0){let t=this.constructor;if(e===!1&&(r=this[C]),V??=t.getPropertyOptions(C),!((V.hasChanged??u3)(r,H)||V.useDefault&&V.reflect&&r===this._$Ej?.get(C)&&!this.hasAttribute(t._$Eu(C,V))))return;this.C(C,H,V)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(C,H,{useDefault:V,reflect:e,wrapped:r},t){V&&!(this._$Ej??=new Map).has(C)&&(this._$Ej.set(C,t??H??this[C]),r!==!0||t!==void 0)||(this._$AL.has(C)||(this.hasUpdated||V||(H=void 0),this._$AL.set(C,H)),e===!0&&this._$Em!==C&&(this._$Eq??=new Set).add(C))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(H){Promise.reject(H)}let C=this.scheduleUpdate();return C!=null&&await C,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[e,r]of this._$Ep)this[e]=r;this._$Ep=void 0}let V=this.constructor.elementProperties;if(V.size>0)for(let[e,r]of V){let{wrapped:t}=r,a=this[e];t!==!0||this._$AL.has(e)||a===void 0||this.C(e,void 0,r,a)}}let C=!1,H=this._$AL;try{C=this.shouldUpdate(H),C?(this.willUpdate(H),this._$EO?.forEach(V=>V.hostUpdate?.()),this.update(H)):this._$EM()}catch(V){throw C=!1,this._$EM(),V}C&&this._$AE(H)}willUpdate(C){}_$AE(C){this._$EO?.forEach(H=>H.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(C)),this.updated(C)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(C){return!0}update(C){this._$Eq&&=this._$Eq.forEach(H=>this._$ET(H,this[H])),this._$EM()}updated(C){}firstUpdated(C){}};G.elementStyles=[],G.shadowRootOptions={mode:"open"},G[w1("elementProperties")]=new Map,G[w1("finalized")]=new Map,d7?.({ReactiveElement:G}),(e2.reactiveElementVersions??=[]).push("2.1.2");var G2=globalThis,Z3=L=>L,r2=G2.trustedTypes,S3=r2?r2.createPolicy("lit-html",{createHTML:L=>L}):void 0,Q2="$lit$",Q=`lit$${Math.random().toFixed(9).slice(2)}$`,z2="?"+Q,p7=`<${z2}>`,H1=document,P1=()=>H1.createComment(""),$1=L=>L===null||typeof L!="object"&&typeof L!="function",K2=Array.isArray,y3=L=>K2(L)||typeof L?.[Symbol.iterator]=="function",U2=`[ 	
-\f\r]`,T1=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,h3=/-->/g,g3=/>/g,J=RegExp(`>|${U2}(?:([^\\s"'>=/]+)(${U2}*=${U2}*(?:[^ 	
-\f\r"'\`<>=]|("|')|))|$)`,"g"),f3=/'/g,O3=/"/g,b3=/^(?:script|style|textarea|title)$/i,q2=L=>(C,...H)=>({_$litType$:L,strings:C,values:H}),M=q2(1),P=q2(2),A9=q2(3),O=Symbol.for("lit-noChange"),i=Symbol.for("lit-nothing"),k3=new WeakMap,C1=H1.createTreeWalker(H1,129);function w3(L,C){if(!K2(L)||!L.hasOwnProperty("raw"))throw Error("invalid template strings array");return S3!==void 0?S3.createHTML(C):C}var T3=(L,C)=>{let H=L.length-1,V=[],e,r=C===2?"<svg>":C===3?"<math>":"",t=T1;for(let a=0;a<H;a++){let o=L[a],A,d,n=-1,x=0;for(;x<o.length&&(t.lastIndex=x,d=t.exec(o),d!==null);)x=t.lastIndex,t===T1?d[1]==="!--"?t=h3:d[1]!==void 0?t=g3:d[2]!==void 0?(b3.test(d[2])&&(e=RegExp("</"+d[2],"g")),t=J):d[3]!==void 0&&(t=J):t===J?d[0]===">"?(t=e??T1,n=-1):d[1]===void 0?n=-2:(n=t.lastIndex-d[2].length,A=d[1],t=d[3]===void 0?J:d[3]==='"'?O3:f3):t===O3||t===f3?t=J:t===h3||t===g3?t=T1:(t=J,e=void 0);let c=t===J&&L[a+1].startsWith("/>")?" ":"";r+=t===T1?o+p7:n>=0?(V.push(A),o.slice(0,n)+Q2+o.slice(n)+Q+c):o+Q+(n===-2?a:c)}return[w3(L,r+(L[H]||"<?>")+(C===2?"</svg>":C===3?"</math>":"")),V]},B1=class L{constructor({strings:C,_$litType$:H},V){let e;this.parts=[];let r=0,t=0,a=C.length-1,o=this.parts,[A,d]=T3(C,H);if(this.el=L.createElement(A,V),C1.currentNode=this.el.content,H===2||H===3){let n=this.el.content.firstChild;n.replaceWith(...n.childNodes)}for(;(e=C1.nextNode())!==null&&o.length<a;){if(e.nodeType===1){if(e.hasAttributes())for(let n of e.getAttributeNames())if(n.endsWith(Q2)){let x=d[t++],c=e.getAttribute(n).split(Q),g=/([.?@])?(.*)/.exec(x);o.push({type:1,index:r,name:g[2],strings:c,ctor:g[1]==="."?t2:g[1]==="?"?i2:g[1]==="@"?o2:L1}),e.removeAttribute(n)}else n.startsWith(Q)&&(o.push({type:6,index:r}),e.removeAttribute(n));if(b3.test(e.tagName)){let n=e.textContent.split(Q),x=n.length-1;if(x>0){e.textContent=r2?r2.emptyScript:"";for(let c=0;c<x;c++)e.append(n[c],P1()),C1.nextNode(),o.push({type:2,index:++r});e.append(n[x],P1())}}}else if(e.nodeType===8)if(e.data===z2)o.push({type:2,index:r});else{let n=-1;for(;(n=e.data.indexOf(Q,n+1))!==-1;)o.push({type:7,index:r}),n+=Q.length-1}r++}}static createElement(C,H){let V=H1.createElement("template");return V.innerHTML=C,V}};function V1(L,C,H=L,V){if(C===O)return C;let e=V!==void 0?H._$Co?.[V]:H._$Cl,r=$1(C)?void 0:C._$litDirective$;return e?.constructor!==r&&(e?._$AO?.(!1),r===void 0?e=void 0:(e=new r(L),e._$AT(L,H,V)),V!==void 0?(H._$Co??=[])[V]=e:H._$Cl=e),e!==void 0&&(C=V1(L,e._$AS(L,C.values),e,V)),C}var M2=class{constructor(C,H){this._$AV=[],this._$AN=void 0,this._$AD=C,this._$AM=H}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(C){let{el:{content:H},parts:V}=this._$AD,e=(C?.creationScope??H1).importNode(H,!0);C1.currentNode=e;let r=C1.nextNode(),t=0,a=0,o=V[0];for(;o!==void 0;){if(t===o.index){let A;o.type===2?A=new n1(r,r.nextSibling,this,C):o.type===1?A=new o.ctor(r,o.name,o.strings,this,C):o.type===6&&(A=new a2(r,this,C)),this._$AV.push(A),o=V[++a]}t!==o?.index&&(r=C1.nextNode(),t++)}return C1.currentNode=H1,e}p(C){let H=0;for(let V of this._$AV)V!==void 0&&(V.strings!==void 0?(V._$AI(C,V,H),H+=V.strings.length-2):V._$AI(C[H])),H++}},n1=class L{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(C,H,V,e){this.type=2,this._$AH=i,this._$AN=void 0,this._$AA=C,this._$AB=H,this._$AM=V,this.options=e,this._$Cv=e?.isConnected??!0}get parentNode(){let C=this._$AA.parentNode,H=this._$AM;return H!==void 0&&C?.nodeType===11&&(C=H.parentNode),C}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(C,H=this){C=V1(this,C,H),$1(C)?C===i||C==null||C===""?(this._$AH!==i&&this._$AR(),this._$AH=i):C!==this._$AH&&C!==O&&this._(C):C._$litType$!==void 0?this.$(C):C.nodeType!==void 0?this.T(C):y3(C)?this.k(C):this._(C)}O(C){return this._$AA.parentNode.insertBefore(C,this._$AB)}T(C){this._$AH!==C&&(this._$AR(),this._$AH=this.O(C))}_(C){this._$AH!==i&&$1(this._$AH)?this._$AA.nextSibling.data=C:this.T(H1.createTextNode(C)),this._$AH=C}$(C){let{values:H,_$litType$:V}=C,e=typeof V=="number"?this._$AC(C):(V.el===void 0&&(V.el=B1.createElement(w3(V.h,V.h[0]),this.options)),V);if(this._$AH?._$AD===e)this._$AH.p(H);else{let r=new M2(e,this),t=r.u(this.options);r.p(H),this.T(t),this._$AH=r}}_$AC(C){let H=k3.get(C.strings);return H===void 0&&k3.set(C.strings,H=new B1(C)),H}k(C){K2(this._$AH)||(this._$AH=[],this._$AR());let H=this._$AH,V,e=0;for(let r of C)e===H.length?H.push(V=new L(this.O(P1()),this.O(P1()),this,this.options)):V=H[e],V._$AI(r),e++;e<H.length&&(this._$AR(V&&V._$AB.nextSibling,e),H.length=e)}_$AR(C=this._$AA.nextSibling,H){for(this._$AP?.(!1,!0,H);C!==this._$AB;){let V=Z3(C).nextSibling;Z3(C).remove(),C=V}}setConnected(C){this._$AM===void 0&&(this._$Cv=C,this._$AP?.(C))}},L1=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(C,H,V,e,r){this.type=1,this._$AH=i,this._$AN=void 0,this.element=C,this.name=H,this._$AM=e,this.options=r,V.length>2||V[0]!==""||V[1]!==""?(this._$AH=Array(V.length-1).fill(new String),this.strings=V):this._$AH=i}_$AI(C,H=this,V,e){let r=this.strings,t=!1;if(r===void 0)C=V1(this,C,H,0),t=!$1(C)||C!==this._$AH&&C!==O,t&&(this._$AH=C);else{let a=C,o,A;for(C=r[0],o=0;o<r.length-1;o++)A=V1(this,a[V+o],H,o),A===O&&(A=this._$AH[o]),t||=!$1(A)||A!==this._$AH[o],A===i?C=i:C!==i&&(C+=(A??"")+r[o+1]),this._$AH[o]=A}t&&!e&&this.j(C)}j(C){C===i?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,C??"")}},t2=class extends L1{constructor(){super(...arguments),this.type=3}j(C){this.element[this.name]=C===i?void 0:C}},i2=class extends L1{constructor(){super(...arguments),this.type=4}j(C){this.element.toggleAttribute(this.name,!!C&&C!==i)}},o2=class extends L1{constructor(C,H,V,e,r){super(C,H,V,e,r),this.type=5}_$AI(C,H=this){if((C=V1(this,C,H,0)??i)===O)return;let V=this._$AH,e=C===i&&V!==i||C.capture!==V.capture||C.once!==V.once||C.passive!==V.passive,r=C!==i&&(V===i||e);e&&this.element.removeEventListener(this.name,this,V),r&&this.element.addEventListener(this.name,this,C),this._$AH=C}handleEvent(C){typeof this._$AH=="function"?this._$AH.call(this.options?.host??this.element,C):this._$AH.handleEvent(C)}},a2=class{constructor(C,H,V){this.element=C,this.type=6,this._$AN=void 0,this._$AM=H,this.options=V}get _$AU(){return this._$AM._$AU}_$AI(C){V1(this,C)}},P3={M:Q2,P:Q,A:z2,C:1,L:T3,R:M2,D:y3,V:V1,I:n1,H:L1,N:i2,U:o2,B:t2,F:a2},l7=G2.litHtmlPolyfillSupport;l7?.(B1,n1),(G2.litHtmlVersions??=[]).push("3.3.3");var $3=(L,C,H)=>{let V=H?.renderBefore??C,e=V._$litPart$;if(e===void 0){let r=H?.renderBefore??null;V._$litPart$=e=new n1(C.insertBefore(P1(),r),r,void 0,H??{})}return e._$AI(L),e};var j2=globalThis,h=class extends G{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let C=super.createRenderRoot();return this.renderOptions.renderBefore??=C.firstChild,C}update(C){let H=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(C),this._$Do=$3(H,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return O}};h._$litElement$=!0,h.finalized=!0,j2.litElementHydrateSupport?.({LitElement:h});var m7=j2.litElementPolyfillSupport;m7?.({LitElement:h});(j2.litElementVersions??=[]).push("4.2.2");var B={ATTRIBUTE:1,CHILD:2,PROPERTY:3,BOOLEAN_ATTRIBUTE:4,EVENT:5,ELEMENT:6},z=L=>(...C)=>({_$litDirective$:L,values:C}),N=class{constructor(C){}get _$AU(){return this._$AM._$AU}_$AT(C,H,V){this._$Ct=C,this._$AM=H,this._$Ci=V}_$AS(C,H){return this.update(C,H)}update(C,H){return this.render(...H)}};var{I:s7}=P3,B3=L=>L;var F3=L=>L.strings===void 0,R3=()=>document.createComment(""),d1=(L,C,H)=>{let V=L._$AA.parentNode,e=C===void 0?L._$AB:C._$AA;if(H===void 0){let r=V.insertBefore(R3(),e),t=V.insertBefore(R3(),e);H=new s7(r,t,L,L.options)}else{let r=H._$AB.nextSibling,t=H._$AM,a=t!==L;if(a){let o;H._$AQ?.(L),H._$AM=L,H._$AP!==void 0&&(o=L._$AU)!==t._$AU&&H._$AP(o)}if(r!==e||a){let o=H._$AA;for(;o!==r;){let A=B3(o).nextSibling;B3(V).insertBefore(o,e),o=A}}}return H},K=(L,C,H=L)=>(L._$AI(C,H),L),v7={},p1=(L,C=v7)=>L._$AH=C,E3=L=>L._$AH,A2=L=>{L._$AR(),L._$AA.remove()};var D3=z(class extends N{constructor(){super(...arguments),this.key=i}render(L,C){return this.key=L,C}update(L,[C,H]){return C!==this.key&&(p1(L),this.key=C),H}});var n2=class{constructor(C,H=Intl.DateTimeFormat().resolvedOptions().timeZone,V){this.connection=C;this.timeZone=H;this.entryId=V}call(C,H={}){return this.send({type:`tankkeeper/${C}`,args:H})}accept(C){return this.send({type:"tankkeeper/accept_proposal",proposal_id:C})}reject(C){return this.send({type:"tankkeeper/reject_proposal",proposal_id:C})}acceptFinding(C){return this.send({type:"tankkeeper/accept_finding",check_id:C})}rejectFinding(C){return this.send({type:"tankkeeper/reject_finding",check_id:C})}chatAgent(){return this.send({type:"tankkeeper/chat_agent"})}converse(C,H,V){return this.send({type:"conversation/process",text:C,conversation_id:H,agent_id:V})}send(C){return this.connection.sendMessagePromise(C)}};function d2(L){return Object(L).code==="not_found"}function e1(L){return typeof L=="object"&&L!==null&&"message"in L?String(L.message):String(L)}var R1=L=>L??i;var R="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z",r1="M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3",F="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z",N3="M15,16H19V18H15V16M15,8H22V10H15V8M15,12H21V14H15V12M3,18A2,2 0 0,0 5,20H11A2,2 0 0,0 13,18V8H3V18M14,5H11L10,4H6L5,5H2V7H14V5Z",k="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",l1="M12.5,8C9.85,8 7.45,9 5.6,10.6L2,7V16H11L7.38,12.38C8.77,11.22 10.54,10.5 12.5,10.5C16.04,10.5 19.05,12.81 20.1,16L22.47,15.22C21.08,11.03 17.15,8 12.5,8Z",w="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z",y="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",m1="M12,3C6.5,3 2,6.58 2,11C2.05,13.15 3.06,15.17 4.75,16.5C4.75,17.1 4.33,18.67 2,21C4.37,20.89 6.64,20 8.47,18.5C9.61,18.83 10.81,19 12,19C17.5,19 22,15.42 22,11C22,6.58 17.5,3 12,3M12,17C7.58,17 4,14.31 4,11C4,7.69 7.58,5 12,5C16.42,5 20,7.69 20,11C20,14.31 16.42,17 12,17Z",_3="M18 14H20V17H23V19H20V22H18V19H15V17H18V14M12 3C17.5 3 22 6.58 22 11C22 11.58 21.92 12.14 21.78 12.68C20.95 12.25 20 12 19 12C15.69 12 13 14.69 13 18L13.08 18.95L12 19C10.76 19 9.57 18.82 8.47 18.5C5.55 21 2 21 2 21C4.33 18.67 4.7 17.1 4.75 16.5C3.05 15.07 2 13.14 2 11C2 6.58 6.5 3 12 3Z",I3="M17,12V3A1,1 0 0,0 16,2H3A1,1 0 0,0 2,3V17L6,13H16A1,1 0 0,0 17,12M21,6H19V15H6V17A1,1 0 0,0 7,18H18L22,22V7A1,1 0 0,0 21,6Z",s1="M2,21L23,12L2,3V10L17,12L2,14V21Z",p2="M16,18H18V6H16M6,18L14.5,12L6,6V18Z",v1="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z",l2="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z",W3="M17 22V20H20V17H22V20.5C22 20.89 21.84 21.24 21.54 21.54C21.24 21.84 20.89 22 20.5 22H17M7 22H3.5C3.11 22 2.76 21.84 2.46 21.54C2.16 21.24 2 20.89 2 20.5V17H4V20H7V22M17 2H20.5C20.89 2 21.24 2.16 21.54 2.46C21.84 2.76 22 3.11 22 3.5V7H20V4H17V2M7 2V4H4V7H2V3.5C2 3.11 2.16 2.76 2.46 2.46C2.76 2.16 3.11 2 3.5 2H7M10.5 6C13 6 15 8 15 10.5C15 11.38 14.75 12.2 14.31 12.9L17.57 16.16L16.16 17.57L12.9 14.31C12.2 14.75 11.38 15 10.5 15C8 15 6 13 6 10.5C6 8 8 6 10.5 6M10.5 8C9.12 8 8 9.12 8 10.5C8 11.88 9.12 13 10.5 13C11.88 13 13 11.88 13 10.5C13 9.12 11.88 8 10.5 8Z",U3="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z",G3="M15 16L11 20H21V16H15M12.06 7.19L3 16.25V20H6.75L15.81 10.94L12.06 7.19M5.92 18H5V17.08L12.06 10L13 10.94L5.92 18M18.71 8.04C19.1 7.65 19.1 7 18.71 6.63L16.37 4.29C16.17 4.09 15.92 4 15.66 4C15.41 4 15.15 4.1 14.96 4.29L13.13 6.12L16.88 9.87L18.71 8.04Z",x1="M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z",Q3="M22,16V4A2,2 0 0,0 20,2H8A2,2 0 0,0 6,4V16A2,2 0 0,0 8,18H20A2,2 0 0,0 22,16M11,12L13.03,14.71L16,11L20,16H8M2,6V20A2,2 0 0,0 4,22H18V20H4V6",z3="M23,10C23,8.89 22.1,8 21,8H14.68L15.64,3.43C15.66,3.33 15.67,3.22 15.67,3.11C15.67,2.7 15.5,2.32 15.23,2.05L14.17,1L7.59,7.58C7.22,7.95 7,8.45 7,9V19A2,2 0 0,0 9,21H18C18.83,21 19.54,20.5 19.84,19.78L22.86,12.73C22.95,12.5 23,12.26 23,12V10M1,21H5V9H1V21Z",m2="M15,9H5V5H15M12,19A3,3 0 0,1 9,16A3,3 0 0,1 12,13A3,3 0 0,1 15,16A3,3 0 0,1 12,19M17,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V7L17,3Z",Y2="M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z",q="M19.35,11.72L17.22,13.85L15.81,12.43L8.1,20.14L3.5,22L2,20.5L3.86,15.9L11.57,8.19L10.15,6.78L12.28,4.65L19.35,11.72M16.76,3C17.93,1.83 19.83,1.83 21,3C22.17,4.17 22.17,6.07 21,7.24L19.08,9.16L14.84,4.92L16.76,3M5.56,17.03L4.5,19.5L6.97,18.44L14.4,11L13,9.6L5.56,17.03Z",j="M7,2V4H8V18A4,4 0 0,0 12,22A4,4 0 0,0 16,18V4H17V2H7M11,16C10.4,16 10,15.6 10,15C10,14.4 10.4,14 11,14C11.6,14 12,14.4 12,15C12,15.6 11.6,16 11,16M13,12C12.4,12 12,11.6 12,11C12,10.4 12.4,10 13,10C13.6,10 14,10.4 14,11C14,11.6 13.6,12 13,12M14,7H10V4H14V7Z",s2="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z",K3="M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z";function f(L){return M`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,16A1,1 0 0,1 2,15A1,1 0 0,1 3,14C3.82,14 4.47,14.08 5,14.21V12.3C4.54,12.12 3.95,12 3,12A1,1 0 0,1 2,11A1,1 0 0,1 3,10C3.82,10 4.47,10.08 5,10.21V8.3C4.54,8.12 3.95,8 3,8A1,1 0 0,1 2,7A1,1 0 0,1 3,6C3.82,6 4.47,6.08 5,6.21V4A2,2 0 0,1 7,2H17A2,2 0 0,1 19,4V6.16C20.78,6.47 21.54,7.13 21.71,7.29C22.1,7.68 22.1,8.32 21.71,8.71C21.32,9.1 20.8,9.09 20.29,8.71V8.71C20.29,8.71 19.25,8 17,8C15.74,8 14.91,8.41 13.95,8.9C12.91,9.41 11.74,10 10,10C9.64,10 9.31,10 9,9.96V7.95C9.3,8 9.63,8 10,8C11.26,8 12.09,7.59 13.05,7.11C14.09,6.59 15.27,6 17,6V4H7V20H17V18C18.5,18 18.97,18.29 19,18.31M17,10C15.27,10 14.09,10.59 13.05,11.11C12.09,11.59 11.26,12 10,12C9.63,12 9.3,12 9,11.95V13.96C9.31,14 9.64,14 10,14C11.74,14 12.91,13.41 13.95,12.9C14.91,12.42 15.74,12 17,12C19.25,12 20.29,12.71 20.29,12.71V12.71C20.8,13.1 21.32,13.1 21.71,12.71C22.1,12.32 22.1,11.69 21.71,11.29C21.5,11.08 20.25,10 17,10M17,14C15.27,14 14.09,14.59 13.05,15.11C12.09,15.59 11.26,16 10,16C9.63,16 9.3,16 9,15.95V17.96C9.31,18 9.64,18 10,18C11.74,18 12.91,17.41 13.95,16.9C14.91,16.42 15.74,16 17,16C19.25,16 20.29,16.71 20.29,16.71V16.71C20.8,17.1 21.32,17.1 21.71,16.71C22.1,16.32 22.1,15.69 21.71,15.29C21.5,15.08 20.25,14 17,14Z";var L3="M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z";var e3="M12,2L1,21H23M12,6L19.53,19H4.47M11,10V14H13V10M11,16V18H13V16";var r3="M13,20H11V8L5.5,13.5L4.08,12.08L12,4.16L19.92,12.08L18.5,13.5L13,8V20Z";var M3="M10 21H14C14 22.1 13.1 23 12 23S10 22.1 10 21M21 19V20H3V19L5 17V11C5 7.9 7 5.2 10 4.3V4C10 2.9 10.9 2 12 2S14 2.9 14 4V4.3C17 5.2 19 7.9 19 11V17L21 19M17 11C17 8.2 14.8 6 12 6S7 8.2 7 11V18H17V11Z";var J1="M13 4H11L10 2H14L13 4M19 13V22H5V13C5 10.24 7.24 8 10 8V6H9V5H15V6H14V8C16.76 8 19 10.24 19 13M17 13C17 11.35 15.65 10 14 10H10C8.35 10 7 11.35 7 13V20H17V13Z";var t3="M7 11H9V13H7V11M21 5V19C21 20.11 20.11 21 19 21H5C3.89 21 3 20.1 3 19V5C3 3.9 3.9 3 5 3H6V1H8V3H16V1H18V3H19C20.11 3 21 3.9 21 5M5 7H19V5H5V7M19 19V9H5V19H19M15 13V11H17V13H15M11 13V11H13V13H11M7 15H9V17H7V15M15 17V15H17V17H15M11 17V15H13V17H11Z";var i3="M20,4H16.83L15,2H9L7.17,4H4A2,2 0 0,0 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V6A2,2 0 0,0 20,4M20,18H4V6H8.05L9.88,4H14.12L15.95,6H20V18M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15Z";var a3="M12 2C6.5 2 2 6.5 2 12S6.5 22 12 22 22 17.5 22 12 17.5 2 12 2M12 20C7.59 20 4 16.41 4 12S7.59 4 12 4 20 7.59 20 12 16.41 20 12 20M16.59 7.58L10 14.17L7.41 11.59L6 13L10 17L18 9L16.59 7.58Z";var C2="M20,12A8,8 0 0,1 12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4C12.76,4 13.5,4.11 14.2,4.31L15.77,2.74C14.61,2.26 13.34,2 12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12M7.91,10.08L6.5,11.5L11,16L21,6L19.59,4.58L11,13.17L7.91,10.08Z";var A1="M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z";var o3="M19 14V16H16V14.28L19 14M19 13C19 11.9 18 11 16.8 11H10V10H5V21H10V13.91L19 13M5 9H10V7L15.36 5.21C15.74 5.09 16 4.73 16 4.33C16 3.68 15.36 3.23 14.75 3.45L5 7V9Z";var H2="M19.11,5H21V3H3V5H4.89C3.11,6.8 2,9.27 2,12C2,15.97 4.31,19.39 7.66,21H16.34C19.69,19.39 22,15.97 22,12C22,9.27 20.89,6.8 19.11,5M6.32,6.41L7.7,5H16.3L17.68,6.41C18.23,6.96 18.69,7.58 19.05,8.25C18,8.09 16.94,7.66 16,7C13.56,8.71 10.44,8.71 8,7C7.06,7.66 6,8.09 4.95,8.25C5.31,7.58 5.77,6.96 6.32,6.41M15.85,19H8.15C5.58,17.59 4,14.95 4,12C4,11.43 4.07,10.86 4.19,10.32C5.5,10.29 6.8,9.95 8,9.33C10.5,10.63 13.5,10.63 16,9.33C17.2,9.95 18.5,10.29 19.81,10.32C19.93,10.86 20,11.43 20,12C20,14.95 18.42,17.59 15.85,19M17,14.5C17,15.88 15.32,17 13.25,17C12.09,17 11.06,16.64 10.33,16.16C9.67,17 8.33,17 7,17C8.1,17 8.5,15.88 8.5,14.5C8.5,13.12 8.1,12 7,12C8.33,12 9.67,12 10.37,12.91C11.06,12.36 12.09,12 13.25,12C15.32,12 17,13.12 17,14.5Z";var A3="M5,19A1,1 0 0,0 6,20H18A1,1 0 0,0 19,19C19,18.79 18.93,18.59 18.82,18.43L13,8.35V4H11V8.35L5.18,18.43C5.07,18.59 5,18.79 5,19M6,22A3,3 0 0,1 3,19C3,18.4 3.18,17.84 3.5,17.37L9,7.81V6A1,1 0 0,1 8,5V4A2,2 0 0,1 10,2H14A2,2 0 0,1 16,4V5A1,1 0 0,1 15,6V7.81L20.5,17.37C20.82,17.84 21,18.4 21,19A3,3 0 0,1 18,22H6M13,16L14.34,14.66L16.27,18H7.73L10.39,13.39L13,16M12.5,12A0.5,0.5 0 0,1 13,12.5A0.5,0.5 0 0,1 12.5,13A0.5,0.5 0 0,1 12,12.5A0.5,0.5 0 0,1 12.5,12Z";var n3="M7,5H21V7H7V5M7,13V11H21V13H7M4,4.5A1.5,1.5 0 0,1 5.5,6A1.5,1.5 0 0,1 4,7.5A1.5,1.5 0 0,1 2.5,6A1.5,1.5 0 0,1 4,4.5M4,10.5A1.5,1.5 0 0,1 5.5,12A1.5,1.5 0 0,1 4,13.5A1.5,1.5 0 0,1 2.5,12A1.5,1.5 0 0,1 4,10.5M7,19V17H21V19H7M4,16.5A1.5,1.5 0 0,1 5.5,18A1.5,1.5 0 0,1 4,19.5A1.5,1.5 0 0,1 2.5,18A1.5,1.5 0 0,1 4,16.5Z";var V2="M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z";var k1="M12,2A7,7 0 0,1 19,9C19,11.38 17.81,13.47 16,14.74V17A1,1 0 0,1 15,18H9A1,1 0 0,1 8,17V14.74C6.19,13.47 5,11.38 5,9A7,7 0 0,1 12,2M9,21V20H15V21A1,1 0 0,1 14,22H10A1,1 0 0,1 9,21M12,4A5,5 0 0,0 7,9C7,11.05 8.23,12.81 10,13.58V16H14V13.58C15.77,12.81 17,11.05 17,9A5,5 0 0,0 12,4Z";var d3="M20,2A2,2 0 0,1 22,4V16A2,2 0 0,1 20,18H6L2,22V4C2,2.89 2.9,2 4,2H20M4,4V17.17L5.17,16H20V4H4M6,7H18V9H6V7M6,11H15V13H6V11Z";var y1="M15 3H5A2 2 0 0 0 3 5V19A2 2 0 0 0 5 21H19A2 2 0 0 0 21 19V9L15 3M19 19H5V5H14V10H19M17 14H7V12H17M14 17H7V15H14";var p3="M17.5 15.5C17.5 16.61 16.61 17.5 15.5 17.5S13.5 16.61 13.5 15.5 14.4 13.5 15.5 13.5 17.5 14.4 17.5 15.5M8.5 13.5C7.4 13.5 6.5 14.4 6.5 15.5S7.4 17.5 8.5 17.5 10.5 16.61 10.5 15.5 9.61 13.5 8.5 13.5M23 15V18C23 18.55 22.55 19 22 19H21V20C21 21.11 20.11 22 19 22H5C3.9 22 3 21.11 3 20V19H2C1.45 19 1 18.55 1 18V15C1 14.45 1.45 14 2 14H3C3 10.13 6.13 7 10 7H11V5.73C10.4 5.39 10 4.74 10 4C10 2.9 10.9 2 12 2S14 2.9 14 4C14 4.74 13.6 5.39 13 5.73V7H14C17.87 7 21 10.13 21 14H22C22.55 14 23 14.45 23 15M21 16H19V14C19 11.24 16.76 9 14 9H10C7.24 9 5 11.24 5 14V16H3V17H5V20H19V17H21V16Z";var n1="M2,22V20C2,20 7,18 12,18C17,18 22,20 22,20V22H2M11.3,9.1C10.1,5.2 4,6.1 4,6.1C4,6.1 4.2,13.9 9.9,12.7C9.5,9.8 8,9 8,9C10.8,9 11,12.4 11,12.4V17C11.3,17 11.7,17 12,17C12.3,17 12.7,17 13,17V12.8C13,12.8 13,8.9 16,7.9C16,7.9 14,10.9 14,12.9C21,13.6 21,4 21,4C21,4 12.1,3 11.3,9.1Z";var l3="M8 13C6.14 13 4.59 14.28 4.14 16H2V18H4.14C4.59 19.72 6.14 21 8 21S11.41 19.72 11.86 18H22V16H11.86C11.41 14.28 9.86 13 8 13M8 19C6.9 19 6 18.1 6 17C6 15.9 6.9 15 8 15S10 15.9 10 17C10 18.1 9.1 19 8 19M19.86 6C19.41 4.28 17.86 3 16 3S12.59 4.28 12.14 6H2V8H12.14C12.59 9.72 14.14 11 16 11S19.41 9.72 19.86 8H22V6H19.86M16 9C14.9 9 14 8.1 14 7C14 5.9 14.9 5 16 5S18 5.9 18 7C18 8.1 17.1 9 16 9Z";var L2="M12,3.77L11.25,4.61C11.25,4.61 9.97,6.06 8.68,7.94C7.39,9.82 6,12.07 6,14.23A6,6 0 0,0 12,20.23A6,6 0 0,0 18,14.23C18,12.07 16.61,9.82 15.32,7.94C14.03,6.06 12.75,4.61 12.75,4.61L12,3.77M12,6.9C12.44,7.42 12.84,7.85 13.68,9.07C14.89,10.83 16,13.07 16,14.23C16,16.45 14.22,18.23 12,18.23C9.78,18.23 8,16.45 8,14.23C8,13.07 9.11,10.83 10.32,9.07C11.16,7.85 11.56,7.42 12,6.9Z";var m3="M20,12H22V14H20C18.62,14 17.26,13.65 16,13C13.5,14.3 10.5,14.3 8,13C6.74,13.65 5.37,14 4,14H2V12H4C5.39,12 6.78,11.53 8,10.67C10.44,12.38 13.56,12.38 16,10.67C17.22,11.53 18.61,12 20,12M20,6H22V8H20C18.62,8 17.26,7.65 16,7C13.5,8.3 10.5,8.3 8,7C6.74,7.65 5.37,8 4,8H2V6H4C5.39,6 6.78,5.53 8,4.67C10.44,6.38 13.56,6.38 16,4.67C17.22,5.53 18.61,6 20,6M20,18H22V20H20C18.62,20 17.26,19.65 16,19C13.5,20.3 10.5,20.3 8,19C6.74,19.65 5.37,20 4,20H2V18H4C5.39,18 6.78,17.53 8,16.67C10.44,18.38 13.56,18.38 16,16.67C17.22,17.53 18.61,18 20,18Z";var s3="M3.55 19.09L4.96 20.5L6.76 18.71L5.34 17.29M12 6C8.69 6 6 8.69 6 12S8.69 18 12 18 18 15.31 18 12C18 8.68 15.31 6 12 6M20 13H23V11H20M17.24 18.71L19.04 20.5L20.45 19.09L18.66 17.29M20.45 5L19.04 3.6L17.24 5.39L18.66 6.81M13 1H11V4H13M6.76 5.39L4.96 3.6L3.55 5L5.34 6.81L6.76 5.39M1 13H4V11H1M13 20H11V23H13";var e2=globalThis,r2=e2.ShadowRoot&&(e2.ShadyCSS===void 0||e2.ShadyCSS.nativeShadow)&&"adoptedStyleSheets"in Document.prototype&&"replace"in CSSStyleSheet.prototype,I2=Symbol(),v3=new WeakMap,b1=class{constructor(C,H,V){if(this._$cssResult$=!0,V!==I2)throw Error("CSSResult is not constructable. Use `unsafeCSS` or `css` instead.");this.cssText=C,this.t=H}get styleSheet(){let C=this.o,H=this.t;if(r2&&C===void 0){let V=H!==void 0&&H.length===1;V&&(C=v3.get(H)),C===void 0&&((this.o=C=new CSSStyleSheet).replaceSync(this.cssText),V&&v3.set(H,C))}return C}toString(){return this.cssText}},x3=L=>new b1(typeof L=="string"?L:L+"",void 0,I2),l=(L,...C)=>{let H=L.length===1?L[0]:C.reduce((V,e,r)=>V+(t=>{if(t._$cssResult$===!0)return t.cssText;if(typeof t=="number")return t;throw Error("Value passed to 'css' function must be a 'css' function result: "+t+". Use 'unsafeCSS' to pass non-literal values, but take care to ensure page security.")})(e)+L[r+1],L[0]);return new b1(H,L,I2)},c3=(L,C)=>{if(r2)L.adoptedStyleSheets=C.map(H=>H instanceof CSSStyleSheet?H:H.styleSheet);else for(let H of C){let V=document.createElement("style"),e=e2.litNonce;e!==void 0&&V.setAttribute("nonce",e),V.textContent=H.cssText,L.appendChild(V)}},W2=r2?L=>L:L=>L instanceof CSSStyleSheet?(C=>{let H="";for(let V of C.cssRules)H+=V.cssText;return x3(H)})(L):L;var{is:a7,defineProperty:o7,getOwnPropertyDescriptor:A7,getOwnPropertyNames:n7,getOwnPropertySymbols:d7,getPrototypeOf:p7}=Object,M2=globalThis,u3=M2.trustedTypes,l7=u3?u3.emptyScript:"",m7=M2.reactiveElementPolyfillSupport,w1=(L,C)=>L,U2={toAttribute(L,C){switch(C){case Boolean:L=L?l7:null;break;case Object:case Array:L=L==null?L:JSON.stringify(L)}return L},fromAttribute(L,C){let H=L;switch(C){case Boolean:H=L!==null;break;case Number:H=L===null?null:Number(L);break;case Object:case Array:try{H=JSON.parse(L)}catch{H=null}}return H}},S3=(L,C)=>!a7(L,C),Z3={attribute:!0,type:String,converter:U2,reflect:!1,useDefault:!1,hasChanged:S3};Symbol.metadata??=Symbol("metadata"),M2.litPropertyMetadata??=new WeakMap;var G=class extends HTMLElement{static addInitializer(C){this._$Ei(),(this.l??=[]).push(C)}static get observedAttributes(){return this.finalize(),this._$Eh&&[...this._$Eh.keys()]}static createProperty(C,H=Z3){if(H.state&&(H.attribute=!1),this._$Ei(),this.prototype.hasOwnProperty(C)&&((H=Object.create(H)).wrapped=!0),this.elementProperties.set(C,H),!H.noAccessor){let V=Symbol(),e=this.getPropertyDescriptor(C,V,H);e!==void 0&&o7(this.prototype,C,e)}}static getPropertyDescriptor(C,H,V){let{get:e,set:r}=A7(this.prototype,C)??{get(){return this[H]},set(t){this[H]=t}};return{get:e,set(t){let o=e?.call(this);r?.call(this,t),this.requestUpdate(C,o,V)},configurable:!0,enumerable:!0}}static getPropertyOptions(C){return this.elementProperties.get(C)??Z3}static _$Ei(){if(this.hasOwnProperty(w1("elementProperties")))return;let C=p7(this);C.finalize(),C.l!==void 0&&(this.l=[...C.l]),this.elementProperties=new Map(C.elementProperties)}static finalize(){if(this.hasOwnProperty(w1("finalized")))return;if(this.finalized=!0,this._$Ei(),this.hasOwnProperty(w1("properties"))){let H=this.properties,V=[...n7(H),...d7(H)];for(let e of V)this.createProperty(e,H[e])}let C=this[Symbol.metadata];if(C!==null){let H=litPropertyMetadata.get(C);if(H!==void 0)for(let[V,e]of H)this.elementProperties.set(V,e)}this._$Eh=new Map;for(let[H,V]of this.elementProperties){let e=this._$Eu(H,V);e!==void 0&&this._$Eh.set(e,H)}this.elementStyles=this.finalizeStyles(this.styles)}static finalizeStyles(C){let H=[];if(Array.isArray(C)){let V=new Set(C.flat(1/0).reverse());for(let e of V)H.unshift(W2(e))}else C!==void 0&&H.push(W2(C));return H}static _$Eu(C,H){let V=H.attribute;return V===!1?void 0:typeof V=="string"?V:typeof C=="string"?C.toLowerCase():void 0}constructor(){super(),this._$Ep=void 0,this.isUpdatePending=!1,this.hasUpdated=!1,this._$Em=null,this._$Ev()}_$Ev(){this._$ES=new Promise(C=>this.enableUpdating=C),this._$AL=new Map,this._$E_(),this.requestUpdate(),this.constructor.l?.forEach(C=>C(this))}addController(C){(this._$EO??=new Set).add(C),this.renderRoot!==void 0&&this.isConnected&&C.hostConnected?.()}removeController(C){this._$EO?.delete(C)}_$E_(){let C=new Map,H=this.constructor.elementProperties;for(let V of H.keys())this.hasOwnProperty(V)&&(C.set(V,this[V]),delete this[V]);C.size>0&&(this._$Ep=C)}createRenderRoot(){let C=this.shadowRoot??this.attachShadow(this.constructor.shadowRootOptions);return c3(C,this.constructor.elementStyles),C}connectedCallback(){this.renderRoot??=this.createRenderRoot(),this.enableUpdating(!0),this._$EO?.forEach(C=>C.hostConnected?.())}enableUpdating(C){}disconnectedCallback(){this._$EO?.forEach(C=>C.hostDisconnected?.())}attributeChangedCallback(C,H,V){this._$AK(C,V)}_$ET(C,H){let V=this.constructor.elementProperties.get(C),e=this.constructor._$Eu(C,V);if(e!==void 0&&V.reflect===!0){let r=(V.converter?.toAttribute!==void 0?V.converter:U2).toAttribute(H,V.type);this._$Em=C,r==null?this.removeAttribute(e):this.setAttribute(e,r),this._$Em=null}}_$AK(C,H){let V=this.constructor,e=V._$Eh.get(C);if(e!==void 0&&this._$Em!==e){let r=V.getPropertyOptions(e),t=typeof r.converter=="function"?{fromAttribute:r.converter}:r.converter?.fromAttribute!==void 0?r.converter:U2;this._$Em=e;let o=t.fromAttribute(H,r.type);this[e]=o??this._$Ej?.get(e)??o,this._$Em=null}}requestUpdate(C,H,V,e=!1,r){if(C!==void 0){let t=this.constructor;if(e===!1&&(r=this[C]),V??=t.getPropertyOptions(C),!((V.hasChanged??S3)(r,H)||V.useDefault&&V.reflect&&r===this._$Ej?.get(C)&&!this.hasAttribute(t._$Eu(C,V))))return;this.C(C,H,V)}this.isUpdatePending===!1&&(this._$ES=this._$EP())}C(C,H,{useDefault:V,reflect:e,wrapped:r},t){V&&!(this._$Ej??=new Map).has(C)&&(this._$Ej.set(C,t??H??this[C]),r!==!0||t!==void 0)||(this._$AL.has(C)||(this.hasUpdated||V||(H=void 0),this._$AL.set(C,H)),e===!0&&this._$Em!==C&&(this._$Eq??=new Set).add(C))}async _$EP(){this.isUpdatePending=!0;try{await this._$ES}catch(H){Promise.reject(H)}let C=this.scheduleUpdate();return C!=null&&await C,!this.isUpdatePending}scheduleUpdate(){return this.performUpdate()}performUpdate(){if(!this.isUpdatePending)return;if(!this.hasUpdated){if(this.renderRoot??=this.createRenderRoot(),this._$Ep){for(let[e,r]of this._$Ep)this[e]=r;this._$Ep=void 0}let V=this.constructor.elementProperties;if(V.size>0)for(let[e,r]of V){let{wrapped:t}=r,o=this[e];t!==!0||this._$AL.has(e)||o===void 0||this.C(e,void 0,r,o)}}let C=!1,H=this._$AL;try{C=this.shouldUpdate(H),C?(this.willUpdate(H),this._$EO?.forEach(V=>V.hostUpdate?.()),this.update(H)):this._$EM()}catch(V){throw C=!1,this._$EM(),V}C&&this._$AE(H)}willUpdate(C){}_$AE(C){this._$EO?.forEach(H=>H.hostUpdated?.()),this.hasUpdated||(this.hasUpdated=!0,this.firstUpdated(C)),this.updated(C)}_$EM(){this._$AL=new Map,this.isUpdatePending=!1}get updateComplete(){return this.getUpdateComplete()}getUpdateComplete(){return this._$ES}shouldUpdate(C){return!0}update(C){this._$Eq&&=this._$Eq.forEach(H=>this._$ET(H,this[H])),this._$EM()}updated(C){}firstUpdated(C){}};G.elementStyles=[],G.shadowRootOptions={mode:"open"},G[w1("elementProperties")]=new Map,G[w1("finalized")]=new Map,m7?.({ReactiveElement:G}),(M2.reactiveElementVersions??=[]).push("2.1.2");var Q2=globalThis,h3=L=>L,t2=Q2.trustedTypes,g3=t2?t2.createPolicy("lit-html",{createHTML:L=>L}):void 0,z2="$lit$",Q=`lit$${Math.random().toFixed(9).slice(2)}$`,K2="?"+Q,s7=`<${K2}>`,V1=document,P1=()=>V1.createComment(""),$1=L=>L===null||typeof L!="object"&&typeof L!="function",q2=Array.isArray,w3=L=>q2(L)||typeof L?.[Symbol.iterator]=="function",G2=`[ 	
+\f\r]`,T1=/<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g,f3=/-->/g,O3=/>/g,C1=RegExp(`>|${G2}(?:([^\\s"'>=/]+)(${G2}*=${G2}*(?:[^ 	
+\f\r"'\`<>=]|("|')|))|$)`,"g"),k3=/'/g,y3=/"/g,T3=/^(?:script|style|textarea|title)$/i,j2=L=>(C,...H)=>({_$litType$:L,strings:C,values:H}),M=j2(1),P=j2(2),p9=j2(3),O=Symbol.for("lit-noChange"),a=Symbol.for("lit-nothing"),b3=new WeakMap,H1=V1.createTreeWalker(V1,129);function P3(L,C){if(!q2(L)||!L.hasOwnProperty("raw"))throw Error("invalid template strings array");return g3!==void 0?g3.createHTML(C):C}var $3=(L,C)=>{let H=L.length-1,V=[],e,r=C===2?"<svg>":C===3?"<math>":"",t=T1;for(let o=0;o<H;o++){let i=L[o],A,d,n=-1,x=0;for(;x<i.length&&(t.lastIndex=x,d=t.exec(i),d!==null);)x=t.lastIndex,t===T1?d[1]==="!--"?t=f3:d[1]!==void 0?t=O3:d[2]!==void 0?(T3.test(d[2])&&(e=RegExp("</"+d[2],"g")),t=C1):d[3]!==void 0&&(t=C1):t===C1?d[0]===">"?(t=e??T1,n=-1):d[1]===void 0?n=-2:(n=t.lastIndex-d[2].length,A=d[1],t=d[3]===void 0?C1:d[3]==='"'?y3:k3):t===y3||t===k3?t=C1:t===f3||t===O3?t=T1:(t=C1,e=void 0);let c=t===C1&&L[o+1].startsWith("/>")?" ":"";r+=t===T1?i+s7:n>=0?(V.push(A),i.slice(0,n)+z2+i.slice(n)+Q+c):i+Q+(n===-2?o:c)}return[P3(L,r+(L[H]||"<?>")+(C===2?"</svg>":C===3?"</math>":"")),V]},B1=class L{constructor({strings:C,_$litType$:H},V){let e;this.parts=[];let r=0,t=0,o=C.length-1,i=this.parts,[A,d]=$3(C,H);if(this.el=L.createElement(A,V),H1.currentNode=this.el.content,H===2||H===3){let n=this.el.content.firstChild;n.replaceWith(...n.childNodes)}for(;(e=H1.nextNode())!==null&&i.length<o;){if(e.nodeType===1){if(e.hasAttributes())for(let n of e.getAttributeNames())if(n.endsWith(z2)){let x=d[t++],c=e.getAttribute(n).split(Q),g=/([.?@])?(.*)/.exec(x);i.push({type:1,index:r,name:g[2],strings:c,ctor:g[1]==="."?a2:g[1]==="?"?o2:g[1]==="@"?A2:e1}),e.removeAttribute(n)}else n.startsWith(Q)&&(i.push({type:6,index:r}),e.removeAttribute(n));if(T3.test(e.tagName)){let n=e.textContent.split(Q),x=n.length-1;if(x>0){e.textContent=t2?t2.emptyScript:"";for(let c=0;c<x;c++)e.append(n[c],P1()),H1.nextNode(),i.push({type:2,index:++r});e.append(n[x],P1())}}}else if(e.nodeType===8)if(e.data===K2)i.push({type:2,index:r});else{let n=-1;for(;(n=e.data.indexOf(Q,n+1))!==-1;)i.push({type:7,index:r}),n+=Q.length-1}r++}}static createElement(C,H){let V=V1.createElement("template");return V.innerHTML=C,V}};function L1(L,C,H=L,V){if(C===O)return C;let e=V!==void 0?H._$Co?.[V]:H._$Cl,r=$1(C)?void 0:C._$litDirective$;return e?.constructor!==r&&(e?._$AO?.(!1),r===void 0?e=void 0:(e=new r(L),e._$AT(L,H,V)),V!==void 0?(H._$Co??=[])[V]=e:H._$Cl=e),e!==void 0&&(C=L1(L,e._$AS(L,C.values),e,V)),C}var i2=class{constructor(C,H){this._$AV=[],this._$AN=void 0,this._$AD=C,this._$AM=H}get parentNode(){return this._$AM.parentNode}get _$AU(){return this._$AM._$AU}u(C){let{el:{content:H},parts:V}=this._$AD,e=(C?.creationScope??V1).importNode(H,!0);H1.currentNode=e;let r=H1.nextNode(),t=0,o=0,i=V[0];for(;i!==void 0;){if(t===i.index){let A;i.type===2?A=new d1(r,r.nextSibling,this,C):i.type===1?A=new i.ctor(r,i.name,i.strings,this,C):i.type===6&&(A=new n2(r,this,C)),this._$AV.push(A),i=V[++o]}t!==i?.index&&(r=H1.nextNode(),t++)}return H1.currentNode=V1,e}p(C){let H=0;for(let V of this._$AV)V!==void 0&&(V.strings!==void 0?(V._$AI(C,V,H),H+=V.strings.length-2):V._$AI(C[H])),H++}},d1=class L{get _$AU(){return this._$AM?._$AU??this._$Cv}constructor(C,H,V,e){this.type=2,this._$AH=a,this._$AN=void 0,this._$AA=C,this._$AB=H,this._$AM=V,this.options=e,this._$Cv=e?.isConnected??!0}get parentNode(){let C=this._$AA.parentNode,H=this._$AM;return H!==void 0&&C?.nodeType===11&&(C=H.parentNode),C}get startNode(){return this._$AA}get endNode(){return this._$AB}_$AI(C,H=this){C=L1(this,C,H),$1(C)?C===a||C==null||C===""?(this._$AH!==a&&this._$AR(),this._$AH=a):C!==this._$AH&&C!==O&&this._(C):C._$litType$!==void 0?this.$(C):C.nodeType!==void 0?this.T(C):w3(C)?this.k(C):this._(C)}O(C){return this._$AA.parentNode.insertBefore(C,this._$AB)}T(C){this._$AH!==C&&(this._$AR(),this._$AH=this.O(C))}_(C){this._$AH!==a&&$1(this._$AH)?this._$AA.nextSibling.data=C:this.T(V1.createTextNode(C)),this._$AH=C}$(C){let{values:H,_$litType$:V}=C,e=typeof V=="number"?this._$AC(C):(V.el===void 0&&(V.el=B1.createElement(P3(V.h,V.h[0]),this.options)),V);if(this._$AH?._$AD===e)this._$AH.p(H);else{let r=new i2(e,this),t=r.u(this.options);r.p(H),this.T(t),this._$AH=r}}_$AC(C){let H=b3.get(C.strings);return H===void 0&&b3.set(C.strings,H=new B1(C)),H}k(C){q2(this._$AH)||(this._$AH=[],this._$AR());let H=this._$AH,V,e=0;for(let r of C)e===H.length?H.push(V=new L(this.O(P1()),this.O(P1()),this,this.options)):V=H[e],V._$AI(r),e++;e<H.length&&(this._$AR(V&&V._$AB.nextSibling,e),H.length=e)}_$AR(C=this._$AA.nextSibling,H){for(this._$AP?.(!1,!0,H);C!==this._$AB;){let V=h3(C).nextSibling;h3(C).remove(),C=V}}setConnected(C){this._$AM===void 0&&(this._$Cv=C,this._$AP?.(C))}},e1=class{get tagName(){return this.element.tagName}get _$AU(){return this._$AM._$AU}constructor(C,H,V,e,r){this.type=1,this._$AH=a,this._$AN=void 0,this.element=C,this.name=H,this._$AM=e,this.options=r,V.length>2||V[0]!==""||V[1]!==""?(this._$AH=Array(V.length-1).fill(new String),this.strings=V):this._$AH=a}_$AI(C,H=this,V,e){let r=this.strings,t=!1;if(r===void 0)C=L1(this,C,H,0),t=!$1(C)||C!==this._$AH&&C!==O,t&&(this._$AH=C);else{let o=C,i,A;for(C=r[0],i=0;i<r.length-1;i++)A=L1(this,o[V+i],H,i),A===O&&(A=this._$AH[i]),t||=!$1(A)||A!==this._$AH[i],A===a?C=a:C!==a&&(C+=(A??"")+r[i+1]),this._$AH[i]=A}t&&!e&&this.j(C)}j(C){C===a?this.element.removeAttribute(this.name):this.element.setAttribute(this.name,C??"")}},a2=class extends e1{constructor(){super(...arguments),this.type=3}j(C){this.element[this.name]=C===a?void 0:C}},o2=class extends e1{constructor(){super(...arguments),this.type=4}j(C){this.element.toggleAttribute(this.name,!!C&&C!==a)}},A2=class extends e1{constructor(C,H,V,e,r){super(C,H,V,e,r),this.type=5}_$AI(C,H=this){if((C=L1(this,C,H,0)??a)===O)return;let V=this._$AH,e=C===a&&V!==a||C.capture!==V.capture||C.once!==V.once||C.passive!==V.passive,r=C!==a&&(V===a||e);e&&this.element.removeEventListener(this.name,this,V),r&&this.element.addEventListener(this.name,this,C),this._$AH=C}handleEvent(C){typeof this._$AH=="function"?this._$AH.call(this.options?.host??this.element,C):this._$AH.handleEvent(C)}},n2=class{constructor(C,H,V){this.element=C,this.type=6,this._$AN=void 0,this._$AM=H,this.options=V}get _$AU(){return this._$AM._$AU}_$AI(C){L1(this,C)}},B3={M:z2,P:Q,A:K2,C:1,L:$3,R:i2,D:w3,V:L1,I:d1,H:e1,N:o2,U:A2,B:a2,F:n2},v7=Q2.litHtmlPolyfillSupport;v7?.(B1,d1),(Q2.litHtmlVersions??=[]).push("3.3.3");var R3=(L,C,H)=>{let V=H?.renderBefore??C,e=V._$litPart$;if(e===void 0){let r=H?.renderBefore??null;V._$litPart$=e=new d1(C.insertBefore(P1(),r),r,void 0,H??{})}return e._$AI(L),e};var Y2=globalThis,h=class extends G{constructor(){super(...arguments),this.renderOptions={host:this},this._$Do=void 0}createRenderRoot(){let C=super.createRenderRoot();return this.renderOptions.renderBefore??=C.firstChild,C}update(C){let H=this.render();this.hasUpdated||(this.renderOptions.isConnected=this.isConnected),super.update(C),this._$Do=R3(H,this.renderRoot,this.renderOptions)}connectedCallback(){super.connectedCallback(),this._$Do?.setConnected(!0)}disconnectedCallback(){super.disconnectedCallback(),this._$Do?.setConnected(!1)}render(){return O}};h._$litElement$=!0,h.finalized=!0,Y2.litElementHydrateSupport?.({LitElement:h});var x7=Y2.litElementPolyfillSupport;x7?.({LitElement:h});(Y2.litElementVersions??=[]).push("4.2.2");var B={ATTRIBUTE:1,CHILD:2,PROPERTY:3,BOOLEAN_ATTRIBUTE:4,EVENT:5,ELEMENT:6},K=L=>(...C)=>({_$litDirective$:L,values:C}),N=class{constructor(C){}get _$AU(){return this._$AM._$AU}_$AT(C,H,V){this._$Ct=C,this._$AM=H,this._$Ci=V}_$AS(C,H){return this.update(C,H)}update(C,H){return this.render(...H)}};var{I:c7}=B3,F3=L=>L;var D3=L=>L.strings===void 0,E3=()=>document.createComment(""),p1=(L,C,H)=>{let V=L._$AA.parentNode,e=C===void 0?L._$AB:C._$AA;if(H===void 0){let r=V.insertBefore(E3(),e),t=V.insertBefore(E3(),e);H=new c7(r,t,L,L.options)}else{let r=H._$AB.nextSibling,t=H._$AM,o=t!==L;if(o){let i;H._$AQ?.(L),H._$AM=L,H._$AP!==void 0&&(i=L._$AU)!==t._$AU&&H._$AP(i)}if(r!==e||o){let i=H._$AA;for(;i!==r;){let A=F3(i).nextSibling;F3(V).insertBefore(i,e),i=A}}}return H},q=(L,C,H=L)=>(L._$AI(C,H),L),u7={},l1=(L,C=u7)=>L._$AH=C,N3=L=>L._$AH,d2=L=>{L._$AR(),L._$AA.remove()};var _3=K(class extends N{constructor(){super(...arguments),this.key=a}render(L,C){return this.key=L,C}update(L,[C,H]){return C!==this.key&&(l1(L),this.key=C),H}});var p2=class{constructor(C,H=Intl.DateTimeFormat().resolvedOptions().timeZone,V){this.connection=C;this.timeZone=H;this.entryId=V}call(C,H={}){return this.send({type:`tankkeeper/${C}`,args:H})}accept(C){return this.send({type:"tankkeeper/accept_proposal",proposal_id:C})}reject(C){return this.send({type:"tankkeeper/reject_proposal",proposal_id:C})}acceptFinding(C){return this.send({type:"tankkeeper/accept_finding",check_id:C})}rejectFinding(C){return this.send({type:"tankkeeper/reject_finding",check_id:C})}chatAgent(){return this.send({type:"tankkeeper/chat_agent"})}converse(C,H,V){return this.send({type:"conversation/process",text:C,conversation_id:H,agent_id:V})}send(C){return this.connection.sendMessagePromise(C)}};function l2(L){return Object(L).code==="not_found"}function r1(L){return typeof L=="object"&&L!==null&&"message"in L?String(L.message):String(L)}var R1=L=>L??a;var R="M20.71,7.04C21.1,6.65 21.1,6 20.71,5.63L18.37,3.29C18,2.9 17.35,2.9 16.96,3.29L15.12,5.12L18.87,8.87M3,17.25V21H6.75L17.81,9.93L14.06,6.18L3,17.25Z",M1="M13.5,8H12V13L16.28,15.54L17,14.33L13.5,12.25V8M13,3A9,9 0 0,0 4,12H1L4.96,16.03L9,12H6A7,7 0 0,1 13,5A7,7 0 0,1 20,12A7,7 0 0,1 13,19C11.07,19 9.32,18.21 8.06,16.94L6.64,18.36C8.27,20 10.5,21 13,21A9,9 0 0,0 22,12A9,9 0 0,0 13,3",F="M19,4H15.5L14.5,3H9.5L8.5,4H5V6H19M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19Z",I3="M15,16H19V18H15V16M15,8H22V10H15V8M15,12H21V14H15V12M3,18A2,2 0 0,0 5,20H11A2,2 0 0,0 13,18V8H3V18M14,5H11L10,4H6L5,5H2V7H14V5Z",k="M19,13H13V19H11V13H5V11H11V5H13V11H19V13Z",m1="M12.5,8C9.85,8 7.45,9 5.6,10.6L2,7V16H11L7.38,12.38C8.77,11.22 10.54,10.5 12.5,10.5C16.04,10.5 19.05,12.81 20.1,16L22.47,15.22C21.08,11.03 17.15,8 12.5,8Z",w="M21,7L9,19L3.5,13.5L4.91,12.09L9,16.17L19.59,5.59L21,7Z",y="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z",s1="M12,3C6.5,3 2,6.58 2,11C2.05,13.15 3.06,15.17 4.75,16.5C4.75,17.1 4.33,18.67 2,21C4.37,20.89 6.64,20 8.47,18.5C9.61,18.83 10.81,19 12,19C17.5,19 22,15.42 22,11C22,6.58 17.5,3 12,3M12,17C7.58,17 4,14.31 4,11C4,7.69 7.58,5 12,5C16.42,5 20,7.69 20,11C20,14.31 16.42,17 12,17Z",W3="M18 14H20V17H23V19H20V22H18V19H15V17H18V14M12 3C17.5 3 22 6.58 22 11C22 11.58 21.92 12.14 21.78 12.68C20.95 12.25 20 12 19 12C15.69 12 13 14.69 13 18L13.08 18.95L12 19C10.76 19 9.57 18.82 8.47 18.5C5.55 21 2 21 2 21C4.33 18.67 4.7 17.1 4.75 16.5C3.05 15.07 2 13.14 2 11C2 6.58 6.5 3 12 3Z",U3="M17,12V3A1,1 0 0,0 16,2H3A1,1 0 0,0 2,3V17L6,13H16A1,1 0 0,0 17,12M21,6H19V15H6V17A1,1 0 0,0 7,18H18L22,22V7A1,1 0 0,0 21,6Z",v1="M2,21L23,12L2,3V10L17,12L2,14V21Z",m2="M16,18H18V6H16M6,18L14.5,12L6,6V18Z",x1="M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z",s2="M9.5,3A6.5,6.5 0 0,1 16,9.5C16,11.11 15.41,12.59 14.44,13.73L14.71,14H15.5L20.5,19L19,20.5L14,15.5V14.71L13.73,14.44C12.59,15.41 11.11,16 9.5,16A6.5,6.5 0 0,1 3,9.5A6.5,6.5 0 0,1 9.5,3M9.5,5C7,5 5,7 5,9.5C5,12 7,14 9.5,14C12,14 14,12 14,9.5C14,7 12,5 9.5,5Z",G3="M17 22V20H20V17H22V20.5C22 20.89 21.84 21.24 21.54 21.54C21.24 21.84 20.89 22 20.5 22H17M7 22H3.5C3.11 22 2.76 21.84 2.46 21.54C2.16 21.24 2 20.89 2 20.5V17H4V20H7V22M17 2H20.5C20.89 2 21.24 2.16 21.54 2.46C21.84 2.76 22 3.11 22 3.5V7H20V4H17V2M7 2V4H4V7H2V3.5C2 3.11 2.16 2.76 2.46 2.46C2.76 2.16 3.11 2 3.5 2H7M10.5 6C13 6 15 8 15 10.5C15 11.38 14.75 12.2 14.31 12.9L17.57 16.16L16.16 17.57L12.9 14.31C12.2 14.75 11.38 15 10.5 15C8 15 6 13 6 10.5C6 8 8 6 10.5 6M10.5 8C9.12 8 8 9.12 8 10.5C8 11.88 9.12 13 10.5 13C11.88 13 13 11.88 13 10.5C13 9.12 11.88 8 10.5 8Z",Q3="M4,11V13H16L10.5,18.5L11.92,19.92L19.84,12L11.92,4.08L10.5,5.5L16,11H4Z",z3="M15 16L11 20H21V16H15M12.06 7.19L3 16.25V20H6.75L15.81 10.94L12.06 7.19M5.92 18H5V17.08L12.06 10L13 10.94L5.92 18M18.71 8.04C19.1 7.65 19.1 7 18.71 6.63L16.37 4.29C16.17 4.09 15.92 4 15.66 4C15.41 4 15.15 4.1 14.96 4.29L13.13 6.12L16.88 9.87L18.71 8.04Z",c1="M4,4H7L9,2H15L17,4H20A2,2 0 0,1 22,6V18A2,2 0 0,1 20,20H4A2,2 0 0,1 2,18V6A2,2 0 0,1 4,4M12,7A5,5 0 0,0 7,12A5,5 0 0,0 12,17A5,5 0 0,0 17,12A5,5 0 0,0 12,7M12,9A3,3 0 0,1 15,12A3,3 0 0,1 12,15A3,3 0 0,1 9,12A3,3 0 0,1 12,9Z",K3="M22,16V4A2,2 0 0,0 20,2H8A2,2 0 0,0 6,4V16A2,2 0 0,0 8,18H20A2,2 0 0,0 22,16M11,12L13.03,14.71L16,11L20,16H8M2,6V20A2,2 0 0,0 4,22H18V20H4V6",q3="M23,10C23,8.89 22.1,8 21,8H14.68L15.64,3.43C15.66,3.33 15.67,3.22 15.67,3.11C15.67,2.7 15.5,2.32 15.23,2.05L14.17,1L7.59,7.58C7.22,7.95 7,8.45 7,9V19A2,2 0 0,0 9,21H18C18.83,21 19.54,20.5 19.84,19.78L22.86,12.73C22.95,12.5 23,12.26 23,12V10M1,21H5V9H1V21Z",v2="M15,9H5V5H15M12,19A3,3 0 0,1 9,16A3,3 0 0,1 12,13A3,3 0 0,1 15,16A3,3 0 0,1 12,19M17,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V7L17,3Z",X2="M21,9L17,5V8H10V10H17V13M7,11L3,15L7,19V16H14V14H7V11Z",j="M19.35,11.72L17.22,13.85L15.81,12.43L8.1,20.14L3.5,22L2,20.5L3.86,15.9L11.57,8.19L10.15,6.78L12.28,4.65L19.35,11.72M16.76,3C17.93,1.83 19.83,1.83 21,3C22.17,4.17 22.17,6.07 21,7.24L19.08,9.16L14.84,4.92L16.76,3M5.56,17.03L4.5,19.5L6.97,18.44L14.4,11L13,9.6L5.56,17.03Z",Y="M7,2V4H8V18A4,4 0 0,0 12,22A4,4 0 0,0 16,18V4H17V2H7M11,16C10.4,16 10,15.6 10,15C10,14.4 10.4,14 11,14C11.6,14 12,14.4 12,15C12,15.6 11.6,16 11,16M13,12C12.4,12 12,11.6 12,11C12,10.4 12.4,10 13,10C13.6,10 14,10.4 14,11C14,11.6 13.6,12 13,12M14,7H10V4H14V7Z",x2="M7.41,8.58L12,13.17L16.59,8.58L18,10L12,16L6,10L7.41,8.58Z",j3="M7.41,15.41L12,10.83L16.59,15.41L18,14L12,8L6,14L7.41,15.41Z";function f(L){return M`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
     ${P`<path d=${L}></path>`}
   </svg>`}function m(L){let C=L.disabled===!0;return M`<ha-icon-button
     class=${L.className}
@@ -40,7 +40,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
     align-items: center;
     gap: 2px;
   }
-`,q3="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z";var x7="tk-dialog-closed",X2=class extends h{static{this.properties={heading:{},wide:{type:Boolean,reflect:!0}}}static{this.styles=[_,l`
+`,Y3="M12,16A2,2 0 0,1 14,18A2,2 0 0,1 12,20A2,2 0 0,1 10,18A2,2 0 0,1 12,16M12,10A2,2 0 0,1 14,12A2,2 0 0,1 12,14A2,2 0 0,1 10,12A2,2 0 0,1 12,10M12,4A2,2 0 0,1 14,6A2,2 0 0,1 12,8A2,2 0 0,1 10,6A2,2 0 0,1 12,4Z";var Z7="tk-dialog-closed",J2=class extends h{static{this.properties={heading:{},wide:{type:Boolean,reflect:!0}}}static{this.styles=[_,l`
       dialog {
         box-sizing: border-box;
         width: min(480px, calc(100vw - 32px));
@@ -71,16 +71,16 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       }
     `]}constructor(){super(),this.heading="",this.wide=!1}get dialog(){return this.renderRoot.querySelector("dialog")}firstUpdated(){this.dialog?.showModal()}close(){this.dialog?.close()}render(){return M`<dialog
       aria-labelledby="heading"
-      @close=${()=>{this.dispatchEvent(new CustomEvent(x7,{bubbles:!0,composed:!0}))}}
+      @close=${()=>{this.dispatchEvent(new CustomEvent(Z7,{bubbles:!0,composed:!0}))}}
     >
       <div class="head">
         <h2 id="heading">${this.heading}</h2>
         ${m({icon:y,label:"Close",className:"close",onClick:()=>{this.close()}})}
       </div>
       <slot></slot>
-    </dialog>`}};customElements.define("tk-dialog",X2);var c7=["mon","tue","wed","thu","fri","sat","sun"];function u7(L){return L.charAt(0).toUpperCase()+L.slice(1)}function Z7(L,C){return[...L.querySelectorAll(`input[name="${C}"]`)].filter(H=>H.checked).map(H=>H.value)}function S7(L,C){if(L.type==="weekdays")return Z7(C,L.name);let H=C.elements.namedItem(L.name);return L.type==="checkbox"?H.checked:h7(L,H.value)}function j3(L){return L==null?"":Array.isArray(L)?L.map(String).join(`
-`):typeof L=="string"||typeof L=="number"||typeof L=="boolean"?String(L):JSON.stringify(L)}function h7(L,C){return L.type==="number"?C.trim()===""?null:Number(C):L.type==="list"?C.split(`
-`).map(H=>H.trim()).filter(H=>H!==""):C}function g7(L){return L===""||L===null||L===!1||Array.isArray(L)&&L.length===0}function f7(L,C,H){let V={};for(let e of L){let r=S7(e,C),t=H[e.name];g7(r)&&t==null||JSON.stringify(r)!==JSON.stringify(t)&&(V[e.name]=r)}return V}var J2=class extends h{static{this.properties={fields:{attribute:!1},values:{attribute:!1},submitLabel:{attribute:!1},submitIcon:{attribute:!1},busy:{type:Boolean},error:{attribute:!1}}}constructor(){super(),this.fields=[],this.values={},this.submitLabel="Save",this.submitIcon=m2,this.busy=!1,this.error=""}static{this.styles=[_,l`
+    </dialog>`}};customElements.define("tk-dialog",J2);var S7=["mon","tue","wed","thu","fri","sat","sun"];function h7(L){return L.charAt(0).toUpperCase()+L.slice(1)}function g7(L,C){return[...L.querySelectorAll(`input[name="${C}"]`)].filter(H=>H.checked).map(H=>H.value)}function f7(L,C){if(L.type==="weekdays")return g7(C,L.name);let H=C.elements.namedItem(L.name);return L.type==="checkbox"?H.checked:O7(L,H.value)}function X3(L){return L==null?"":Array.isArray(L)?L.map(String).join(`
+`):typeof L=="string"||typeof L=="number"||typeof L=="boolean"?String(L):JSON.stringify(L)}function O7(L,C){return L.type==="number"?C.trim()===""?null:Number(C):L.type==="list"?C.split(`
+`).map(H=>H.trim()).filter(H=>H!==""):C}function k7(L){return L===""||L===null||L===!1||Array.isArray(L)&&L.length===0}function y7(L,C,H){let V={};for(let e of L){let r=f7(e,C),t=H[e.name];k7(r)&&t==null||JSON.stringify(r)!==JSON.stringify(t)&&(V[e.name]=r)}return V}var C5=class extends h{static{this.properties={fields:{attribute:!1},values:{attribute:!1},submitLabel:{attribute:!1},submitIcon:{attribute:!1},busy:{type:Boolean},error:{attribute:!1}}}constructor(){super(),this.fields=[],this.values={},this.submitLabel="Save",this.submitIcon=v2,this.busy=!1,this.error=""}static{this.styles=[_,l`
       form {
         display: grid;
         gap: 8px;
@@ -146,15 +146,15 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       }
     `]}weekdays(C){let H=this.values[C.name],V=Array.isArray(H)?H.map(String):[];return M`<fieldset>
       <legend>${C.label}</legend>
-      ${c7.map(e=>M`<label class="day"
+      ${S7.map(e=>M`<label class="day"
             ><input
               name=${C.name}
               type="checkbox"
               value=${e}
               .checked=${V.includes(e)}
-            />${u7(e)}</label
+            />${h7(e)}</label
           >`)}
-    </fieldset>`}required(C){return C.required===!0||C.keep===!0&&j3(this.values[C.name])!==""}input(C){let H=j3(this.values[C.name]);return C.type==="select"?M`<select name=${C.name} ?required=${this.required(C)} .value=${H}>
+    </fieldset>`}required(C){return C.required===!0||C.keep===!0&&X3(this.values[C.name])!==""}input(C){let H=X3(this.values[C.name]);return C.type==="select"?M`<select name=${C.name} ?required=${this.required(C)} .value=${H}>
         <option value="" ?selected=${H===""}></option>
         ${(C.options??[]).map(V=>M`<option value=${V} ?selected=${V===H}>${V}</option>`)}
       </select>`:C.type==="checkbox"?M`<input
@@ -172,15 +172,15 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       step=${R1(C.step??(C.type==="number"?"any":void 0))}
       ?required=${this.required(C)}
       .value=${H}
-    />`}submit(C){C.preventDefault();let H=f7(this.fields,C.target,this.values);this.dispatchEvent(new CustomEvent("tk-save",{detail:H,bubbles:!0,composed:!0}))}render(){return M`<form
+    />`}submit(C){C.preventDefault();let H=y7(this.fields,C.target,this.values);this.dispatchEvent(new CustomEvent("tk-save",{detail:H,bubbles:!0,composed:!0}))}render(){return M`<form
       @submit=${C=>{this.submit(C)}}
     >
       ${this.fields.map(C=>C.type==="weekdays"?this.weekdays(C):C.type==="checkbox"?M`<label class="check">${this.input(C)} ${C.label}</label>`:M`<label>${C.label} ${this.input(C)}</label>`)}
-      ${this.error?M`<p class="error">${this.error}</p>`:i}
+      ${this.error?M`<p class="error">${this.error}</p>`:a}
       <button class="with-icon" type="submit" ?disabled=${this.busy}>
         ${f(this.submitIcon)}<span>${this.submitLabel}</span>
       </button>
-    </form>`}};customElements.define("tk-form",J2);var Y3="tk-changed",v=l`
+    </form>`}};customElements.define("tk-form",C5);var J3="tk-changed",v=l`
   ${_}
   :host {
     display: block;
@@ -390,7 +390,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
     margin-right: 4px;
     vertical-align: middle;
   }
-`,C5="tk-chat";function I(L,C){L.dispatchEvent(new CustomEvent(C5,{detail:C,bubbles:!0,composed:!0}))}var H5="tk-page";function X3(L,C){L.dispatchEvent(new CustomEvent(H5,{detail:C,bubbles:!0,composed:!0}))}var V5="tk-gallery";function Y(L,C=!0){L.dispatchEvent(new CustomEvent(V5,{detail:C,bubbles:!0,composed:!0}))}var p=class extends h{constructor(){super();this.loads=0;this.api=void 0,this.error="",this.busy=!1,this.version=0,this.dialog=void 0,this.openHistories=new Set,this.addEventListener(Y3,H=>{H.composedPath()[0]!==this&&this.reload()})}static{this.properties={api:{attribute:!1},error:{state:!0},busy:{state:!0},version:{state:!0},dialog:{state:!0},openHistories:{state:!0}}}reloadOn(){return["api"]}willUpdate(H){this.reloadOn().some(V=>H.has(V))&&this.reload()}async reload(){let H=this.api;if(H===void 0)return;this.loads+=1;let V=this.loads;try{let e=await this.load(H);if(V!==this.loads)return;e(),this.error="",this.version+=1}catch(e){V===this.loads&&(this.error=e1(e))}}async run(H){let V=this.api;if(V===void 0)return!1;this.busy=!0;try{return await H(V),this.error="",await this.reload(),!0}catch(e){return this.error=e1(e),!1}finally{this.busy=!1}}changed(){this.dispatchEvent(new CustomEvent(Y3,{bubbles:!0,composed:!0}))}openDialog(H){this.error="",this.dialog=H}renderError(){return this.dialog===void 0&&this.error?M`<p class="error">${this.error}</p>`:i}formDialog(H){return this.dialog!==H.key?i:M`<tk-dialog
+`,H5="tk-chat";function I(L,C){L.dispatchEvent(new CustomEvent(H5,{detail:C,bubbles:!0,composed:!0}))}var V5="tk-page";function C0(L,C){L.dispatchEvent(new CustomEvent(V5,{detail:C,bubbles:!0,composed:!0}))}var L5="tk-gallery";function X(L,C=!0){L.dispatchEvent(new CustomEvent(L5,{detail:C,bubbles:!0,composed:!0}))}var p=class extends h{constructor(){super();this.loads=0;this.api=void 0,this.error="",this.busy=!1,this.version=0,this.dialog=void 0,this.openHistories=new Set,this.addEventListener(J3,H=>{H.composedPath()[0]!==this&&this.reload()})}static{this.properties={api:{attribute:!1},error:{state:!0},busy:{state:!0},version:{state:!0},dialog:{state:!0},openHistories:{state:!0}}}reloadOn(){return["api"]}willUpdate(H){this.reloadOn().some(V=>H.has(V))&&this.reload()}async reload(){let H=this.api;if(H===void 0)return;this.loads+=1;let V=this.loads;try{let e=await this.load(H);if(V!==this.loads)return;e(),this.error="",this.version+=1}catch(e){V===this.loads&&(this.error=r1(e))}}async run(H){let V=this.api;if(V===void 0)return!1;this.busy=!0;try{return await H(V),this.error="",await this.reload(),!0}catch(e){return this.error=r1(e),!1}finally{this.busy=!1}}changed(){this.dispatchEvent(new CustomEvent(J3,{bubbles:!0,composed:!0}))}openDialog(H){this.error="",this.dialog=H}renderError(){return this.dialog===void 0&&this.error?M`<p class="error">${this.error}</p>`:a}formDialog(H){return this.dialog!==H.key?a:M`<tk-dialog
       class=${H.className}
       heading=${H.heading}
       @tk-dialog-closed=${()=>{this.dialog=void 0}}
@@ -400,21 +400,21 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         .fields=${H.fields}
         .values=${H.values??{}}
         .submitLabel=${H.submitLabel??"Save"}
-        .submitIcon=${H.submitIcon??m2}
+        .submitIcon=${H.submitIcon??v2}
         .busy=${this.busy}
         .error=${this.error}
         @tk-save=${async V=>{await H.save(V.detail)&&(this.dialog=void 0)}}
       ></tk-form>
-    </tk-dialog>`}toggleHistory(H,V){let e=`${H}/${V}`,r=new Set(this.openHistories);r.delete(e)||r.add(e),this.openHistories=r}historyButton(H,V){return m({icon:r1,label:"History",className:"history",onClick:()=>{this.toggleHistory(H,V)}})}historyPanel(H,V){return this.openHistories.has(`${H}/${V}`)?M`<tk-history
+    </tk-dialog>`}toggleHistory(H,V){let e=`${H}/${V}`,r=new Set(this.openHistories);r.delete(e)||r.add(e),this.openHistories=r}historyButton(H,V){return m({icon:M1,label:"History",className:"history",onClick:()=>{this.toggleHistory(H,V)}})}historyPanel(H,V){return this.openHistories.has(`${H}/${V}`)?M`<tk-history
       .api=${this.api}
       .collection=${H}
       .recordId=${V}
       .stamp=${this.version}
-    ></tk-history>`:i}historyDetails(H,V){return M`<div class="actions">${this.historyButton(H,V)}</div>
-      ${this.historyPanel(H,V)}`}};var L5="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z",J3="/config/integrations/integration/tankkeeper";function O7(L){return L===void 0?J3:`${J3}#config_entry=${encodeURIComponent(L)}`}function e5(L){history.pushState(null,"",O7(L)),window.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:!1}}))}function C0(L){return m({icon:L5,label:"TankKeeper settings",className:"settings",onClick:()=>{e5(L?.entryId)}})}function k7(L,C){return L.type==="checkbox"&&typeof C=="boolean"?C?"Yes":"No":Array.isArray(C)?C.length===0?"Not set":C.map(String).join(", "):C==null||C===""?"Not set":typeof C=="string"||typeof C=="number"?String(C):JSON.stringify(C)}function v2(L,C){let H=new Map(Object.entries(C));return M`<dl class="facts">
+    ></tk-history>`:a}historyDetails(H,V){return M`<div class="actions">${this.historyButton(H,V)}</div>
+      ${this.historyPanel(H,V)}`}};var e5="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z",H0="/config/integrations/integration/tankkeeper";function b7(L){return L===void 0?H0:`${H0}#config_entry=${encodeURIComponent(L)}`}function r5(L){history.pushState(null,"",b7(L)),window.dispatchEvent(new CustomEvent("location-changed",{detail:{replace:!1}}))}function V0(L){return m({icon:e5,label:"TankKeeper settings",className:"settings",onClick:()=>{r5(L?.entryId)}})}function w7(L,C){return L.type==="checkbox"&&typeof C=="boolean"?C?"Yes":"No":Array.isArray(C)?C.length===0?"Not set":C.map(String).join(", "):C==null||C===""?"Not set":typeof C=="string"||typeof C=="number"?String(C):JSON.stringify(C)}function c2(L,C){let H=new Map(Object.entries(C));return M`<dl class="facts">
     ${L.map(V=>{let e=V.type==="textarea"?"wide":"";return M`<dt class=${e}>${V.label}</dt>
-        <dd class="pre ${e}">${k7(V,H.get(V.name))}</dd>`})}
-  </dl>`}var H0=l`
+        <dd class="pre ${e}">${w7(V,H.get(V.name))}</dd>`})}
+  </dl>`}var L0=l`
   :host {
     --tk-space-1: 4px;
     --tk-space-2: 8px;
@@ -454,38 +454,38 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
     --tk-act: #f28b82;
     --tk-act-tint: #3d1a19;
   }
-`;var x2=z(class extends N{constructor(L){if(super(L),L.type!==B.PROPERTY&&L.type!==B.ATTRIBUTE&&L.type!==B.BOOLEAN_ATTRIBUTE)throw Error("The `live` directive is not allowed on child or event bindings");if(!F3(L))throw Error("`live` bindings can only contain a single expression")}render(L){return L}update(L,[C]){if(C===O||C===i)return C;let H=L.element,V=L.name;if(L.type===B.PROPERTY){if(C===H[V])return O}else if(L.type===B.BOOLEAN_ATTRIBUTE){if(!!C===H.hasAttribute(V))return O}else if(L.type===B.ATTRIBUTE&&H.getAttribute(V)===C+"")return O;return p1(L),C}});var y7={panel:"Panel",mcp:"Claude (MCP)",assist:"Assist",notification:"Notification",rule:"Rule",review:"Review",camera:"Camera"};function E1(L){return String(L).padStart(2,"0")}function c1(L,C){let H=new Intl.DateTimeFormat("en-CA",{timeZone:C,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(L),V=e=>H.find(r=>r.type===e)?.value??"";return{day:`${V("year")}-${V("month")}-${V("day")}`,minutes:Number(V("hour"))*60+Number(V("minute"))}}function T(L,C){return c1(L,C).day}function b(L,C){let[H=0,V=1,e=1]=L.split("-").map(Number);return new Date(Date.UTC(H,V-1,e+C)).toISOString().slice(0,10)}var b7=new Intl.DateTimeFormat("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}),w7=new Intl.DateTimeFormat("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}),T7={[-1]:"Yesterday",0:"Today",1:"Tomorrow"};function c2(L,C){let H=new Date(`${L}T00:00:00Z`);return(L.slice(0,4)===C.slice(0,4)?b7:w7).format(H).replace(",","")}function M1(L,C){let H=new Date(`${L}T00:00:00Z`),V=c2(L,C),e=Math.round((H.getTime()-new Date(`${C}T00:00:00Z`).getTime())/F1),r=T7[e];return r===void 0?V:`${r}, ${V}`}function Z(L){let C=new Date(L);return`${T(C)} ${E1(C.getHours())}:${E1(C.getMinutes())}`}var r5=6e4,M5=60*r5,F1=24*M5;function L0(L,C=new Date){let H=new Date(L),V=C.getTime()-H.getTime();return V<r5?"just now":V<M5?`${String(Math.floor(V/r5))} min ago`:V<F1?`${String(Math.floor(V/M5))} h ago`:V<2*F1?"yesterday":V<7*F1?`${String(Math.floor(V/F1))} days ago`:T(H)}function $(L){return y7[L]??L}function V0(L){return typeof L=="string"?L:JSON.stringify(L)}function E(L){if(L.before===null)return`Added to ${L.collection}`;if(L.after===null)return`Removed from ${L.collection}`;let{before:C,after:H}=L,e=Object.keys(H).filter(r=>JSON.stringify(C[r])!==JSON.stringify(H[r])).map(r=>`${r} ${V0(C[r])} \u2192 ${V0(H[r])}`);return`${L.collection}: ${e.join(", ")}`}var P7=["ammonia","nitrite","nitrate","phosphate","ph","kh","gh","temperature_c","cycle","light"];var $7="tankkeeper:photo/",B7=/^tankkeeper:photo\/[0-9A-HJKMNP-TV-Z]{26}$/,R7=/^tankkeeper:chart\/([a-z_]+)(?:\?days=(\d+))?$/;function F7(L){return P7.includes(L)}function D1(L){if(B7.test(L))return{kind:"photo",id:L.slice($7.length)};let C=R7.exec(L),H=C?.[1]??"";if(C===null||!F7(H))return;let V=H==="light"?30:365,e=C[2]===void 0?30:Number(C[2]);return{kind:"chart",chart:H,days:Math.min(V,Math.max(1,e))}}var e0=1440,W=320,N1=160,D=24,n5={ammonia:"var(--warning-color, #f4b400)",nitrite:"var(--error-color, #db4437)",nitrate:"var(--info-color, #4285f4)",ph:"var(--primary-color, #03a9f4)",kh:"var(--success-color, #43a047)",gh:"var(--accent-color, #ff9800)",phosphate:"var(--state-icon-color, #44739e)",temperature_c:"var(--error-color, #db4437)"},E7=n5.ammonia,D7=n5.nitrite,r0="var(--secondary-text-color, #727272)",u1={ammonia:"Ammonia (ppm)",nitrite:"Nitrite (ppm)",nitrate:"Nitrate (mg/l)",ph:"pH",kh:"KH (dKH)",gh:"GH (dGH)",phosphate:"Phosphate (mg/l)",temperature_c:"Temperature (\xB0C)"},t0=["ammonia","nitrite","nitrate","ph","kh","gh","phosphate","temperature_c"];function I1(L,C,H,V){let e=L.filter(r=>r.kind==="test"&&(r.source==="tap"?"tap":"tank")===V&&typeof r.values?.[C]=="number").map(r=>({time:Date.parse(r.time),value:r.values?.[C]??0})).sort((r,t)=>r.time-t.time);return{name:H,colour:n5[C],joined:V==="tank",points:e}}var t5=.1;function i0(L,C){let H=[...L.flatMap(t=>t.points.map(a=>a.value)),...C.map(t=>t.value)];if(H.length===0)return{series:L,lines:C,min:0,max:1};let V=Math.min(...H),e=Math.max(...H),r=e>V?(e-V)*t5:Math.abs(e)*t5||t5;return{series:L,lines:C,min:Math.max(0,V-r),max:e+r}}function M0(L){return String(Number(L.toFixed(2)))}function a5(L){return L.flatMap(([C,H,V])=>typeof H=="number"?[{label:C,value:H,colour:V}]:[])}function A5(L,C,H){return a5([["Watch",L[C],E7],["Act",L[H],D7]])}function u2(L,C){let H=[["ammonia","Ammonia"],["nitrite","Nitrite"],["nitrate","Nitrate"]];return i0([...H.map(([V,e])=>I1(L,V,e,"tank")),...H.map(([V,e])=>I1(L,V,`Tap ${e.toLowerCase()}`,"tap"))],A5(C,"nitrogen_watch","nitrogen_act"))}function N7(L,C,H,V){let e=r=>a5([["Tap water",V?.[r],r0]]);switch(L){case"ammonia":case"nitrite":return A5(C,"nitrogen_watch","nitrogen_act");case"ph":return[...A5(C,"ph_watch","ph_act"),...e("ph")];case"temperature_c":return a5([["Target",H,r0]]);default:return e(L)}}function d5(L,C,H,V,e){let r=[I1(L,C,"Tank","tank"),I1(L,C,"Tap","tap")];return{key:C,label:u1[C],chart:i0(r,N7(C,H,V,e))}}function _7(L,C,H,V){let[e,r]=C==="act"?["Act","act"]:["Watch","watch"],t=(a,o)=>{let A=V[`${a}_${r}`];return A===void 0?null:`${e} ${o} ${String(A)}`};return L==="ammonia"||L==="nitrite"?t("nitrogen","over"):L==="ph"&&H.some(a=>a.rule==="ph")?t("ph","under"):null}function o0(L,C,H){return t0.flatMap(V=>{let{points:e}=I1(L,V,"Tank","tank"),r=e.at(-1);if(r===void 0)return[];let[t="",a=""]=u1[V].split(/ \((.*)\)$/),o=C.find(A=>A.rule===V)?.level??null;return[{key:V,name:t,unit:a,value:r.value,level:o,limit:_7(V,o,C,H),tests:e.length,points:e}]})}var i5=240,o5=44,_1=4;function a0(L){let{points:C}=L,H=C.map(d=>d.value),V=Math.min(...H),e=Math.max(...H)-V||1,r=C[0]?.time??0,t=(C.at(-1)?.time??0)-r,a=d=>t===0?i5-_1:_1+((C[d]?.time??r)-r)*(i5-2*_1)/t,o=d=>o5-_1-(d-V)/e*(o5-2*_1),A=C.length-1;return M`<svg
+`;var u2=K(class extends N{constructor(L){if(super(L),L.type!==B.PROPERTY&&L.type!==B.ATTRIBUTE&&L.type!==B.BOOLEAN_ATTRIBUTE)throw Error("The `live` directive is not allowed on child or event bindings");if(!D3(L))throw Error("`live` bindings can only contain a single expression")}render(L){return L}update(L,[C]){if(C===O||C===a)return C;let H=L.element,V=L.name;if(L.type===B.PROPERTY){if(C===H[V])return O}else if(L.type===B.BOOLEAN_ATTRIBUTE){if(!!C===H.hasAttribute(V))return O}else if(L.type===B.ATTRIBUTE&&H.getAttribute(V)===C+"")return O;return l1(L),C}});var T7={panel:"Panel",mcp:"Claude (MCP)",assist:"Assist",notification:"Notification",rule:"Rule",review:"Review",camera:"Camera"};function E1(L){return String(L).padStart(2,"0")}function u1(L,C){let H=new Intl.DateTimeFormat("en-CA",{timeZone:C,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(L),V=e=>H.find(r=>r.type===e)?.value??"";return{day:`${V("year")}-${V("month")}-${V("day")}`,minutes:Number(V("hour"))*60+Number(V("minute"))}}function T(L,C){return u1(L,C).day}function b(L,C){let[H=0,V=1,e=1]=L.split("-").map(Number);return new Date(Date.UTC(H,V-1,e+C)).toISOString().slice(0,10)}var P7=new Intl.DateTimeFormat("en-GB",{weekday:"short",day:"numeric",month:"short",timeZone:"UTC"}),$7=new Intl.DateTimeFormat("en-GB",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}),B7={[-1]:"Yesterday",0:"Today",1:"Tomorrow"};function z(L,C){let H=new Date(`${L}T00:00:00Z`);return(L.slice(0,4)===C.slice(0,4)?P7:$7).format(H).replace(",","")}function t1(L,C){let H=new Date(`${L}T00:00:00Z`),V=z(L,C),e=Math.round((H.getTime()-new Date(`${C}T00:00:00Z`).getTime())/F1),r=B7[e];return r===void 0?V:`${r}, ${V}`}function Z(L){let C=new Date(L);return`${T(C)} ${E1(C.getHours())}:${E1(C.getMinutes())}`}var M5=6e4,t5=60*M5,F1=24*t5;function r0(L,C=new Date){let H=new Date(L),V=C.getTime()-H.getTime();return V<M5?"just now":V<t5?`${String(Math.floor(V/M5))} min ago`:V<F1?`${String(Math.floor(V/t5))} h ago`:V<2*F1?"yesterday":V<7*F1?`${String(Math.floor(V/F1))} days ago`:T(H)}function $(L){return T7[L]??L}function e0(L){return typeof L=="string"?L:JSON.stringify(L)}function E(L){if(L.before===null)return`Added to ${L.collection}`;if(L.after===null)return`Removed from ${L.collection}`;let{before:C,after:H}=L,e=Object.keys(H).filter(r=>JSON.stringify(C[r])!==JSON.stringify(H[r])).map(r=>`${r} ${e0(C[r])} \u2192 ${e0(H[r])}`);return`${L.collection}: ${e.join(", ")}`}var R7=["ammonia","nitrite","nitrate","phosphate","ph","kh","gh","temperature_c","cycle","light"];var F7="tankkeeper:photo/",E7=/^tankkeeper:photo\/[0-9A-HJKMNP-TV-Z]{26}$/,D7=/^tankkeeper:chart\/([a-z_]+)(?:\?days=(\d+))?$/;function N7(L){return R7.includes(L)}function D1(L){if(E7.test(L))return{kind:"photo",id:L.slice(F7.length)};let C=D7.exec(L),H=C?.[1]??"";if(C===null||!N7(H))return;let V=H==="light"?30:365,e=C[2]===void 0?30:Number(C[2]);return{kind:"chart",chart:H,days:Math.min(V,Math.max(1,e))}}var M0=1440,W=320,N1=160,D=24,d5={ammonia:"var(--warning-color, #f4b400)",nitrite:"var(--error-color, #db4437)",nitrate:"var(--info-color, #4285f4)",ph:"var(--primary-color, #03a9f4)",kh:"var(--success-color, #43a047)",gh:"var(--accent-color, #ff9800)",phosphate:"var(--state-icon-color, #44739e)",temperature_c:"var(--error-color, #db4437)"},_7=d5.ammonia,I7=d5.nitrite,t0="var(--secondary-text-color, #727272)",Z1={ammonia:"Ammonia (ppm)",nitrite:"Nitrite (ppm)",nitrate:"Nitrate (mg/l)",ph:"pH",kh:"KH (dKH)",gh:"GH (dGH)",phosphate:"Phosphate (mg/l)",temperature_c:"Temperature (\xB0C)"},a0=["ammonia","nitrite","nitrate","ph","kh","gh","phosphate","temperature_c"];function I1(L,C,H,V){let e=L.filter(r=>r.kind==="test"&&(r.source==="tap"?"tap":"tank")===V&&typeof r.values?.[C]=="number").map(r=>({time:Date.parse(r.time),value:r.values?.[C]??0})).sort((r,t)=>r.time-t.time);return{name:H,colour:d5[C],joined:V==="tank",points:e}}var i5=.1;function o0(L,C){let H=[...L.flatMap(t=>t.points.map(o=>o.value)),...C.map(t=>t.value)];if(H.length===0)return{series:L,lines:C,min:0,max:1};let V=Math.min(...H),e=Math.max(...H),r=e>V?(e-V)*i5:Math.abs(e)*i5||i5;return{series:L,lines:C,min:Math.max(0,V-r),max:e+r}}function i0(L){return String(Number(L.toFixed(2)))}function A5(L){return L.flatMap(([C,H,V])=>typeof H=="number"?[{label:C,value:H,colour:V}]:[])}function n5(L,C,H){return A5([["Watch",L[C],_7],["Act",L[H],I7]])}function Z2(L,C){let H=[["ammonia","Ammonia"],["nitrite","Nitrite"],["nitrate","Nitrate"]];return o0([...H.map(([V,e])=>I1(L,V,e,"tank")),...H.map(([V,e])=>I1(L,V,`Tap ${e.toLowerCase()}`,"tap"))],n5(C,"nitrogen_watch","nitrogen_act"))}function W7(L,C,H,V){let e=r=>A5([["Tap water",V?.[r],t0]]);switch(L){case"ammonia":case"nitrite":return n5(C,"nitrogen_watch","nitrogen_act");case"ph":return[...n5(C,"ph_watch","ph_act"),...e("ph")];case"temperature_c":return A5([["Target",H,t0]]);default:return e(L)}}function p5(L,C,H,V,e){let r=[I1(L,C,"Tank","tank"),I1(L,C,"Tap","tap")];return{key:C,label:Z1[C],chart:o0(r,W7(C,H,V,e))}}function U7(L,C,H,V){let[e,r]=C==="act"?["Act","act"]:["Watch","watch"],t=(o,i)=>{let A=V[`${o}_${r}`];return A===void 0?null:`${e} ${i} ${String(A)}`};return L==="ammonia"||L==="nitrite"?t("nitrogen","over"):L==="ph"&&H.some(o=>o.rule==="ph")?t("ph","under"):null}function A0(L,C,H){return a0.flatMap(V=>{let{points:e}=I1(L,V,"Tank","tank"),r=e.at(-1);if(r===void 0)return[];let[t="",o=""]=Z1[V].split(/ \((.*)\)$/),i=C.find(A=>A.rule===V)?.level??null;return[{key:V,name:t,unit:o,value:r.value,level:i,limit:U7(V,i,C,H),tests:e.length,points:e}]})}var a5=240,o5=44,_1=4;function n0(L){let{points:C}=L,H=C.map(d=>d.value),V=Math.min(...H),e=Math.max(...H)-V||1,r=C[0]?.time??0,t=(C.at(-1)?.time??0)-r,o=d=>t===0?a5-_1:_1+((C[d]?.time??r)-r)*(a5-2*_1)/t,i=d=>o5-_1-(d-V)/e*(o5-2*_1),A=C.length-1;return M`<svg
     class="spark"
-    viewBox="0 0 ${i5} ${o5}"
+    viewBox="0 0 ${a5} ${o5}"
     preserveAspectRatio="none"
     aria-hidden="true"
   >
-    ${C.length>1?P`<polyline fill="none" points=${H.map((d,n)=>`${String(a(n))},${String(o(d))}`).join(" ")}></polyline>`:i}
-    <path class="dot" d="M${a(A)} ${o(H[A]??0)}h0"></path>
-  </svg>`}function A0(L,C,H,V){let e=[],r=[];for(let t of t0){let a=d5(L,t,C,H,V);a.chart.series.every(o=>o.points.length===0)?r.push(a.label):e.push(a)}return{charts:e,empty:r}}function W1(L,C){let H=L.series.flatMap(o=>o.points.map(A=>A.time));if(H.length===0)return M`<p class="empty">No readings yet</p>`;let V=Math.min(...H),e=Math.max(...H)-V,r=L.max-L.min||1,t=o=>e===0?W/2:D+(o-V)/e*(W-2*D),a=o=>N1-D-(o-L.min)/r*(N1-2*D);return M`
+    ${C.length>1?P`<polyline fill="none" points=${H.map((d,n)=>`${String(o(n))},${String(i(d))}`).join(" ")}></polyline>`:a}
+    <path class="dot" d="M${o(A)} ${i(H[A]??0)}h0"></path>
+  </svg>`}function d0(L,C,H,V){let e=[],r=[];for(let t of a0){let o=p5(L,t,C,H,V);o.chart.series.every(i=>i.points.length===0)?r.push(o.label):e.push(o)}return{charts:e,empty:r}}function W1(L,C){let H=L.series.flatMap(i=>i.points.map(A=>A.time));if(H.length===0)return M`<p class="empty">No readings yet</p>`;let V=Math.min(...H),e=Math.max(...H)-V,r=L.max-L.min||1,t=i=>e===0?W/2:D+(i-V)/e*(W-2*D),o=i=>N1-D-(i-L.min)/r*(N1-2*D);return M`
     <svg viewBox="0 0 ${W} ${N1}" role="img" aria-label=${C} class="chart">
       <line class="axis" x1=${D} y1=${N1-D} x2=${W-D} y2=${N1-D}></line>
-      <text class="tick" x="2" y=${a(L.max)+4}>${M0(L.max)}</text>
-      <text class="tick" x="2" y=${a(L.min)+4}>${M0(L.min)}</text>
-      ${L.lines.map(o=>P`<line class="target" x1=${D} x2=${W-D} y1=${a(o.value)} y2=${a(o.value)}
-            stroke=${o.colour}><title>${o.label} ${o.value}</title></line>
-            <text class="line-label" x=${W-D} y=${a(o.value)-2} text-anchor="end"
-              fill=${o.colour}>${o.label} ${o.value}</text>`)}
-      ${L.series.filter(o=>o.points.length>0).map(o=>P`
-          ${o.joined?P`<polyline fill="none" stroke=${o.colour}
-                  points=${o.points.map(A=>`${String(t(A.time))},${String(a(A.value))}`).join(" ")}>
-                </polyline>`:i}
-          ${o.points.map(A=>P`<circle class=${o.joined?"solid":"hollow"} cx=${t(A.time)} cy=${a(A.value)} r="3"
-                stroke=${o.colour} fill=${o.joined?o.colour:"none"}>
-                <title>${o.name} ${A.value}</title></circle>`)}`)}
+      <text class="tick" x="2" y=${o(L.max)+4}>${i0(L.max)}</text>
+      <text class="tick" x="2" y=${o(L.min)+4}>${i0(L.min)}</text>
+      ${L.lines.map(i=>P`<line class="target" x1=${D} x2=${W-D} y1=${o(i.value)} y2=${o(i.value)}
+            stroke=${i.colour}><title>${i.label} ${i.value}</title></line>
+            <text class="line-label" x=${W-D} y=${o(i.value)-2} text-anchor="end"
+              fill=${i.colour}>${i.label} ${i.value}</text>`)}
+      ${L.series.filter(i=>i.points.length>0).map(i=>P`
+          ${i.joined?P`<polyline fill="none" stroke=${i.colour}
+                  points=${i.points.map(A=>`${String(t(A.time))},${String(o(A.value))}`).join(" ")}>
+                </polyline>`:a}
+          ${i.points.map(A=>P`<circle class=${i.joined?"solid":"hollow"} cx=${t(A.time)} cy=${o(A.value)} r="3"
+                stroke=${i.colour} fill=${i.joined?i.colour:"none"}>
+                <title>${i.name} ${A.value}</title></circle>`)}`)}
     </svg>
     <ul class="legend">
-      ${L.series.filter(o=>o.points.length>0).map(o=>M`<li>
-              ${o.joined?M`<span class="swatch" style="background:${o.colour}"></span>`:M`<span class="swatch hollow" style="border-color:${o.colour}"></span>`}${o.name}
+      ${L.series.filter(i=>i.points.length>0).map(i=>M`<li>
+              ${i.joined?M`<span class="swatch" style="background:${i.colour}"></span>`:M`<span class="swatch hollow" style="border-color:${i.colour}"></span>`}${i.name}
             </li>`)}
-      ${L.lines.map(o=>M`<li><span class="dash" style="border-color:${o.colour}"></span>${o.label}</li>`)}
+      ${L.lines.map(i=>M`<li><span class="dash" style="border-color:${i.colour}"></span>${i.label}</li>`)}
     </ul>
-  `}function Z2(L,C,H,V){let e=[];for(let r=H-1;r>=0;r--)e.push({day:b(C,-r),segments:[]});for(let[r,t]of L){let a=c1(new Date(r),V),o=c1(new Date(t),V);for(let A of e){let d=a.day===A.day?a.minutes/e0:a.day<A.day?0:null,n=o.day===A.day?o.minutes/e0:o.day>A.day?1:null;d!==null&&n!==null&&n>d&&A.segments.push({start:d,end:n})}}return e}function S2(L){let H=L.length*6;return P`
+  `}function S2(L,C,H,V){let e=[];for(let r=H-1;r>=0;r--)e.push({day:b(C,-r),segments:[]});for(let[r,t]of L){let o=u1(new Date(r),V),i=u1(new Date(t),V);for(let A of e){let d=o.day===A.day?o.minutes/M0:o.day<A.day?0:null,n=i.day===A.day?i.minutes/M0:i.day>A.day?1:null;d!==null&&n!==null&&n>d&&A.segments.push({start:d,end:n})}}return e}function h2(L){let H=L.length*6;return P`
     <svg viewBox="0 0 ${W} ${H}" role="img" class="chart light"
       aria-label=${`Light on and off, last ${String(L.length)} days`}>
       ${L.map((V,e)=>P`
@@ -493,7 +493,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
           ${V.segments.map(r=>P`<rect class="on" x=${r.start*W} y=${e*6}
                 width=${(r.end-r.start)*W} height=${5}>
                 <title>${V.day}</title></rect>`)}`)}
-    </svg>`}var n0=500,I7="The photo is no longer kept.";function W7(L,C){let H=L.photo_url;return H!==null&&L.id===C&&H.startsWith(`/api/tankkeeper/photos/${C}?`)?H:void 0}var d0=new WeakMap;function U1(L,C,H){let V=d0.get(L);V===void 0&&(V=new Map,d0.set(L,V));let e=JSON.stringify([C,H]),r=V.get(e);if(r!==void 0)return r;let t=V,a=L.call(C,H).finally(()=>t.delete(e));return t.set(e,a),a}async function U7(L,C){let H=[],V=new Set,e;for(;;){let r={kind:"test",since:C,...e===void 0?{}:{until:e},limit:n0},t=(await U1(L,"get_log",r)).entries,a=t.filter(o=>!V.has(o.id));for(let o of a)V.add(o.id),H.push(o),e=o.time;if(t.length<n0||a.length===0)return H}}var p0={...u1,cycle:"Cycle",light:"Light"},p5=class extends p{static{this.properties={...p.properties,address:{type:String},alt:{type:String},shown:{state:!0},large:{state:!0}}}static{this.styles=[v,l`
+    </svg>`}var p0=500,G7="The photo is no longer kept.";function Q7(L,C){let H=L.photo_url;return H!==null&&L.id===C&&H.startsWith(`/api/tankkeeper/photos/${C}?`)?H:void 0}var l0=new WeakMap;function U1(L,C,H){let V=l0.get(L);V===void 0&&(V=new Map,l0.set(L,V));let e=JSON.stringify([C,H]),r=V.get(e);if(r!==void 0)return r;let t=V,o=L.call(C,H).finally(()=>t.delete(e));return t.set(e,o),o}async function z7(L,C){let H=[],V=new Set,e;for(;;){let r={kind:"test",since:C,...e===void 0?{}:{until:e},limit:p0},t=(await U1(L,"get_log",r)).entries,o=t.filter(i=>!V.has(i.id));for(let i of o)V.add(i.id),H.push(i),e=i.time;if(t.length<p0||o.length===0)return H}}var m0={...Z1,cycle:"Cycle",light:"Light"},l5=class extends p{static{this.properties={...p.properties,address:{type:String},alt:{type:String},shown:{state:!0},large:{state:!0}}}static{this.styles=[v,l`
       figure {
         margin: 8px 0;
       }
@@ -531,7 +531,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         max-height: 100%;
         object-fit: contain;
       }
-    `]}constructor(){super(),this.address="",this.alt="",this.shown=void 0,this.large=!1}reloadOn(){return["api","address"]}async load(C){let H=D1(this.address),V=H===void 0?void 0:await this.fetch(C,H);return()=>{this.shown=V}}async fetch(C,H){if(H.kind==="photo"){let n=await U1(C,"get_photo_check",{check_id:H.id}).catch(x=>{if(!d2(x))throw x});return{kind:"photo",url:n===void 0?void 0:W7(n,H.id)}}let{chart:V,days:e}=H;if(V==="light"){let n=await U1(C,"get_light",{days:e});return{kind:"light",lights:n.lights.map(c=>({model:c.model,rows:Z2(c.on_periods,n.today,e,C.timeZone)}))}}let r=b(T(new Date,C.timeZone),-e),[t,a]=await Promise.all([U7(C,r),U1(C,"get_status")]),o=p0[V];if(V==="cycle")return{kind:"chart",chart:u2(t,a.settings),label:o};let A=await U1(C,"get_tank");return{kind:"chart",chart:d5(t,V,a.settings,A.tank.temperature_c,A.water).chart,label:o}}caption(C){return this.alt!==""?this.alt:C.kind==="photo"?"The tank":`${p0[C.chart]}, last ${String(C.days)} days`}open(){this.large=!0,this.updateComplete.then(()=>this.renderRoot.querySelector(".large")?.focus())}close(){this.large=!1,this.updateComplete.then(()=>this.renderRoot.querySelector("button.photo")?.focus())}keydown(C){C.key==="Tab"&&C.preventDefault(),C.key==="Escape"&&this.close()}renderPhoto(C,H){return C===void 0?M`<p class="muted">${I7}</p>`:M`<button
+    `]}constructor(){super(),this.address="",this.alt="",this.shown=void 0,this.large=!1}reloadOn(){return["api","address"]}async load(C){let H=D1(this.address),V=H===void 0?void 0:await this.fetch(C,H);return()=>{this.shown=V}}async fetch(C,H){if(H.kind==="photo"){let n=await U1(C,"get_photo_check",{check_id:H.id}).catch(x=>{if(!l2(x))throw x});return{kind:"photo",url:n===void 0?void 0:Q7(n,H.id)}}let{chart:V,days:e}=H;if(V==="light"){let n=await U1(C,"get_light",{days:e});return{kind:"light",lights:n.lights.map(c=>({model:c.model,rows:S2(c.on_periods,n.today,e,C.timeZone)}))}}let r=b(T(new Date,C.timeZone),-e),[t,o]=await Promise.all([z7(C,r),U1(C,"get_status")]),i=m0[V];if(V==="cycle")return{kind:"chart",chart:Z2(t,o.settings),label:i};let A=await U1(C,"get_tank");return{kind:"chart",chart:p5(t,V,o.settings,A.tank.temperature_c,A.water).chart,label:i}}caption(C){return this.alt!==""?this.alt:C.kind==="photo"?"The tank":`${m0[C.chart]}, last ${String(C.days)} days`}open(){this.large=!0,this.updateComplete.then(()=>this.renderRoot.querySelector(".large")?.focus())}close(){this.large=!1,this.updateComplete.then(()=>this.renderRoot.querySelector("button.photo")?.focus())}keydown(C){C.key==="Tab"&&C.preventDefault(),C.key==="Escape"&&this.close()}renderPhoto(C,H){return C===void 0?M`<p class="muted">${G7}</p>`:M`<button
         class="photo"
         aria-label="Open the photo larger"
         @click=${()=>{this.open()}}
@@ -552,22 +552,22 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
               @keydown=${V=>{this.keydown(V)}}
             >
               <img src=${C} alt=${H} />
-            </div>`:i}`}renderShown(C,H){return C.kind==="photo"?this.renderPhoto(C.url,H):C.kind==="chart"?W1(C.chart,C.label):C.lights.length===0?M`<p class="muted">No lights yet</p>`:M`${C.lights.map(V=>M`<div class="muted">${V.model}</div>
-          ${S2(V.rows)}`)}`}render(){let C=D1(this.address);if(C===void 0)return M`![${this.alt}](${this.address})`;let H=this.caption(C),V=this.shown;return M`<figure>
-      ${this.error?M`<p class="error">${this.error}</p>`:i}
-      ${V===void 0?i:this.renderShown(V,H)}
+            </div>`:a}`}renderShown(C,H){return C.kind==="photo"?this.renderPhoto(C.url,H):C.kind==="chart"?W1(C.chart,C.label):C.lights.length===0?M`<p class="muted">No lights yet</p>`:M`${C.lights.map(V=>M`<div class="muted">${V.model}</div>
+          ${h2(V.rows)}`)}`}render(){let C=D1(this.address);if(C===void 0)return M`![${this.alt}](${this.address})`;let H=this.caption(C),V=this.shown;return M`<figure>
+      ${this.error?M`<p class="error">${this.error}</p>`:a}
+      ${V===void 0?a:this.renderShown(V,H)}
       <figcaption>${H}</figcaption>
-    </figure>`}};customElements.define("tk-embed",p5);function h2(L,C){return M`${z7(L.split(`
-`),{api:C,left:5})}`}var l5=/^\s*```/,m0=/^(#{1,6})\s+(.*)$/,m5=/^\s*[-*]\s+(.*)$/,s5=/^\s*\d+[.)]\s+(.*)$/,Q7=/`([^`]+)`|!\[([^\]]*)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|(?<![\w*])\*([^*\s](?:[^*]*[^*\s])?)\*(?![\w*])|(?<!\w)_([^_\s](?:[^_]*[^_\s])?)_(?!\w)/g;function z7(L,C){let H=[],V=0,e=r=>{let t=[];for(let a=r.exec(L[V]??"");a!==null;)t.push(a[1]??""),V+=1,a=r.exec(L[V]??"");return t};for(;V<L.length;){let r=L[V]??"",t=m0.exec(r);if(l5.test(r)){let a=L.findIndex((A,d)=>d>V&&l5.test(A)),o=a===-1?L.length:a;H.push(M`<pre><code>${L.slice(V+1,o).join(`
-`)}</code></pre>`),V=o+1}else if(t!==null){let a=Z1(t[2]??"",C);H.push((t[1]??"").length<=2?M`<h3>${a}</h3>`:M`<h4>${a}</h4>`),V+=1}else if(m5.test(r)){let a=e(m5).map(o=>l0(o,C));H.push(M`<ul>
-          ${a}
-        </ul>`)}else if(s5.test(r)){let a=e(s5).map(o=>l0(o,C));H.push(M`<ol>
-          ${a}
-        </ol>`)}else if(r.trim()==="")V+=1;else{let a=[];for(;V<L.length&&K7(L[V]??"");)a.push(L[V]??""),V+=1;let o=a.map((A,d)=>M`${d>0?M`<br />`:i}${Z1(A,C)}`);H.push(M`<p>${o}</p>`)}}return H}function l0(L,C){return M`<li>${Z1(L,C)}</li>`}function K7(L){return L.trim()!==""&&!l5.test(L)&&!m0.test(L)&&!m5.test(L)&&!s5.test(L)}function Z1(L,C){let H=[],V=0;for(let e of L.matchAll(Q7)){e.index>V&&H.push(L.slice(V,e.index));let[r,t,a,,o,A,d,n,x]=e;t!==void 0?H.push(M`<code>${t}</code>`):a!==void 0?H.push(q7(a,r,C)):o!==void 0?H.push(M`<strong>${Z1(o,C)}</strong>`):A!==void 0?H.push(s0(A,d??"",r,C)):H.push(M`<em>${Z1(n??x??"",C)}</em>`),V=e.index+r.length}return V<L.length&&H.push(L.slice(V)),H}function s0(L,C,H,V){return/^https?:\/\//i.test(C)?M`<a href=${C} target="_blank" rel="noopener noreferrer"
-    >${Z1(L,V)}</a
-  >`:H}function q7(L,C,H){let V=C.slice(L.length+4,-1),{api:e}=H;return e===void 0||H.left===0||D1(V)===void 0?L===""?C:M`!${s0(L,V,C.slice(1),H)}`:(H.left-=1,M`<tk-embed .api=${e} .address=${V} .alt=${L}></tk-embed>`)}var v0=(L,C,H)=>{let V=new Map;for(let e=C;e<=H;e++)V.set(L[e],e);return V},S=z(class extends N{constructor(L){if(super(L),L.type!==B.CHILD)throw Error("repeat() can only be used in text expressions")}dt(L,C,H){let V;H===void 0?H=C:C!==void 0&&(V=C);let e=[],r=[],t=0;for(let a of L)e[t]=V?V(a,t):t,r[t]=H(a,t),t++;return{values:r,keys:e}}render(L,C,H){return this.dt(L,C,H).values}update(L,[C,H,V]){let e=E3(L),{values:r,keys:t}=this.dt(C,H,V);if(!Array.isArray(e))return this.ut=t,r;let a=this.ut??=[],o=[],A,d,n=0,x=e.length-1,c=0,g=r.length-1;for(;n<=x&&c<=g;)if(e[n]===null)n++;else if(e[x]===null)x--;else if(a[n]===t[c])o[c]=K(e[n],r[c]),n++,c++;else if(a[x]===t[g])o[g]=K(e[x],r[g]),x--,g--;else if(a[n]===t[g])o[g]=K(e[n],r[g]),d1(L,o[g+1],e[n]),n++,g--;else if(a[x]===t[c])o[c]=K(e[x],r[c]),d1(L,e[n],e[x]),x--,c++;else if(A===void 0&&(A=v0(t,c,g),d=v0(a,n,x)),A.has(a[n]))if(A.has(a[x])){let U=d.get(t[c]),N2=U!==void 0?e[U]:null;if(N2===null){let C3=d1(L,e[n]);K(C3,r[c]),o[c]=C3}else o[c]=K(N2,r[c]),d1(L,e[n],N2),e[U]=null;c++}else A2(e[x]),x--;else A2(e[n]),n++;for(;c<=g;){let U=d1(L,o[g+1]);K(U,r[c]),o[c++]=U}for(;n<=x;){let U=e[n++];U!==null&&A2(U)}return this.ut=t,p1(L,o),O}});function g2(L){let C=Array.from(L.snippet),H=(V,e)=>C.slice(V,e).join("");return M`<span class="snippet pre"
+    </figure>`}};customElements.define("tk-embed",l5);function g2(L,C){return M`${j7(L.split(`
+`),{api:C,left:5})}`}var m5=/^\s*```/,v0=/^(#{1,6})\s+(.*)$/,s5=/^\s*[-*]\s+(.*)$/,v5=/^\s*\d+[.)]\s+(.*)$/,q7=/`([^`]+)`|!\[([^\]]*)\]\(([^)\s]+)\)|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^)\s]+)\)|(?<![\w*])\*([^*\s](?:[^*]*[^*\s])?)\*(?![\w*])|(?<!\w)_([^_\s](?:[^_]*[^_\s])?)_(?!\w)/g;function j7(L,C){let H=[],V=0,e=r=>{let t=[];for(let o=r.exec(L[V]??"");o!==null;)t.push(o[1]??""),V+=1,o=r.exec(L[V]??"");return t};for(;V<L.length;){let r=L[V]??"",t=v0.exec(r);if(m5.test(r)){let o=L.findIndex((A,d)=>d>V&&m5.test(A)),i=o===-1?L.length:o;H.push(M`<pre><code>${L.slice(V+1,i).join(`
+`)}</code></pre>`),V=i+1}else if(t!==null){let o=S1(t[2]??"",C);H.push((t[1]??"").length<=2?M`<h3>${o}</h3>`:M`<h4>${o}</h4>`),V+=1}else if(s5.test(r)){let o=e(s5).map(i=>s0(i,C));H.push(M`<ul>
+          ${o}
+        </ul>`)}else if(v5.test(r)){let o=e(v5).map(i=>s0(i,C));H.push(M`<ol>
+          ${o}
+        </ol>`)}else if(r.trim()==="")V+=1;else{let o=[];for(;V<L.length&&Y7(L[V]??"");)o.push(L[V]??""),V+=1;let i=o.map((A,d)=>M`${d>0?M`<br />`:a}${S1(A,C)}`);H.push(M`<p>${i}</p>`)}}return H}function s0(L,C){return M`<li>${S1(L,C)}</li>`}function Y7(L){return L.trim()!==""&&!m5.test(L)&&!v0.test(L)&&!s5.test(L)&&!v5.test(L)}function S1(L,C){let H=[],V=0;for(let e of L.matchAll(q7)){e.index>V&&H.push(L.slice(V,e.index));let[r,t,o,,i,A,d,n,x]=e;t!==void 0?H.push(M`<code>${t}</code>`):o!==void 0?H.push(X7(o,r,C)):i!==void 0?H.push(M`<strong>${S1(i,C)}</strong>`):A!==void 0?H.push(x0(A,d??"",r,C)):H.push(M`<em>${S1(n??x??"",C)}</em>`),V=e.index+r.length}return V<L.length&&H.push(L.slice(V)),H}function x0(L,C,H,V){return/^https?:\/\//i.test(C)?M`<a href=${C} target="_blank" rel="noopener noreferrer"
+    >${S1(L,V)}</a
+  >`:H}function X7(L,C,H){let V=C.slice(L.length+4,-1),{api:e}=H;return e===void 0||H.left===0||D1(V)===void 0?L===""?C:M`!${x0(L,V,C.slice(1),H)}`:(H.left-=1,M`<tk-embed .api=${e} .address=${V} .alt=${L}></tk-embed>`)}var c0=(L,C,H)=>{let V=new Map;for(let e=C;e<=H;e++)V.set(L[e],e);return V},S=K(class extends N{constructor(L){if(super(L),L.type!==B.CHILD)throw Error("repeat() can only be used in text expressions")}dt(L,C,H){let V;H===void 0?H=C:C!==void 0&&(V=C);let e=[],r=[],t=0;for(let o of L)e[t]=V?V(o,t):t,r[t]=H(o,t),t++;return{values:r,keys:e}}render(L,C,H){return this.dt(L,C,H).values}update(L,[C,H,V]){let e=N3(L),{values:r,keys:t}=this.dt(C,H,V);if(!Array.isArray(e))return this.ut=t,r;let o=this.ut??=[],i=[],A,d,n=0,x=e.length-1,c=0,g=r.length-1;for(;n<=x&&c<=g;)if(e[n]===null)n++;else if(e[x]===null)x--;else if(o[n]===t[c])i[c]=q(e[n],r[c]),n++,c++;else if(o[x]===t[g])i[g]=q(e[x],r[g]),x--,g--;else if(o[n]===t[g])i[g]=q(e[n],r[g]),p1(L,i[g+1],e[n]),n++,g--;else if(o[x]===t[c])i[c]=q(e[x],r[c]),p1(L,e[n],e[x]),x--,c++;else if(A===void 0&&(A=c0(t,c,g),d=c0(o,n,x)),A.has(o[n]))if(A.has(o[x])){let U=d.get(t[c]),_2=U!==void 0?e[U]:null;if(_2===null){let V3=p1(L,e[n]);q(V3,r[c]),i[c]=V3}else i[c]=q(_2,r[c]),p1(L,e[n],_2),e[U]=null;c++}else d2(e[x]),x--;else d2(e[n]),n++;for(;c<=g;){let U=p1(L,i[g+1]);q(U,r[c]),i[c++]=U}for(;n<=x;){let U=e[n++];U!==null&&d2(U)}return this.ut=t,l1(L,i),O}});function f2(L){let C=Array.from(L.snippet),H=(V,e)=>C.slice(V,e).join("");return M`<span class="snippet pre"
     >${H(0,L.start)}<mark>${H(L.start,L.end)}</mark>${H(L.end)}</span
-  >`}var G1="tk-conversation-deleted";function x0(L,C,H){return`${String(L)} ${L===1?C:H}`}var v5=class extends h{static{this.properties={api:{attribute:!1},conversationId:{attribute:!1},disabled:{attribute:!1},asked:{state:!0},error:{state:!0},busy:{state:!0}}}static{this.styles=[v,l`
+  >`}var G1="tk-conversation-deleted";function u0(L,C,H){return`${String(L)} ${L===1?C:H}`}var x5=class extends h{static{this.properties={api:{attribute:!1},conversationId:{attribute:!1},disabled:{attribute:!1},asked:{state:!0},error:{state:!0},busy:{state:!0}}}static{this.styles=[v,l`
       :host {
         display: inline-block;
       }
@@ -582,10 +582,10 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         background: var(--error-color);
         border-color: var(--error-color);
       }
-    `]}constructor(){super(),this.api=void 0,this.conversationId="",this.disabled=!1,this.asked=void 0,this.error="",this.busy=!1}async attempt(C){let H=this.api;if(H!==void 0){this.busy=!0,this.error="";try{await C(H)}catch(V){this.asked=void 0,this.error=e1(V)}finally{this.busy=!1}}}async ask(){await this.attempt(async C=>{this.asked=await C.call("delete_conversation",{id:this.conversationId})}),await this.focusOn("button.cancel")}async confirm(C){let H=this.conversationId;await this.attempt(async V=>{await V.call("delete_conversation",{id:H,code:C}),this.asked=void 0,this.dispatchEvent(new CustomEvent(G1,{detail:H,bubbles:!0,composed:!0}))})}async cancel(){this.asked=void 0,await this.focusOn("ha-icon-button.delete")}async focusOn(C){await this.updateComplete,this.shadowRoot?.querySelector(C)?.focus()}renderAsked(C){let H=C.messages===1?"goes":"go",V=C.changes===1?"stays":"stay";return M`<div class="confirm" role="alertdialog" aria-labelledby="ask">
+    `]}constructor(){super(),this.api=void 0,this.conversationId="",this.disabled=!1,this.asked=void 0,this.error="",this.busy=!1}async attempt(C){let H=this.api;if(H!==void 0){this.busy=!0,this.error="";try{await C(H)}catch(V){this.asked=void 0,this.error=r1(V)}finally{this.busy=!1}}}async ask(){await this.attempt(async C=>{this.asked=await C.call("delete_conversation",{id:this.conversationId})}),await this.focusOn("button.cancel")}async confirm(C){let H=this.conversationId;await this.attempt(async V=>{await V.call("delete_conversation",{id:H,code:C}),this.asked=void 0,this.dispatchEvent(new CustomEvent(G1,{detail:H,bubbles:!0,composed:!0}))})}async cancel(){this.asked=void 0,await this.focusOn("ha-icon-button.delete")}async focusOn(C){await this.updateComplete,this.shadowRoot?.querySelector(C)?.focus()}renderAsked(C){let H=C.messages===1?"goes":"go",V=C.changes===1?"stays":"stay";return M`<div class="confirm" role="alertdialog" aria-labelledby="ask">
       <p id="ask" class="pre">
-        Delete "${C.name}"? Its ${x0(C.messages,"message","messages")} ${H}. The
-        ${x0(C.changes,"change","changes")} made in it ${V} in the history, and Undo
+        Delete "${C.name}"? Its ${u0(C.messages,"message","messages")} ${H}. The
+        ${u0(C.changes,"change","changes")} made in it ${V} in the history, and Undo
         still works.
       </p>
       <div class="row">
@@ -593,8 +593,8 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         ${s({icon:F,label:"Delete conversation",className:"confirm confirm-delete",disabled:this.disabled||this.busy,onClick:()=>{this.confirm(C.code)}})}
       </div>
     </div>`}render(){return M`${m({icon:F,label:"Delete",className:"delete",disabled:this.disabled||this.busy||this.asked!==void 0,onClick:()=>{this.ask()}})}
-    ${this.asked===void 0?i:this.renderAsked(this.asked)}
-    ${this.error?M`<p class="error">${this.error}</p>`:i}`}};customElements.define("tk-delete-conversation",v5);var c0=50,Q1="panel_",j7="tk-open-chat",x5=class extends p{static{this.properties={...p.properties,active:{attribute:!1},stamp:{attribute:!1},locked:{attribute:!1},conversations:{state:!0},query:{state:!0},renaming:{state:!0},draftTitle:{state:!0}}}static{this.styles=[v,l`
+    ${this.asked===void 0?a:this.renderAsked(this.asked)}
+    ${this.error?M`<p class="error">${this.error}</p>`:a}`}};customElements.define("tk-delete-conversation",x5);var Z0=50,Q1="panel_",J7="tk-open-chat",c5=class extends p{static{this.properties={...p.properties,active:{attribute:!1},stamp:{attribute:!1},locked:{attribute:!1},conversations:{state:!0},query:{state:!0},renaming:{state:!0},draftTitle:{state:!0}}}static{this.styles=[v,l`
       li.active {
         background: var(--secondary-background-color);
       }
@@ -625,7 +625,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         width: 100%;
         box-sizing: border-box;
       }
-    `]}constructor(){super(),this.active="",this.stamp=0,this.locked="",this.conversations=void 0,this.query="",this.renaming=void 0,this.draftTitle="",this.addEventListener(G1,()=>{this.reload()})}reloadOn(){return["api","query","stamp"]}async load(C){let H=this.query===""?await C.call("list_conversations",{limit:c0}):await C.call("search_conversations",{query:this.query,limit:c0});return()=>{this.conversations=H.conversations}}search(C){C.preventDefault();let H=C.target.querySelector("input");this.query=(H?.value??"").trim()}open(C){let H=C.match?.index??null;this.dispatchEvent(new CustomEvent(j7,{detail:{id:C.id,index:H},bubbles:!0,composed:!0}))}async startRename(C){this.renaming=C.id,this.draftTitle=C.title,this.error="",await this.updateComplete,this.shadowRoot?.querySelector("input.title")?.focus()}async rename(C,H){C.preventDefault();let V=this.draftTitle.trim();if(V===""){this.renaming=void 0;return}await this.run(r=>r.call("rename_conversation",{id:H,title:V}))&&(this.renaming=void 0)}renderName(C){if(this.renaming===C.id)return M`<form
+    `]}constructor(){super(),this.active="",this.stamp=0,this.locked="",this.conversations=void 0,this.query="",this.renaming=void 0,this.draftTitle="",this.addEventListener(G1,()=>{this.reload()})}reloadOn(){return["api","query","stamp"]}async load(C){let H=this.query===""?await C.call("list_conversations",{limit:Z0}):await C.call("search_conversations",{query:this.query,limit:Z0});return()=>{this.conversations=H.conversations}}search(C){C.preventDefault();let H=C.target.querySelector("input");this.query=(H?.value??"").trim()}open(C){let H=C.match?.index??null;this.dispatchEvent(new CustomEvent(J7,{detail:{id:C.id,index:H},bubbles:!0,composed:!0}))}async startRename(C){this.renaming=C.id,this.draftTitle=C.title,this.error="",await this.updateComplete,this.shadowRoot?.querySelector("input.title")?.focus()}async rename(C,H){C.preventDefault();let V=this.draftTitle.trim();if(V===""){this.renaming=void 0;return}await this.run(r=>r.call("rename_conversation",{id:H,title:V}))&&(this.renaming=void 0)}renderName(C){if(this.renaming===C.id)return M`<form
         class="rename"
         @submit=${r=>this.rename(r,C.id)}
       >
@@ -638,7 +638,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
           @input=${r=>{this.draftTitle=r.target.value}}
           @keydown=${r=>{r.key==="Escape"&&(this.renaming=void 0)}}
         />
-      </form>`;let H=!C.id.startsWith(Q1),e=(this.conversations??[]).some(r=>r.id!==C.id&&r.name===C.name)?Z(C.updated):L0(C.updated);return M`<button
+      </form>`;let H=!C.id.startsWith(Q1),e=(this.conversations??[]).some(r=>r.id!==C.id&&r.name===C.name)?Z(C.updated):r0(C.updated);return M`<button
       class="open"
       aria-current=${C.id===this.active?"true":"false"}
       @click=${()=>{this.open(C)}}
@@ -647,14 +647,14 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       <span class="muted"
         >${H?`${e} \xB7 ${$(C.source)}, read only`:e}</span
       >
-      ${C.match===void 0?i:g2(C.match)}
+      ${C.match===void 0?a:f2(C.match)}
     </button>`}renderItem(C){return M`<li
       data-id=${C.id}
       class=${C.id===this.active?"active":""}
     >
       ${this.renderName(C)}
       <div class="row actions">
-        ${m({icon:G3,label:"Rename",className:"rename",disabled:this.busy,onClick:()=>{this.startRename(C)}})}
+        ${m({icon:z3,label:"Rename",className:"rename",disabled:this.busy,onClick:()=>{this.startRename(C)}})}
         <tk-delete-conversation
           .api=${this.api}
           .conversationId=${C.id}
@@ -674,11 +674,11 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
           .value=${this.query}
         />
       </form>
-      ${this.error?M`<p class="error">${this.error}</p>`:i}
-      ${C?.length===0?M`<p class="muted">${this.query===""?"No chats yet":"No chats match"}</p>`:i}
+      ${this.error?M`<p class="error">${this.error}</p>`:a}
+      ${C?.length===0?M`<p class="muted">${this.query===""?"No chats yet":"No chats match"}</p>`:a}
       <ul>
         ${S(C??[],H=>H.id,H=>this.renderItem(H))}
-      </ul>`}};customElements.define("tk-chat-list",x5);var Y7="TankKeeper's Assist agent is missing. Reload TankKeeper to add it.",X7="Choose the conversation agent the chat uses in TankKeeper's settings.",O2=200,u0=200,J7=new Set(["user","assistant","error"]);function Z0(){return`panel_${[...crypto.getRandomValues(new Uint8Array(16))].map(C=>C.toString(16).padStart(2,"0")).join("")}`}function f2(L){return L.length<=u0?L:`${L.slice(0,u0-1)}\u2026`}async function C4(L,C){let{kind:H,id:V}=C;if(H==="proposal"){let e=await L.call("list_proposals",{state:"all",limit:O2}).then(r=>r.proposals.find(t=>t.proposal_id===V)).catch(()=>{});return e===void 0?`Let's discuss the waiting change ${V}.`:`Let's discuss the waiting change "${f2(e.summary)}" (proposal ${V}).`}if(H==="photo"){let e=await L.call("list_photos",{limit:O2}).then(r=>r.photos.find(t=>t.id===V)?.summary).catch(()=>{});return e==null?`Let's discuss photo check ${V}.`:`Let's discuss what the camera saw: "${f2(e)}" (photo check ${V}).`}if(H==="review"){let e=await L.call("get_reviews",{limit:O2}).then(r=>r.reviews.find(t=>t.id===V)).catch(()=>{});return e===void 0?`Let's discuss review ${V}.`:`Let's discuss the review "${f2(e.result)}" (review ${V}).`}if(H==="note"){let e=await L.call("list_notes",{}).then(r=>r.notes.find(t=>t.id===V)).catch(()=>{});return e===void 0?`Let's discuss note ${V}.`:`Let's answer the open question "${f2(e.text)}" (note ${V}).`}return"Let's discuss the tank's status now."}var c5=class extends p{constructor(){super();this.scrollToFound=!1;this.conversationId=Z0();this.recorded=!1;this.resuming=!1;this.asking=!1;this.begun=0;this.start=void 0,this.agent=void 0,this.messages=[],this.draft="",this.sending=!1,this.changes=[],this.proposals=[],this.readOnly=!1,this.listOpen=!1,this.found=null}static{this.properties={...p.properties,start:{attribute:!1},agent:{state:!0},messages:{state:!0},draft:{state:!0},sending:{state:!0},changes:{state:!0},proposals:{state:!0},readOnly:{state:!0},listOpen:{state:!0},found:{state:!0}}}static{this.styles=[v,l`
+      </ul>`}};customElements.define("tk-chat-list",c5);var C4="TankKeeper's Assist agent is missing. Reload TankKeeper to add it.",H4="Choose the conversation agent the chat uses in TankKeeper's settings.",k2=200,S0=200,V4=new Set(["user","assistant","error"]);function h0(){return`panel_${[...crypto.getRandomValues(new Uint8Array(16))].map(C=>C.toString(16).padStart(2,"0")).join("")}`}function O2(L){return L.length<=S0?L:`${L.slice(0,S0-1)}\u2026`}async function L4(L,C){let{kind:H,id:V}=C;if(H==="proposal"){let e=await L.call("list_proposals",{state:"all",limit:k2}).then(r=>r.proposals.find(t=>t.proposal_id===V)).catch(()=>{});return e===void 0?`Let's discuss the waiting change ${V}.`:`Let's discuss the waiting change "${O2(e.summary)}" (proposal ${V}).`}if(H==="photo"){let e=await L.call("list_photos",{limit:k2}).then(r=>r.photos.find(t=>t.id===V)?.summary).catch(()=>{});return e==null?`Let's discuss photo check ${V}.`:`Let's discuss what the camera saw: "${O2(e)}" (photo check ${V}).`}if(H==="review"){let e=await L.call("get_reviews",{limit:k2}).then(r=>r.reviews.find(t=>t.id===V)).catch(()=>{});return e===void 0?`Let's discuss review ${V}.`:`Let's discuss the review "${O2(e.result)}" (review ${V}).`}if(H==="note"){let e=await L.call("list_notes",{}).then(r=>r.notes.find(t=>t.id===V)).catch(()=>{});return e===void 0?`Let's discuss note ${V}.`:`Let's answer the open question "${O2(e.text)}" (note ${V}).`}return"Let's discuss the tank's status now."}var u5=class extends p{constructor(){super();this.scrollToFound=!1;this.conversationId=h0();this.recorded=!1;this.resuming=!1;this.asking=!1;this.begun=0;this.start=void 0,this.agent=void 0,this.messages=[],this.draft="",this.sending=!1,this.changes=[],this.proposals=[],this.readOnly=!1,this.listOpen=!1,this.found=null}static{this.properties={...p.properties,start:{attribute:!1},agent:{state:!0},messages:{state:!0},draft:{state:!0},sending:{state:!0},changes:{state:!0},proposals:{state:!0},readOnly:{state:!0},listOpen:{state:!0},found:{state:!0}}}static{this.styles=[v,l`
       :host {
         container-type: inline-size;
       }
@@ -764,23 +764,23 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         min-height: 3em;
         resize: vertical;
       }
-    `]}reloadOn(){return["api","start"]}willUpdate(H){H.has("start")&&this.begin(this.start),super.willUpdate(H)}begin(H){this.begun+=1;let V=H?.kind==="resume";if(this.conversationId=V?H.id:Z0(),this.recorded=V,this.resuming=V,this.readOnly=V&&!H.id.startsWith(Q1),this.found=null,this.scrollToFound=!1,this.messages=[],this.draft="",this.sending=!1,this.changes=[],this.proposals=[],this.error="",this.asking=H?.kind==="ask",H?.kind==="ask"){this.draft=H.id;return}let e=this.api;if(H===void 0||V||e===void 0)return;let r=this.begun;C4(e,H).then(t=>{r===this.begun&&this.draft===""&&(this.draft=t)})}async load(H){let V=this.conversationId,e=this.asking;this.asking=!1;let[r,t,a]=await Promise.all([H.chatAgent(),H.call("list_proposals",{state:"pending",limit:O2}),this.recorded?this.saved(H,V):void 0]);return()=>{if(this.agent=r,e&&this.send(),a===null){this.begin(void 0);return}this.proposals=t.proposals.filter(o=>o.conversation_id===V),this.changes=a?.changes??[],this.resuming&&a!==void 0&&(this.resuming=!1,this.messages=a.messages.map((o,A)=>({...o,index:A})).filter(o=>J7.has(o.role)),this.messages.some(o=>o.index===this.found)||(this.found=null,this.scrollToFound=!1))}}async saved(H,V){try{return await H.call("get_conversation",{id:V})}catch(e){if(!this.resuming&&d2(e))return null;throw e}}connectedCallback(){super.connectedCallback(),this.hasUpdated&&this.reload()}ready(){let H=this.agent;return H?.ready===!0&&H.agent_id!==null?H.agent_id:void 0}missing(){return this.agent?.ready===!0?Y7:X7}async send(){let H=this.api,V=this.ready(),e=this.draft.trim();if(H===void 0||V===void 0||e===""||this.sending)return;let r=this.begun;this.messages=[...this.messages,{role:"user",text:e}],this.draft="",this.sending=!0;let t;try{let a=await H.converse(e,this.conversationId,V);if(r!==this.begun)return;this.conversationId=a.conversation_id??this.conversationId,this.recorded=!0;let o=a.response.speech?.plain?.speech??"";t={role:a.response.response_type==="error"?"error":"assistant",text:o}}catch(a){if(r!==this.begun)return;t={role:"error",text:e1(a)}}this.messages=[...this.messages,t],this.sending=!1,await this.reload()}newChat(){this.begin(void 0),this.reload()}open(H){this.begin({kind:"resume",id:H.id}),this.found=H.index,this.scrollToFound=H.index!==null,this.listOpen=!1,this.reload()}deleted(H){H===this.conversationId&&this.newChat()}updated(H){if(super.updated(H),!this.scrollToFound)return;let V=this.shadowRoot?.querySelector(".message.found");V!=null&&(this.scrollToFound=!1,V.scrollIntoView({block:"center"}))}async act(H){await this.run(H)&&this.changed()}keydown(H){H.key!=="Enter"||H.shiftKey||H.isComposing||(H.preventDefault(),this.send())}renderMessage(H){let V=H.index!==void 0&&H.index===this.found;return M`<div
+    `]}reloadOn(){return["api","start"]}willUpdate(H){H.has("start")&&this.begin(this.start),super.willUpdate(H)}begin(H){this.begun+=1;let V=H?.kind==="resume";if(this.conversationId=V?H.id:h0(),this.recorded=V,this.resuming=V,this.readOnly=V&&!H.id.startsWith(Q1),this.found=null,this.scrollToFound=!1,this.messages=[],this.draft="",this.sending=!1,this.changes=[],this.proposals=[],this.error="",this.asking=H?.kind==="ask",H?.kind==="ask"){this.draft=H.id;return}let e=this.api;if(H===void 0||V||e===void 0)return;let r=this.begun;L4(e,H).then(t=>{r===this.begun&&this.draft===""&&(this.draft=t)})}async load(H){let V=this.conversationId,e=this.asking;this.asking=!1;let[r,t,o]=await Promise.all([H.chatAgent(),H.call("list_proposals",{state:"pending",limit:k2}),this.recorded?this.saved(H,V):void 0]);return()=>{if(this.agent=r,e&&this.send(),o===null){this.begin(void 0);return}this.proposals=t.proposals.filter(i=>i.conversation_id===V),this.changes=o?.changes??[],this.resuming&&o!==void 0&&(this.resuming=!1,this.messages=o.messages.map((i,A)=>({...i,index:A})).filter(i=>V4.has(i.role)),this.messages.some(i=>i.index===this.found)||(this.found=null,this.scrollToFound=!1))}}async saved(H,V){try{return await H.call("get_conversation",{id:V})}catch(e){if(!this.resuming&&l2(e))return null;throw e}}connectedCallback(){super.connectedCallback(),this.hasUpdated&&this.reload()}ready(){let H=this.agent;return H?.ready===!0&&H.agent_id!==null?H.agent_id:void 0}missing(){return this.agent?.ready===!0?C4:H4}async send(){let H=this.api,V=this.ready(),e=this.draft.trim();if(H===void 0||V===void 0||e===""||this.sending)return;let r=this.begun;this.messages=[...this.messages,{role:"user",text:e}],this.draft="",this.sending=!0;let t;try{let o=await H.converse(e,this.conversationId,V);if(r!==this.begun)return;this.conversationId=o.conversation_id??this.conversationId,this.recorded=!0;let i=o.response.speech?.plain?.speech??"";t={role:o.response.response_type==="error"?"error":"assistant",text:i}}catch(o){if(r!==this.begun)return;t={role:"error",text:r1(o)}}this.messages=[...this.messages,t],this.sending=!1,await this.reload()}newChat(){this.begin(void 0),this.reload()}open(H){this.begin({kind:"resume",id:H.id}),this.found=H.index,this.scrollToFound=H.index!==null,this.listOpen=!1,this.reload()}deleted(H){H===this.conversationId&&this.newChat()}updated(H){if(super.updated(H),!this.scrollToFound)return;let V=this.shadowRoot?.querySelector(".message.found");V!=null&&(this.scrollToFound=!1,V.scrollIntoView({block:"center"}))}async act(H){await this.run(H)&&this.changed()}keydown(H){H.key!=="Enter"||H.shiftKey||H.isComposing||(H.preventDefault(),this.send())}renderMessage(H){let V=H.index!==void 0&&H.index===this.found;return M`<div
       class="message ${H.role}${V?" found":""}"
-      data-index=${H.index??i}
+      data-index=${H.index??a}
     >
-      ${H.role==="assistant"?h2(H.text,this.api):M`<div class="pre">${H.text}</div>`}
-    </div>`}renderLinked(){return M`${this.changes.length===0?i:M`<h3>Changes made in this chat</h3>
+      ${H.role==="assistant"?g2(H.text,this.api):M`<div class="pre">${H.text}</div>`}
+    </div>`}renderLinked(){return M`${this.changes.length===0?a:M`<h3>Changes made in this chat</h3>
             <ul class="changes">
               ${this.changes.map(H=>M`<li>
                     <div class="row">
                       <span class="grow">${H.summary}</span>
-                      ${m({icon:l1,label:"Undo",className:"undo",disabled:this.busy,onClick:()=>{this.act(V=>V.call("undo_change",{history_id:H.id}))}})}
+                      ${m({icon:m1,label:"Undo",className:"undo",disabled:this.busy,onClick:()=>{this.act(V=>V.call("undo_change",{history_id:H.id}))}})}
                     </div>
                     <div class="muted">${Z(H.time)}</div>
                     ${H.changes.map(V=>M`<div class="muted">${E(V)}</div>`)}
                   </li>`)}
             </ul>`}
-    ${this.proposals.length===0?i:M`<h3>Waiting for you</h3>
+    ${this.proposals.length===0?a:M`<h3>Waiting for you</h3>
             <ul class="waiting">
               ${this.proposals.map(H=>M`<li data-id=${H.proposal_id}>
                     <strong class="pre">${H.summary}</strong>
@@ -791,14 +791,14 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
                       ${m({icon:w,label:"Accept",className:"accept",disabled:this.busy,onClick:()=>{this.act(V=>V.accept(H.proposal_id))}})}
                     </div>
                   </li>`)}
-            </ul>`}`}renderAgent(H){let V=this.agent;return V===void 0?i:H?M`<p class="muted agent">
+            </ul>`}`}renderAgent(H){let V=this.agent;return V===void 0?a:H?M`<p class="muted agent">
         Chatting through ${V.chat_agent_name??V.chat_agent}
       </p>`:M`<div class="row missing">
       <span class="grow muted">${this.missing()}</span>
-      ${s({icon:L5,label:"Open settings",className:"open-settings",onClick:()=>{e5(this.api?.entryId)}})}
+      ${s({icon:e5,label:"Open settings",className:"open-settings",onClick:()=>{r5(this.api?.entryId)}})}
     </div>`}renderMessages(){return M`<div class="messages">
       ${this.messages.map(H=>this.renderMessage(H))}
-      ${this.sending?M`<div class="muted">Thinking…</div>`:i}
+      ${this.sending?M`<div class="muted">Thinking…</div>`:a}
     </div>`}renderComposer(){return M`<form
       class="send"
       @submit=${H=>{H.preventDefault(),this.send()}}
@@ -806,14 +806,14 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       <textarea
         aria-label="Message"
         placeholder="Ask about the tank"
-        .value=${x2(this.draft)}
+        .value=${u2(this.draft)}
         ?disabled=${this.sending}
         @input=${H=>{this.draft=H.target.value}}
         @keydown=${H=>{this.keydown(H)}}
       ></textarea>
       <div class="row">
         <span class="grow muted">Enter sends, Shift+Enter adds a line.</span>
-        ${s({icon:s1,label:"Send",className:"send",primary:!0,type:"submit",disabled:this.sending})}
+        ${s({icon:v1,label:"Send",className:"send",primary:!0,type:"submit",disabled:this.sending})}
       </div>
     </form>`}render(){let H=this.ready()!==void 0;return M`<div class="layout">
       <aside id="chat-list" class="list card ${this.listOpen?"open":""}">
@@ -830,32 +830,32 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       <section>
         <div class="row">
           <h2 class="grow">Chat</h2>
-          ${s({icon:I3,label:"Chats",className:"chats",controls:"chat-list",expanded:this.listOpen,onClick:()=>{this.listOpen=!this.listOpen}})}
-          ${H?s({icon:_3,label:"New chat",className:"new",disabled:this.sending,onClick:()=>{this.newChat()}}):i}
+          ${s({icon:U3,label:"Chats",className:"chats",controls:"chat-list",expanded:this.listOpen,onClick:()=>{this.listOpen=!this.listOpen}})}
+          ${H?s({icon:W3,label:"New chat",className:"new",disabled:this.sending,onClick:()=>{this.newChat()}}):a}
         </div>
-        ${this.error?M`<p class="error">${this.error}</p>`:i}
+        ${this.error?M`<p class="error">${this.error}</p>`:a}
         ${this.renderAgent(H)} ${this.renderMessages()}
         ${this.readOnly?M`<p class="muted read-only">
                 Read only. Only chats started here in the panel can go on. Start a New chat to ask
                 more.
-              </p>`:H?this.renderComposer():i}
+              </p>`:H?this.renderComposer():a}
         ${this.renderLinked()}
       </section>
-    </div>`}};customElements.define("tk-chat",c5);var H4=20,V4={test:"Test",task:"Task",status:"Status change",daily:"Daily"};function L4(L){let C=L.triggers.map(V=>V4[V]??V).join(", "),H=L.proposal_ids.length;return M`<li class="review">
+    </div>`}};customElements.define("tk-chat",u5);var e4=20,r4={test:"Test",task:"Task",status:"Status change",daily:"Daily"};function M4(L){let C=L.triggers.map(V=>r4[V]??V).join(", "),H=L.proposal_ids.length;return M`<li class="review">
     <div class="muted">${Z(L.time)} · ${C}</div>
     <div>${L.result}</div>
-    ${L.comment===null?i:M`<div class="comment">Claude: ${L.comment}</div>`}
-    ${L.note===null?i:M`<div class="muted">${L.note}</div>`}
-    ${H===0?i:M`<div class="muted">
+    ${L.comment===null?a:M`<div class="comment">Claude: ${L.comment}</div>`}
+    ${L.note===null?a:M`<div class="muted">${L.note}</div>`}
+    ${H===0?a:M`<div class="muted">
             ${H} plan ${H===1?"change":"changes"} proposed
           </div>`}
-  </li>`}var u5=class extends p{static{this.properties={...p.properties,reviews:{state:!0}}}static{this.styles=v}constructor(){super(),this.reviews=[]}async load(C){let H=await C.call("get_reviews",{limit:H4});return()=>{this.reviews=H.reviews}}render(){return M`<section>
+  </li>`}var Z5=class extends p{static{this.properties={...p.properties,reviews:{state:!0}}}static{this.styles=v}constructor(){super(),this.reviews=[]}async load(C){let H=await C.call("get_reviews",{limit:e4});return()=>{this.reviews=H.reviews}}render(){return M`<section>
       <h2>Reviews</h2>
-      ${this.error?M`<p class="error">${this.error}</p>`:i}
+      ${this.error?M`<p class="error">${this.error}</p>`:a}
       ${this.reviews.length===0?M`<p class="muted">No reviews yet.</p>`:M`<ul class="reviews">
-              ${this.reviews.map(L4)}
+              ${this.reviews.map(M4)}
             </ul>`}
-    </section>`}};customElements.define("tk-claude",u5);var S0=5,e4=3,r4=5,M4=[["How is the tank doing?",H2],["Is the cycle on track?",o3],["How are the plants?",A1]];function z1(L,C){return`${String(L)} ${C}${L===1?"":"s"}`}function t4(L){let C=new Map;for(let H of L){let V=C.get(H.topic)??{question:0,assumption:0};V[H.kind]+=1,C.set(H.topic,V)}return[...C].map(([H,V])=>[H,[V.question===0?"":z1(V.question,"question"),V.assumption===0?"":z1(V.assumption,"assumption")].filter(e=>e!=="").join(", ")])}var Z5=class extends p{static{this.properties={...p.properties,narrow:{type:Boolean},notes:{state:!0},conversations:{state:!0},decisions:{state:!0},words:{state:!0}}}static{this.styles=[v,l`
+    </section>`}};customElements.define("tk-claude",Z5);var g0=5,t4=3,i4=5,a4=[["How is the tank doing?",L2],["Is the cycle on track?",A3],["How are the plants?",n1]];function z1(L,C){return`${String(L)} ${C}${L===1?"":"s"}`}function o4(L){let C=new Map;for(let H of L){let V=C.get(H.topic)??{question:0,assumption:0};V[H.kind]+=1,C.set(H.topic,V)}return[...C].map(([H,V])=>[H,[V.question===0?"":z1(V.question,"question"),V.assumption===0?"":z1(V.assumption,"assumption")].filter(e=>e!=="").join(", ")])}var S5=class extends p{static{this.properties={...p.properties,narrow:{type:Boolean},notes:{state:!0},conversations:{state:!0},decisions:{state:!0},words:{state:!0}}}static{this.styles=[v,l`
       .hero {
         max-width: 760px;
         margin-inline: auto;
@@ -967,7 +967,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       .all {
         margin-top: var(--tk-space-2, 8px);
       }
-    `]}constructor(){super(),this.narrow=!1,this.notes=[],this.conversations=[],this.decisions=[],this.words=""}reloadOn(){return["api","narrow"]}async load(C){let[H,V,e]=await Promise.all([C.call("list_notes",{}),C.call("list_conversations",{limit:S0}),this.narrow?{decisions:[]}:C.call("list_decisions",{})]);return()=>{this.notes=H.notes,this.conversations=V.conversations,this.decisions=e.decisions.filter(r=>r.status!=="replaced").sort((r,t)=>t.number-r.number)}}ask(C){let H=C.trim();H!==""&&(this.words="",I(this,{kind:"ask",id:H}))}all(C,H){return s({icon:a1,label:H,className:"all",onClick:()=>{X3(this,C)}})}renderHero(){return M`<section class="hero">
+    `]}constructor(){super(),this.narrow=!1,this.notes=[],this.conversations=[],this.decisions=[],this.words=""}reloadOn(){return["api","narrow"]}async load(C){let[H,V,e]=await Promise.all([C.call("list_notes",{}),C.call("list_conversations",{limit:g0}),this.narrow?{decisions:[]}:C.call("list_decisions",{})]);return()=>{this.notes=H.notes,this.conversations=V.conversations,this.decisions=e.decisions.filter(r=>r.status!=="replaced").sort((r,t)=>t.number-r.number)}}ask(C){let H=C.trim();H!==""&&(this.words="",I(this,{kind:"ask",id:H}))}all(C,H){return s({icon:A1,label:H,className:"all",onClick:()=>{C0(this,C)}})}renderHero(){return M`<section class="hero">
       <h2>What would you like to know?</h2>
       <form
         class="ask"
@@ -976,13 +976,13 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         <input
           aria-label="Ask about the tank"
           placeholder="Ask about the tank"
-          .value=${x2(this.words)}
+          .value=${u2(this.words)}
           @input=${C=>{this.words=C.target.value}}
         />
-        ${s({icon:s1,label:"Send",className:"send",type:"submit",primary:!0,onClick:()=>{}})}
+        ${s({icon:v1,label:"Send",className:"send",type:"submit",primary:!0,onClick:()=>{}})}
       </form>
       <div class="suggestions">
-        ${M4.map(([C,H])=>M`<button
+        ${a4.map(([C,H])=>M`<button
               class="suggestion"
               type="button"
               @click=${()=>{this.ask(C)}}
@@ -994,14 +994,14 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       <h3>Waiting for you</h3>
       ${C.length===0?M`<p class="muted">Nothing is waiting for you.</p>`:M`<ul>
               ${C.map(H=>M`<li>
-                    <ha-svg-icon .path=${C2}></ha-svg-icon>
+                    <ha-svg-icon .path=${V2}></ha-svg-icon>
                     <span class="text"
                       ><span>${H.text}</span> <span class="sub">${H.topic}</span></span
                     >
-                    ${s({icon:a1,label:"Answer",className:"answer",onClick:()=>{I(this,{kind:"note",id:H.id})}})}
+                    ${s({icon:A1,label:"Answer",className:"answer",onClick:()=>{I(this,{kind:"note",id:H.id})}})}
                   </li>`)}
             </ul>`}
-    </section>`}renderConversations(){let C=this.conversations.slice(0,this.narrow?e4:S0);return M`<section class="conversations">
+    </section>`}renderConversations(){let C=this.conversations.slice(0,this.narrow?t4:g0);return M`<section class="conversations">
       <h3>${this.narrow?"Recent":"Conversations"}</h3>
       ${C.length===0?M`<p class="muted">No conversations yet.</p>`:M`<ul>
               ${C.map(H=>M`<li data-id=${H.id}>
@@ -1012,10 +1012,10 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
                       <span class="text"
                         ><span>${H.name}</span>
                         <span class="sub"
-                          >${Z(H.updated)}${H.source==="panel"?i:`, via ${$(H.source)}`}</span
+                          >${Z(H.updated)}${H.source==="panel"?a:`, via ${$(H.source)}`}</span
                         ></span
                       >
-                      <ha-svg-icon .path=${a1}></ha-svg-icon>
+                      <ha-svg-icon .path=${A1}></ha-svg-icon>
                     </button>
                   </li>`)}
             </ul>`}
@@ -1023,7 +1023,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
     </section>`}renderDecisions(){return M`<section class="decisions">
       <h3>Decisions <span class="count">${this.decisions.length}</span></h3>
       <ul>
-        ${this.decisions.slice(0,r4).map(C=>M`<li>
+        ${this.decisions.slice(0,i4).map(C=>M`<li>
               <span class="number">${String(C.number).padStart(4,"0")}</span>
               <span class="text">${C.title}</span>
             </li>`)}
@@ -1036,44 +1036,44 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         <span class="chip">${z1(H,"assumption")}</span>
       </div>
       <ul>
-        ${t4(this.notes).map(([V,e])=>M`<li>
+        ${o4(this.notes).map(([V,e])=>M`<li>
               <ha-svg-icon .path=${y1}></ha-svg-icon>
               <span class="text"><span>${V}</span> <span class="sub">${e}</span></span>
             </li>`)}
       </ul>
       ${this.all("notes","All notes")}
-    </section>`}render(){return M`${this.error?M`<p class="error">${this.error}</p>`:i}
+    </section>`}render(){return M`${this.error?M`<p class="error">${this.error}</p>`:a}
     ${this.renderHero()}
     ${this.narrow?M`${this.renderWaiting()} ${this.renderConversations()}`:M`<div class="grid">
             <div>${this.renderWaiting()} ${this.renderDecisions()}</div>
             ${this.renderConversations()} ${this.renderNotes()}
-          </div>`}`}};customElements.define("tk-claude-home",Z5);var h0=50,S5=class extends p{static{this.properties={...p.properties,conversations:{state:!0},query:{state:!0},selected:{state:!0},detail:{state:!0}}}static{this.styles=v}constructor(){super(),this.conversations=[],this.query="",this.selected=void 0,this.detail=void 0,this.addEventListener(G1,()=>{this.selected=void 0})}reloadOn(){return["api","query","selected"]}async load(C){let H=this.selected;if(H!==void 0){let e=await C.call("get_conversation",{id:H});return()=>{this.detail=e}}let V=this.query===""?await C.call("list_conversations",{limit:h0}):await C.call("search_conversations",{query:this.query,limit:h0});return()=>{this.detail=void 0,this.conversations=V.conversations}}search(C){C.preventDefault();let H=C.target.querySelector("input");this.query=(H?.value??"").trim()}async undo(C){await this.run(H=>H.call("undo_change",{history_id:C.id}))&&this.changed()}renderDetail(C){return M`<section>
+          </div>`}`}};customElements.define("tk-claude-home",S5);var f0=50,h5=class extends p{static{this.properties={...p.properties,conversations:{state:!0},query:{state:!0},selected:{state:!0},detail:{state:!0}}}static{this.styles=v}constructor(){super(),this.conversations=[],this.query="",this.selected=void 0,this.detail=void 0,this.addEventListener(G1,()=>{this.selected=void 0})}reloadOn(){return["api","query","selected"]}async load(C){let H=this.selected;if(H!==void 0){let e=await C.call("get_conversation",{id:H});return()=>{this.detail=e}}let V=this.query===""?await C.call("list_conversations",{limit:f0}):await C.call("search_conversations",{query:this.query,limit:f0});return()=>{this.detail=void 0,this.conversations=V.conversations}}search(C){C.preventDefault();let H=C.target.querySelector("input");this.query=(H?.value??"").trim()}async undo(C){await this.run(H=>H.call("undo_change",{history_id:C.id}))&&this.changed()}renderDetail(C){return M`<section>
       <div class="row">
-        ${s({icon:v1,label:"Back",className:"back",onClick:()=>this.selected=void 0})}
+        ${s({icon:x1,label:"Back",className:"back",onClick:()=>this.selected=void 0})}
         <h2 class="grow">${C.name}</h2>
-        ${C.id.startsWith(Q1)?s({icon:m1,label:"Continue in Chat",className:"resume",onClick:()=>{I(this,{kind:"resume",id:C.id})}}):i}
+        ${C.id.startsWith(Q1)?s({icon:s1,label:"Continue in Chat",className:"resume",onClick:()=>{I(this,{kind:"resume",id:C.id})}}):a}
         <tk-delete-conversation
           .api=${this.api}
           .conversationId=${C.id}
         ></tk-delete-conversation>
       </div>
       <div class="muted">${$(C.source)} · ${Z(C.started)}</div>
-      ${this.error?M`<p class="error">${this.error}</p>`:i}
+      ${this.error?M`<p class="error">${this.error}</p>`:a}
       <p class="pre">${C.summary}</p>
       <h3>Messages</h3>
       <ul>
         ${C.messages.map(H=>M`<li class=${H.role}>
               <div class="role muted">${H.role}</div>
-              ${H.role==="assistant"?h2(H.text,this.api):M`<div class="pre">${H.text}</div>`}
+              ${H.role==="assistant"?g2(H.text,this.api):M`<div class="pre">${H.text}</div>`}
             </li>`)}
       </ul>
       <h3>Changes</h3>
-      ${C.changes.length===0?M`<p class="muted">No changes</p>`:i}
+      ${C.changes.length===0?M`<p class="muted">No changes</p>`:a}
       <ul>
         ${C.changes.map(H=>M`<li>
               <div class="row">
                 <span class="grow">${H.summary}</span>
-                ${m({icon:l1,label:"Undo",className:"undo",disabled:this.busy,onClick:()=>{this.undo(H)}})}
+                ${m({icon:m1,label:"Undo",className:"undo",disabled:this.busy,onClick:()=>{this.undo(H)}})}
               </div>
               <div class="muted">${Z(H.time)} · ${$(H.source)}</div>
               ${H.changes.map(V=>M`<div class="muted">${E(V)}</div>`)}
@@ -1091,65 +1091,65 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
           aria-label="Search conversations"
           .value=${this.query}
         />
-        ${s({icon:l2,label:"Search",className:"search",type:"submit"})}
+        ${s({icon:s2,label:"Search",className:"search",type:"submit"})}
       </form>
-      ${this.error?M`<p class="error">${this.error}</p>`:i}
-      ${this.conversations.length===0?M`<p class="muted">No conversations</p>`:i}
+      ${this.error?M`<p class="error">${this.error}</p>`:a}
+      ${this.conversations.length===0?M`<p class="muted">No conversations</p>`:a}
       <ul>
         ${S(this.conversations,C=>C.id,C=>M`<li data-id=${C.id}>
               <div class="row">
                 <strong class="grow">${C.name}</strong>
-                ${m({icon:U3,label:"Open",className:"open",onClick:()=>this.selected=C.id})}
+                ${m({icon:Q3,label:"Open",className:"open",onClick:()=>this.selected=C.id})}
               </div>
               <div class="muted">
                 ${$(C.source)} · ${Z(C.updated)}
               </div>
-              ${C.match===void 0?i:g2(C.match)}
+              ${C.match===void 0?a:f2(C.match)}
               <div class="pre">${C.summary}</div>
             </li>`)}
       </ul>
-    </section>`}};customElements.define("tk-conversations",S5);var h5=class extends p{constructor(){super();this.details=null;this.toggled=()=>{this.details?.open===!0&&this.reload()};this.collection="",this.recordId=void 0,this.stamp=0,this.entries=void 0}static{this.properties={...p.properties,collection:{attribute:!1},recordId:{attribute:!1},stamp:{attribute:!1},entries:{state:!0}}}static{this.styles=v}connectedCallback(){super.connectedCallback(),this.details=this.closest("details"),this.details?.addEventListener("toggle",this.toggled)}disconnectedCallback(){super.disconnectedCallback(),this.details?.removeEventListener("toggle",this.toggled),this.details=null}async reload(){this.details!==null&&!this.details.open||await super.reload()}reloadOn(){return["api","collection","recordId","stamp"]}async load(H){let V={collection:this.collection,limit:10};this.recordId!==void 0&&(V.record_id=this.recordId);let{history:e}=await H.call("get_history",V);return()=>{this.entries=e}}async undo(H){await this.run(V=>V.call("undo_change",{history_id:H.id}))&&this.changed()}render(){return this.entries===void 0?i:M`
-      ${this.error?M`<p class="error">${this.error}</p>`:i}
-      ${this.entries.length===0?M`<p class="muted">No changes yet</p>`:i}
+    </section>`}};customElements.define("tk-conversations",h5);var g5=class extends p{constructor(){super();this.details=null;this.toggled=()=>{this.details?.open===!0&&this.reload()};this.collection="",this.recordId=void 0,this.stamp=0,this.entries=void 0}static{this.properties={...p.properties,collection:{attribute:!1},recordId:{attribute:!1},stamp:{attribute:!1},entries:{state:!0}}}static{this.styles=v}connectedCallback(){super.connectedCallback(),this.details=this.closest("details"),this.details?.addEventListener("toggle",this.toggled)}disconnectedCallback(){super.disconnectedCallback(),this.details?.removeEventListener("toggle",this.toggled),this.details=null}async reload(){this.details!==null&&!this.details.open||await super.reload()}reloadOn(){return["api","collection","recordId","stamp"]}async load(H){let V={collection:this.collection,limit:10};this.recordId!==void 0&&(V.record_id=this.recordId);let{history:e}=await H.call("get_history",V);return()=>{this.entries=e}}async undo(H){await this.run(V=>V.call("undo_change",{history_id:H.id}))&&this.changed()}render(){return this.entries===void 0?a:M`
+      ${this.error?M`<p class="error">${this.error}</p>`:a}
+      ${this.entries.length===0?M`<p class="muted">No changes yet</p>`:a}
       <ul>
         ${this.entries.map(H=>M`<li class="row">
               <div class="grow">
                 <div>${H.summary}</div>
                 <div class="muted when">
                   ${Z(H.time)} ·
-                  ${$(H.source)}${typeof H.conversation_name=="string"?` \xB7 in ${H.conversation_name}`:i}
+                  ${$(H.source)}${typeof H.conversation_name=="string"?` \xB7 in ${H.conversation_name}`:a}
                 </div>
                 ${H.changes.map(V=>M`<div class="muted">${E(V)}</div>`)}
               </div>
-              ${m({icon:l1,label:"Undo",className:"undo",disabled:this.busy,onClick:()=>{this.undo(H)}})}
+              ${m({icon:m1,label:"Undo",className:"undo",disabled:this.busy,onClick:()=>{this.undo(H)}})}
             </li>`)}
       </ul>
-    `}};customElements.define("tk-history",h5);var i4=["proposed","accepted","replaced"],g0=[{name:"title",label:"Title",type:"text"},{name:"decision",label:"Decision",type:"textarea"},{name:"why",label:"Why",type:"textarea"},{name:"open",label:"Open points, one per line",type:"list"},{name:"date",label:"Date",type:"date"}],o4=[...g0,{name:"status",label:"Status",type:"select",options:["proposed","accepted"]}],a4=[{name:"replaced_by",label:"Replaced by decision number",type:"number",step:"1"}];function t1(L){return String(L).padStart(4,"0")}var g5=class extends p{static{this.properties={...p.properties,decisions:{state:!0},status:{state:!0},selected:{state:!0},detail:{state:!0}}}static{this.styles=v}constructor(){super(),this.decisions=[],this.status="",this.selected=void 0,this.detail=void 0}reloadOn(){return["api","status","selected"]}async load(C){let H=this.status===""?{}:{status:this.status},{decisions:V}=await C.call("list_decisions",H),e=this.selected===void 0?void 0:await C.call("get_decision",{number:this.selected});return()=>{this.decisions=V,this.detail=e}}async save(C,H,V){if(C!=="accept"&&Object.keys(H).length===0)return!1;let e=V===void 0?{action:C,...H}:{action:C,number:V,...H},r=await this.run(t=>t.call("set_decision",e));return r&&this.changed(),r}toggle(C){this.selected=this.selected===C?void 0:C}renderDetail(C){return M`<div class="card">
+    `}};customElements.define("tk-history",g5);var A4=["proposed","accepted","replaced"],O0=[{name:"title",label:"Title",type:"text"},{name:"decision",label:"Decision",type:"textarea"},{name:"why",label:"Why",type:"textarea"},{name:"open",label:"Open points, one per line",type:"list"},{name:"date",label:"Date",type:"date"}],n4=[...O0,{name:"status",label:"Status",type:"select",options:["proposed","accepted"]}],d4=[{name:"replaced_by",label:"Replaced by decision number",type:"number",step:"1"}];function i1(L){return String(L).padStart(4,"0")}var f5=class extends p{static{this.properties={...p.properties,decisions:{state:!0},status:{state:!0},selected:{state:!0},detail:{state:!0}}}static{this.styles=v}constructor(){super(),this.decisions=[],this.status="",this.selected=void 0,this.detail=void 0}reloadOn(){return["api","status","selected"]}async load(C){let H=this.status===""?{}:{status:this.status},{decisions:V}=await C.call("list_decisions",H),e=this.selected===void 0?void 0:await C.call("get_decision",{number:this.selected});return()=>{this.decisions=V,this.detail=e}}async save(C,H,V){if(C!=="accept"&&Object.keys(H).length===0)return!1;let e=V===void 0?{action:C,...H}:{action:C,number:V,...H},r=await this.run(t=>t.call("set_decision",e));return r&&this.changed(),r}toggle(C){this.selected=this.selected===C?void 0:C}renderDetail(C){return M`<div class="card">
       <p class="pre">${C.decision}</p>
       <h3>Why</h3>
       <p class="pre">${C.why}</p>
       ${C.open.length>0?M`<h3>Open points</h3>
               <ul>
                 ${C.open.map(H=>M`<li>${H}</li>`)}
-              </ul>`:i}
-      ${C.replaced_by===null?i:M`<p class="muted">Replaced by ${t1(C.replaced_by)}</p>`}
-      ${C.replaces.length>0?M`<p class="muted">Replaces ${C.replaces.map(t1).join(", ")}</p>`:i}
+              </ul>`:a}
+      ${C.replaced_by===null?a:M`<p class="muted">Replaced by ${i1(C.replaced_by)}</p>`}
+      ${C.replaces.length>0?M`<p class="muted">Replaces ${C.replaces.map(i1).join(", ")}</p>`:a}
       <div class="actions">
-        ${C.status==="proposed"?m({icon:w,label:"Accept",className:"accept",disabled:this.busy,onClick:()=>{this.save("accept",{},C.number)}}):i}
+        ${C.status==="proposed"?m({icon:w,label:"Accept",className:"accept",disabled:this.busy,onClick:()=>{this.save("accept",{},C.number)}}):a}
         ${m({icon:R,label:"Edit",className:"update",disabled:this.busy,onClick:()=>{this.openDialog("update")}})}
-        ${m({icon:Y2,label:"Replace",className:"replace",disabled:this.busy,onClick:()=>{this.openDialog("replace")}})}
-        ${this.historyButton("decisions",t1(C.number))}
+        ${m({icon:X2,label:"Replace",className:"replace",disabled:this.busy,onClick:()=>{this.openDialog("replace")}})}
+        ${this.historyButton("decisions",i1(C.number))}
       </div>
-      ${this.historyPanel("decisions",t1(C.number))}
-      ${this.formDialog({key:"update",className:"update",heading:`Edit decision ${t1(C.number)}`,fields:g0,values:C,save:H=>this.save("update",H,C.number)})}
-      ${this.formDialog({key:"replace",className:"replace",heading:`Replace decision ${t1(C.number)}`,fields:a4,submitLabel:"Replace",submitIcon:Y2,save:H=>this.save("replace",H,C.number)})}
+      ${this.historyPanel("decisions",i1(C.number))}
+      ${this.formDialog({key:"update",className:"update",heading:`Edit decision ${i1(C.number)}`,fields:O0,values:C,save:H=>this.save("update",H,C.number)})}
+      ${this.formDialog({key:"replace",className:"replace",heading:`Replace decision ${i1(C.number)}`,fields:d4,submitLabel:"Replace",submitIcon:X2,save:H=>this.save("replace",H,C.number)})}
     </div>`}renderDecision(C){let H=this.selected===C.number;return M`<li data-number=${C.number}>
       <div class="row">
-        <strong class="grow">${t1(C.number)} ${C.title}</strong>
-        ${m({icon:H?K3:s2,label:H?"Close":"Open",className:"open",onClick:()=>{this.toggle(C.number)}})}
+        <strong class="grow">${i1(C.number)} ${C.title}</strong>
+        ${m({icon:H?j3:x2,label:H?"Close":"Open",className:"open",onClick:()=>{this.toggle(C.number)}})}
       </div>
       <div class="muted">${C.status} · ${C.date}</div>
-      ${H&&this.detail?.number===C.number?this.renderDetail(this.detail):i}
+      ${H&&this.detail?.number===C.number?this.renderDetail(this.detail):a}
     </li>`}render(){return M`
       <section>
         <div class="head">
@@ -1161,7 +1161,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
             @change=${C=>this.status=C.target.value}
           >
             <option value="">All</option>
-            ${i4.map(C=>M`<option value=${C}>${C}</option>`)}
+            ${A4.map(C=>M`<option value=${C}>${C}</option>`)}
           </select>
           ${m({icon:k,label:"Add a decision",className:"add",disabled:this.busy,onClick:()=>{this.openDialog("add")}})}
         </div>
@@ -1169,9 +1169,9 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         <ul>
           ${S(this.decisions,C=>C.number,C=>this.renderDecision(C))}
         </ul>
-        ${this.formDialog({key:"add",className:"add",heading:"Add a decision",fields:o4,submitLabel:"Add",submitIcon:k,save:C=>this.save("add",C)})}
+        ${this.formDialog({key:"add",className:"add",heading:"Add a decision",fields:n4,submitLabel:"Add",submitIcon:k,save:C=>this.save("add",C)})}
       </section>
-    `}};customElements.define("tk-decisions",g5);var f5={daily:"Daily",test:"After a test",manual:"Check now",chat:"Asked in a chat",area:"Area you chose",thorough:"Thorough"},A4=[["water","Water"],["algae","Algae"],["plants","Plants"],["fish","Fish"],["level","Water level"]],k2=l`
+    `}};customElements.define("tk-decisions",f5);var O5={daily:"Daily",test:"After a test",manual:"Check now",chat:"Asked in a chat",area:"Area you chose",thorough:"Thorough"},p4=[["water","Water"],["algae","Algae"],["plants","Plants"],["fish","Fish"],["level","Water level"]],y2=l`
   .photo {
     display: block;
     width: 100%;
@@ -1187,15 +1187,15 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
     border: none;
     padding: 2px 0;
   }
-`;function S1(L){return L.photo_url===null?i:M`<img class="photo" src=${L.photo_url} alt="The tank at ${Z(L.time)}" />`}function h1(L){return`${Z(L.time)} \xB7 ${f5[L.reason]}`}function O5(L){return L.asked?M`<strong class="verdict">${L.issue?"Issue found":"No issue found"}</strong>`:i}function g1(L){let C=A4.filter(([H])=>L.seen[H]!==void 0);return M`
-    ${L.question===null?i:M`<div class="question">You asked: ${L.question}</div>`}
-    ${L.summary===null?i:M`<div class="summary">${L.summary}</div>`}
-    ${L.suggestion===null?i:M`<div>Suggested: ${L.suggestion}</div>`}
-    ${C.length===0?i:M`<ul class="seen">
+`;function h1(L){return L.photo_url===null?a:M`<img class="photo" src=${L.photo_url} alt="The tank at ${Z(L.time)}" />`}function g1(L){return`${Z(L.time)} \xB7 ${O5[L.reason]}`}function k5(L){return L.asked?M`<strong class="verdict">${L.issue?"Issue found":"No issue found"}</strong>`:a}function f1(L){let C=p4.filter(([H])=>L.seen[H]!==void 0);return M`
+    ${L.question===null?a:M`<div class="question">You asked: ${L.question}</div>`}
+    ${L.summary===null?a:M`<div class="summary">${L.summary}</div>`}
+    ${L.suggestion===null?a:M`<div>Suggested: ${L.suggestion}</div>`}
+    ${C.length===0?a:M`<ul class="seen">
             ${C.map(([H,V])=>M`<li><strong>${V}</strong> ${L.seen[H]}</li>`)}
           </ul>`}
-    ${L.note===null?i:M`<div class="muted note">${L.note}</div>`}
-  `}var f0=200,O0=20,k0="The photo is no longer kept.",k5=class extends p{static{this.properties={...p.properties,photos:{state:!0},opened:{state:!0},shown:{state:!0}}}static{this.styles=[v,k2,l`
+    ${L.note===null?a:M`<div class="muted note">${L.note}</div>`}
+  `}var k0=200,y0=20,b0="The photo is no longer kept.",y5=class extends p{static{this.properties={...p.properties,photos:{state:!0},opened:{state:!0},shown:{state:!0}}}static{this.styles=[v,y2,l`
       ul.photos {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
@@ -1233,8 +1233,8 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       .large .photo {
         max-width: 100%;
       }
-    `]}constructor(){super(),this.photos=void 0,this.opened=void 0,this.shown=O0}async load(C){let H=await C.call("list_photos",{limit:this.shown});return()=>{this.photos=H.photos}}showMore(){this.shown=Math.min(this.shown+O0,f0),this.reload()}renderMore(C){return C.length<this.shown||this.shown>=f0?i:M`<div class="row">
-      ${s({icon:s2,label:"Show more",className:"more",onClick:()=>{this.showMore()}})}
+    `]}constructor(){super(),this.photos=void 0,this.opened=void 0,this.shown=y0}async load(C){let H=await C.call("list_photos",{limit:this.shown});return()=>{this.photos=H.photos}}showMore(){this.shown=Math.min(this.shown+y0,k0),this.reload()}renderMore(C){return C.length<this.shown||this.shown>=k0?a:M`<div class="row">
+      ${s({icon:x2,label:"Show more",className:"more",onClick:()=>{this.showMore()}})}
     </div>`}renderCard(C){return M`<li class="photo-check" data-check=${C.id}>
       <button
         class="open"
@@ -1242,32 +1242,32 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         aria-label="Open the photo check of ${Z(C.time)}"
         @click=${()=>this.opened=C.id}
       >
-        ${C.photo_url===null?M`<div class="pruned muted">${k0}</div>`:S1(C)}
-        <div class="muted">${h1(C)}</div>
+        ${C.photo_url===null?M`<div class="pruned muted">${b0}</div>`:h1(C)}
+        <div class="muted">${g1(C)}</div>
       </button>
-      ${O5(C)} ${g1(C)}
-    </li>`}renderLarge(){let C=this.photos?.find(H=>H.id===this.opened);return C===void 0?i:M`<tk-dialog
+      ${k5(C)} ${f1(C)}
+    </li>`}renderLarge(){let C=this.photos?.find(H=>H.id===this.opened);return C===void 0?a:M`<tk-dialog
       class="large"
       wide
-      heading=${h1(C)}
+      heading=${g1(C)}
       @tk-dialog-closed=${()=>this.opened=void 0}
     >
       <div class="large">
-        ${C.photo_url===null?M`<p class="muted pruned-note">${k0}</p>`:S1(C)}
-        ${O5(C)} ${g1(C)}
+        ${C.photo_url===null?M`<p class="muted pruned-note">${b0}</p>`:h1(C)}
+        ${k5(C)} ${f1(C)}
       </div>
     </tk-dialog>`}render(){let C=this.photos;return M`<section id="gallery">
       <div class="row">
-        ${s({icon:v1,label:"Overview",className:"back",onClick:()=>{Y(this,!1)}})}
+        ${s({icon:x1,label:"Overview",className:"back",onClick:()=>{X(this,!1)}})}
       </div>
       <h2>Photos</h2>
       ${this.renderError()}
-      ${C===void 0?i:C.length===0?M`<p class="muted">No photos yet.</p>`:M`<ul class="photos">
+      ${C===void 0?a:C.length===0?M`<p class="muted">No photos yet.</p>`:M`<ul class="photos">
                   ${S(C,H=>H.id,H=>this.renderCard(H))}
                 </ul>
                 ${this.renderMore(C)}`}
       ${this.renderLarge()}
-    </section>`}};customElements.define("tk-gallery",k5);var y2=l`
+    </section>`}};customElements.define("tk-gallery",y5);var b2=l`
   ol.rail {
     list-style: none;
     margin: 0;
@@ -1369,7 +1369,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
     color: var(--tk-ok, var(--success-color));
     background: var(--tk-ok-tint, transparent);
   }
-`;var b2=100,y0=20,n4=[["all","All"],["dose","Doses"],["test","Tests"],["event","Events"],["photo","Photos"]],d4=[["timeline","Timeline"],["trends","Trends"]],b5=[["ammonia","NH3"],["nitrite","NO2"],["nitrate","NO3"],["phosphate","PO4"],["ph","pH"],["kh","KH"],["gh","GH"],["temperature_c","\xB0C"]].map(([L,C])=>[L,u1[L],C]),p4=[{name:"source",label:"Water",type:"select",options:["tank","tap"]},...b5.map(([L,C])=>({name:L,label:C,type:"number"})),{name:"notes",label:"Notes",type:"textarea"}],l4={all:"Nothing recorded yet. Record a dose or a test to start the log.",dose:"No doses recorded yet.",test:"No tests recorded yet.",event:"No events recorded yet.",photo:"No photos kept yet."};function m4(L){return`${E1(Math.floor(L/60))}:${E1(L%60)}`}function i1(...L){return L.filter(C=>typeof C=="string"&&C!=="").join(" \xB7 ")}function b0(L){if(L.kind==="dose")return{name:L.product??"",amount:`${String(L.amount_ml??0)} ml`,path:q,detail:i1(L.why,L.notes)};if(L.kind==="test"){let r=L.source==="tap";return{name:r?"Tap water test":"Tank test",amount:"",path:r?i3:j,detail:i1(L.why,L.notes)}}if(L.kind==="filter")return{name:L.summary??`${L.filter??"Filter"} check`,amount:"",path:o1,detail:i1(L.notes)};let C=L.water_change_percent,H=L.water_litres,V=L.tasks??[],e=typeof C=="number";return{name:V.length>0?V.join(". "):e?"Water change":typeof H=="number"?"Water":"Event",amount:i1(e?`${String(C)}%`:void 0,typeof H=="number"?`${String(H)} l`:void 0),path:e?p3:y1,detail:i1(L.why,L.notes)}}function s4(L){let C=L.values??{};return b5.flatMap(([H,,V])=>{let e=C[H];return e===void 0?[]:[`${V} ${String(e)}`]})}var y5=class extends p{static{this.properties={...p.properties,entries:{state:!0},photos:{state:!0},kind:{state:!0},view:{state:!0},products:{state:!0}}}static{this.styles=[v,y2,l`
+`;var w2=100,w0=20,l4=[["all","All"],["dose","Doses"],["test","Tests"],["event","Events"],["photo","Photos"]],m4=[["timeline","Timeline"],["trends","Trends"]],w5=[["ammonia","NH3"],["nitrite","NO2"],["nitrate","NO3"],["phosphate","PO4"],["ph","pH"],["kh","KH"],["gh","GH"],["temperature_c","\xB0C"]].map(([L,C])=>[L,Z1[L],C]),s4=[{name:"source",label:"Water",type:"select",options:["tank","tap"]},...w5.map(([L,C])=>({name:L,label:C,type:"number"})),{name:"notes",label:"Notes",type:"textarea"}],v4={all:"Nothing recorded yet. Record a dose or a test to start the log.",dose:"No doses recorded yet.",test:"No tests recorded yet.",event:"No events recorded yet.",photo:"No photos kept yet."};function x4(L){return`${E1(Math.floor(L/60))}:${E1(L%60)}`}function a1(...L){return L.filter(C=>typeof C=="string"&&C!=="").join(" \xB7 ")}function T0(L){if(L.kind==="dose")return{name:L.product??"",amount:`${String(L.amount_ml??0)} ml`,path:j,detail:a1(L.why,L.notes)};if(L.kind==="test"){let r=L.source==="tap";return{name:r?"Tap water test":"Tank test",amount:"",path:r?o3:Y,detail:a1(L.why,L.notes)}}if(L.kind==="filter")return{name:L.summary??`${L.filter??"Filter"} check`,amount:"",path:o1,detail:a1(L.notes)};let C=L.water_change_percent,H=L.water_litres,V=L.tasks??[],e=typeof C=="number";return{name:V.length>0?V.join(". "):e?"Water change":typeof H=="number"?"Water":"Event",amount:a1(e?`${String(C)}%`:void 0,typeof H=="number"?`${String(H)} l`:void 0),path:e?m3:y1,detail:a1(L.why,L.notes)}}function c4(L){let C=L.values??{};return w5.flatMap(([H,,V])=>{let e=C[H];return e===void 0?[]:[`${V} ${String(e)}`]})}var b5=class extends p{static{this.properties={...p.properties,entries:{state:!0},photos:{state:!0},kind:{state:!0},view:{state:!0},products:{state:!0}}}static{this.styles=[v,b2,l`
       .head {
         flex-wrap: wrap;
         gap: var(--tk-space-2, 8px);
@@ -1484,18 +1484,18 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       table.events td:first-child {
         white-space: nowrap;
       }
-    `]}constructor(){super(),this.entries=[],this.photos=[],this.kind="all",this.view="timeline",this.products=[]}reloadOn(){return["api","kind"]}async load(C){let H=this.kind,[V,e,r]=await Promise.all([H==="photo"?{entries:[]}:C.call("get_log",{kind:H,limit:b2}),H==="all"||H==="photo"?C.call("list_photos",{limit:y0}):{photos:[]},C.call("list_products")]);return()=>{this.entries=V.entries,this.photos=e.photos,this.products=r.products.map(t=>t.name)}}doseFields(){return[{name:"product",label:"Product",type:"select",options:this.products,required:!0},{name:"amount_ml",label:"Amount (ml)",type:"number",required:!0},{name:"why",label:"Why",type:"text"},{name:"notes",label:"Notes",type:"textarea"}]}async record(C,H){let V=await this.run(e=>e.call(C,H));return V&&this.changed(),V}async recordTest(C){if(Object.keys(C).length===0)return!1;let{source:H,notes:V,...e}=C,r={values:e};return H!==void 0&&(r.source=H),V!==void 0&&(r.notes=V),this.record("record_test",r)}when(C){let H=c1(new Date(C),this.api?.timeZone);return{day:H.day,time:m4(H.minutes)}}today(){return T(new Date,this.api?.timeZone)}stamp(C){let H=this.when(C);return`${c2(H.day,this.today())} ${H.time}`}renderEntry(C,H){let{name:V,amount:e,path:r,detail:t}=b0(C),a=C.kind==="test"?s4(C):[];return M`<li data-entry=${C.id}>
+    `]}constructor(){super(),this.entries=[],this.photos=[],this.kind="all",this.view="timeline",this.products=[]}reloadOn(){return["api","kind"]}async load(C){let H=this.kind,[V,e,r]=await Promise.all([H==="photo"?{entries:[]}:C.call("get_log",{kind:H,limit:w2}),H==="all"||H==="photo"?C.call("list_photos",{limit:w0}):{photos:[]},C.call("list_products")]);return()=>{this.entries=V.entries,this.photos=e.photos,this.products=r.products.map(t=>t.name)}}doseFields(){return[{name:"product",label:"Product",type:"select",options:this.products,required:!0},{name:"amount_ml",label:"Amount (ml)",type:"number",required:!0},{name:"why",label:"Why",type:"text"},{name:"notes",label:"Notes",type:"textarea"}]}async record(C,H){let V=await this.run(e=>e.call(C,H));return V&&this.changed(),V}async recordTest(C){if(Object.keys(C).length===0)return!1;let{source:H,notes:V,...e}=C,r={values:e};return H!==void 0&&(r.source=H),V!==void 0&&(r.notes=V),this.record("record_test",r)}when(C){let H=u1(new Date(C),this.api?.timeZone);return{day:H.day,time:x4(H.minutes)}}today(){return T(new Date,this.api?.timeZone)}stamp(C){let H=this.when(C);return`${z(H.day,this.today())} ${H.time}`}renderEntry(C,H){let{name:V,amount:e,path:r,detail:t}=T0(C),o=C.kind==="test"?c4(C):[];return M`<li data-entry=${C.id}>
       <div class="item">
         <span class="time">${H}</span>
         <span class="dot ${C.kind}">${f(r)}</span>
         <div class="body">
           <div class="title">
-            <span class="name">${V}</span>${e===""?i:M`<span class="amount">${e}</span>`}
+            <span class="name">${V}</span>${e===""?a:M`<span class="amount">${e}</span>`}
           </div>
-          ${a.length===0?i:M`<div class="readings">
-                  ${a.map(o=>M`<span class="reading">${o}</span>`)}
+          ${o.length===0?a:M`<div class="readings">
+                  ${o.map(i=>M`<span class="reading">${i}</span>`)}
                 </div>`}
-          ${t===""?i:M`<div class="detail">${t}</div>`}
+          ${t===""?a:M`<div class="detail">${t}</div>`}
         </div>
       </div>
     </li>`}renderPhoto(C,H){return M`<li data-entry=${C.id}>
@@ -1504,26 +1504,26 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         <button
           class="open-photo"
           aria-label="Open the photos"
-          @click=${()=>{Y(this)}}
+          @click=${()=>{X(this)}}
         >
           <span class="dot photo">
-            ${C.photo_url===null?f(x1):M`<img src=${C.photo_url} alt="The tank at ${H}" />`}
+            ${C.photo_url===null?f(c1):M`<img src=${C.photo_url} alt="The tank at ${H}" />`}
           </span>
         </button>
         <div class="body">
-          <div class="name">${f5[C.reason]} photo</div>
-          ${C.summary===null||C.summary===""?i:M`<div class="detail">${C.summary}</div>`}
-          ${C.issue?M`<span class="state issue">Issue found</span>`:i}
+          <div class="name">${O5[C.reason]} photo</div>
+          ${C.summary===null||C.summary===""?a:M`<div class="detail">${C.summary}</div>`}
+          ${C.issue?M`<span class="state issue">Issue found</span>`:a}
         </div>
       </div>
-    </li>`}items(){let C=(V,e)=>V.length<e?-1/0:Math.min(...V.map(r=>new Date(r).getTime())),H=Math.max(C(this.entries.map(V=>V.time),b2),C(this.photos.map(V=>V.time),y0));return[...this.entries.map(V=>({time:V.time,entry:V})),...this.photos.map(V=>({time:V.time,check:V}))].filter(V=>new Date(V.time).getTime()>=H).sort((V,e)=>new Date(e.time).getTime()-new Date(V.time).getTime())}renderRail(C){let H=this.today(),V=new Map;for(let e of C){let r=this.when(e.time),t=V.get(r.day)??[];t.push("entry"in e?this.renderEntry(e.entry,r.time):this.renderPhoto(e.check,r.time)),V.set(r.day,t)}return M`<ol class="rail">
+    </li>`}items(){let C=(V,e)=>V.length<e?-1/0:Math.min(...V.map(r=>new Date(r).getTime())),H=Math.max(C(this.entries.map(V=>V.time),w2),C(this.photos.map(V=>V.time),w0));return[...this.entries.map(V=>({time:V.time,entry:V})),...this.photos.map(V=>({time:V.time,check:V}))].filter(V=>new Date(V.time).getTime()>=H).sort((V,e)=>new Date(e.time).getTime()-new Date(V.time).getTime())}renderRail(C){let H=this.today(),V=new Map;for(let e of C){let r=this.when(e.time),t=V.get(r.day)??[];t.push("entry"in e?this.renderEntry(e.entry,r.time):this.renderPhoto(e.check,r.time)),V.set(r.day,t)}return M`<ol class="rail">
       ${[...V].map(([e,r])=>M`<li class="day${e===H?" today":""}" data-day=${e}>
-            <h3>${M1(e,H)}</h3>
+            <h3>${t1(e,H)}</h3>
             <ul>
               ${r}
             </ul>
           </li>`)}
-    </ol>`}renderTotals(C){if(C.length===0)return i;let H=new Map;for(let e of C){let r=e.product??"",t=H.get(r)??{count:0,ml:0,last:e.time};t.count+=1,t.ml+=e.amount_ml??0,new Date(e.time)>new Date(t.last)&&(t.last=e.time),H.set(r,t)}let V=this.today();return M`<h3>Doses</h3>
+    </ol>`}renderTotals(C){if(C.length===0)return a;let H=new Map;for(let e of C){let r=e.product??"",t=H.get(r)??{count:0,ml:0,last:e.time};t.count+=1,t.ml+=e.amount_ml??0,new Date(e.time)>new Date(t.last)&&(t.last=e.time),H.set(r,t)}let V=this.today();return M`<h3>Doses</h3>
       <div class="scroll">
         <table class="totals">
           <thead>
@@ -1539,18 +1539,18 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
                     <th>${e}</th>
                     <td class="number">${String(r.count)}</td>
                     <td class="number">${String(Math.round(r.ml*100)/100)} ml</td>
-                    <td>${c2(this.when(r.last).day,V)}</td>
+                    <td>${z(this.when(r.last).day,V)}</td>
                   </tr>`)}
           </tbody>
         </table>
-      </div>`}renderTests(C){if(C.length===0)return i;let H=b5.filter(([V])=>C.some(e=>e.values?.[V]!==void 0));return M`<h3>Tests</h3>
+      </div>`}renderTests(C){if(C.length===0)return a;let H=w5.filter(([V])=>C.some(e=>e.values?.[V]!==void 0));return M`<h3>Tests</h3>
       <div class="scroll">
         <table class="tests">
           <thead>
             <tr>
               <th>Reading</th>
               ${C.map(V=>M`<th>
-                    ${i1(this.stamp(V.time),V.source==="tap"?"Tap":void 0)}
+                    ${a1(this.stamp(V.time),V.source==="tap"?"Tap":void 0)}
                   </th>`)}
             </tr>
           </thead>
@@ -1563,7 +1563,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
                 </tr>`)}
           </tbody>
         </table>
-      </div>`}renderEvents(C){return C.length===0?i:M`<h3>Events</h3>
+      </div>`}renderEvents(C){return C.length===0?a:M`<h3>Events</h3>
       <div class="scroll">
         <table class="events">
           <thead>
@@ -1574,47 +1574,47 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
             </tr>
           </thead>
           <tbody>
-            ${C.map(H=>{let{name:V,amount:e,detail:r}=b0(H);return M`<tr>
+            ${C.map(H=>{let{name:V,amount:e,detail:r}=T0(H);return M`<tr>
                 <td>${this.stamp(H.time)}</td>
-                <td>${i1(V,e)}</td>
+                <td>${a1(V,e)}</td>
                 <td>${r}</td>
               </tr>`})}
           </tbody>
         </table>
       </div>`}renderTrends(){let C=H=>this.entries.filter(V=>V.kind===H);return M`<div class="trends">
-      ${this.entries.length<b2?i:M`<p class="partial muted">From the latest ${b2} entries</p>`}
+      ${this.entries.length<w2?a:M`<p class="partial muted">From the latest ${w2} entries</p>`}
       ${this.renderTotals(C("dose"))} ${this.renderTests(C("test"))}
       ${this.renderEvents(C("event"))}
     </div>`}renderToggle(C,H,V,e,r){return M`<div class="toggle ${C}" role="group" aria-label=${H}>
-      ${V.map(([t,a])=>M`<button
+      ${V.map(([t,o])=>M`<button
             class=${t}
             aria-pressed=${t===e?"true":"false"}
             @click=${()=>{r(t)}}
           >
-            ${a}
+            ${o}
           </button>`)}
-    </div>`}renderBody(){let C=this.items();return(this.view==="trends"?this.entries.length===0:C.length===0)?M`<p class="empty muted">${f(y1)} ${l4[this.kind]}</p>`:this.view==="trends"?this.renderTrends():this.renderRail(C)}render(){return M`
+    </div>`}renderBody(){let C=this.items();return(this.view==="trends"?this.entries.length===0:C.length===0)?M`<p class="empty muted">${f(y1)} ${v4[this.kind]}</p>`:this.view==="trends"?this.renderTrends():this.renderRail(C)}render(){return M`
       <section>
         <div class="head">
           <h2 class="grow">Log</h2>
-          ${this.renderToggle("views","View",d4,this.view,C=>this.view=C)}
+          ${this.renderToggle("views","View",m4,this.view,C=>this.view=C)}
         </div>
         <div class="actions record">
-          ${s({icon:q,label:"Record a dose",className:"dose",disabled:this.busy,onClick:()=>{this.openDialog("dose")}})}
-          ${s({icon:j,label:"Record a test result",className:"test",disabled:this.busy,onClick:()=>{this.openDialog("test")}})}
+          ${s({icon:j,label:"Record a dose",className:"dose",disabled:this.busy,onClick:()=>{this.openDialog("dose")}})}
+          ${s({icon:Y,label:"Record a test result",className:"test",disabled:this.busy,onClick:()=>{this.openDialog("test")}})}
         </div>
-        ${this.renderToggle("kinds","Kind",n4,this.kind,C=>this.kind=C)}
+        ${this.renderToggle("kinds","Kind",l4,this.kind,C=>this.kind=C)}
         ${this.renderError()} ${this.renderBody()}
       </section>
-      ${this.formDialog({key:"dose",className:"dose",heading:"Record a dose",fields:this.doseFields(),submitLabel:"Record",submitIcon:q,save:C=>this.record("record_dose",C)})}
-      ${this.formDialog({key:"test",className:"test",heading:"Record a test result",fields:p4,submitLabel:"Record",submitIcon:j,save:C=>this.recordTest(C)})}
-    `}};customElements.define("tk-log",y5);var v4=["canister","hang_on","internal","sponge","sump","other"],x4=["mechanical","chemical","biological","other"],c4=["normal","weaker","weak"],K1="A general suggestion. Change it to match the maker's manual.",P0={filter:{inspect:{watch_days:7,act_days:14,note:K1},service:{watch_days:28,act_days:56,note:K1}},mechanical:{clean:{watch_days:14,act_days:28,note:K1}},chemical:{replace:{watch_days:28,act_days:42,note:K1}},biological:{clean:{watch_days:56,act_days:84,note:K1}},other:{}},w5=[{name:"name",label:"Make and model",type:"text",required:!0},{name:"type",label:"Type",type:"select",options:v4,required:!0},{name:"set_up",keep:!0,label:"Running since",type:"date"},{name:"flow_lph",label:"Rated flow (L/h)",type:"number",step:"1"},{name:"inspect_watch",label:"Inspect, due after (days)",type:"number",step:"1"},{name:"inspect_act",label:"Inspect, late after (days)",type:"number",step:"1"},{name:"service_watch",label:"Service, due after (days)",type:"number",step:"1"},{name:"service_act",label:"Service, late after (days)",type:"number",step:"1"},{name:"notes",label:"Notes",type:"textarea"}],T5=[{name:"name",label:"Name",type:"text",required:!0},{name:"kind",label:"Kind",type:"select",options:x4,required:!0},{name:"clean_watch",label:"Clean, due after (days)",type:"number",step:"1"},{name:"clean_act",label:"Clean, late after (days)",type:"number",step:"1"},{name:"replace_watch",label:"Replace, due after (days)",type:"number",step:"1"},{name:"replace_act",label:"Replace, late after (days)",type:"number",step:"1"},{name:"cleaned",label:"Last cleaned",type:"date"},{name:"replaced",label:"Last replaced or put in",type:"date"}],w0=[["inspect","Inspect"],["service","Service"],["clean","Clean"],["replace","Replace"]];function T2(L){return L===null?"never":L.watch_days===L.act_days?`every ${String(L.watch_days)} days`:`every ${String(L.watch_days)} to ${String(L.act_days)} days`}function w2(L,C){return{[`${L}_watch`]:C?.watch_days??null,[`${L}_act`]:C?.act_days??null}}function $0(L,C,H){let V=`${C}_watch`,e=`${C}_act`;if(!(V in L)&&!(e in L))return;let r=(o,A)=>{let d=o in L?L[o]:A;return typeof d=="number"?d:null},t=r(V,H?.watch_days),a=r(e,H?.act_days);return t===null&&a===null?null:{watch_days:t??a??0,act_days:a??t??0,note:H?.note??null}}function X(L){return{id:L.id,name:L.name,kind:L.kind,clean:L.clean,replace:L.replace,cleaned:L.cleaned,replaced:L.replaced}}function B0(L){return{...X(L),...w2("clean",L.clean),...w2("replace",L.replace)}}function T0(L,C){return typeof L=="string"?L:C}function P5(L,C){let H=T0(L.kind,C?.kind??"other"),V=C===void 0?P0[H]??{}:{},e=t=>$0(L,t,C?.[t]??null)??C?.[t]??V[t]??null,r=t=>{let a=t in L?L[t]:C?.[t];return typeof a=="string"&&a!==""?a:null};return{...C===void 0?{}:{id:C.id},name:T0(L.name,C?.name??""),kind:H,clean:e("clean"),replace:e("replace"),cleaned:r("cleaned"),replaced:r("replaced")}}function R0(L){return{name:L.name,type:L.type,set_up:L.set_up,flow_lph:L.flow_lph,notes:L.notes,...w2("inspect",L.inspect),...w2("service",L.service)}}function $5(L,C){let H={};for(let V of["name","type","set_up","notes"])V in L&&(H[V]=L[V]);"flow_lph"in L&&(H.flow_lph=L.flow_lph);for(let V of["inspect","service"]){let e=$0(L,V,C?.[V]??null);e!==void 0?H[V]=e:C===void 0&&(H[V]=P0.filter?.[V]??null)}return H.set_up===""&&delete H.set_up,H}function F0(L){let C=[];for(let[H,V]of w0.slice(0,2))L[H]!==null&&C.push({name:`${H}:`,label:`${V} ${L.name}`,type:"checkbox"});for(let H of L.media)for(let[V,e]of w0.slice(2))C.push({name:`${V}:${H.id}`,label:`${e} ${H.name}`,type:"checkbox"});return[...C,{name:"flow",label:"Flow at the outlet",type:"select",options:c4},{name:"notes",label:"Notes",type:"textarea"}]}function E0(L,C){let H=Object.entries(C).filter(([e,r])=>e.includes(":")&&r===!0).map(([e])=>{let[r="",t=""]=e.split(":");return t===""?{care:r}:{care:r,media_id:t}}),V={filter_id:L.id,done:H};return typeof C.flow=="string"&&C.flow!==""&&(V.flow=C.flow),typeof C.notes=="string"&&C.notes!==""&&(V.notes=C.notes),V}function D0(L){return L.care.find(C=>C.due!=="held")}function P2(L){return L.watch_days-L.days}function u4(L){return Math.min(1,Math.max(0,L.days/L.watch_days))}function f1(L){if(L.due==="held")return"Left alone while cycling";if(L.due==="late")return`Late since ${L.late_on}`;let C=P2(L);return C>1?`Due in ${String(C)} days`:C===1?"Due tomorrow":C===0?"Due today":`Due since ${L.due_on}`}function B5(L,C,H){let V=C>=64?6:4,e=(C-V)/2,r=2*Math.PI*e,t=C/2;return M`<svg
+      ${this.formDialog({key:"dose",className:"dose",heading:"Record a dose",fields:this.doseFields(),submitLabel:"Record",submitIcon:j,save:C=>this.record("record_dose",C)})}
+      ${this.formDialog({key:"test",className:"test",heading:"Record a test result",fields:s4,submitLabel:"Record",submitIcon:Y,save:C=>this.recordTest(C)})}
+    `}};customElements.define("tk-log",b5);var u4=["canister","hang_on","internal","sponge","sump","other"],Z4=["mechanical","chemical","biological","other"],S4=["normal","weaker","weak"],K1="A general suggestion. Change it to match the maker's manual.",B0={filter:{inspect:{watch_days:7,act_days:14,note:K1},service:{watch_days:28,act_days:56,note:K1}},mechanical:{clean:{watch_days:14,act_days:28,note:K1}},chemical:{replace:{watch_days:28,act_days:42,note:K1}},biological:{clean:{watch_days:56,act_days:84,note:K1}},other:{}},T5=[{name:"name",label:"Make and model",type:"text",required:!0},{name:"type",label:"Type",type:"select",options:u4,required:!0},{name:"set_up",keep:!0,label:"Running since",type:"date"},{name:"flow_lph",label:"Rated flow (L/h)",type:"number",step:"1"},{name:"inspect_watch",label:"Inspect, due after (days)",type:"number",step:"1"},{name:"inspect_act",label:"Inspect, late after (days)",type:"number",step:"1"},{name:"service_watch",label:"Service, due after (days)",type:"number",step:"1"},{name:"service_act",label:"Service, late after (days)",type:"number",step:"1"},{name:"notes",label:"Notes",type:"textarea"}],P5=[{name:"name",label:"Name",type:"text",required:!0},{name:"kind",label:"Kind",type:"select",options:Z4,required:!0},{name:"clean_watch",label:"Clean, due after (days)",type:"number",step:"1"},{name:"clean_act",label:"Clean, late after (days)",type:"number",step:"1"},{name:"replace_watch",label:"Replace, due after (days)",type:"number",step:"1"},{name:"replace_act",label:"Replace, late after (days)",type:"number",step:"1"},{name:"cleaned",label:"Last cleaned",type:"date"},{name:"replaced",label:"Last replaced or put in",type:"date"}],P0=[["inspect","Inspect"],["service","Service"],["clean","Clean"],["replace","Replace"]];function P2(L){return L===null?"never":L.watch_days===L.act_days?`every ${String(L.watch_days)} days`:`every ${String(L.watch_days)} to ${String(L.act_days)} days`}function T2(L,C){return{[`${L}_watch`]:C?.watch_days??null,[`${L}_act`]:C?.act_days??null}}function R0(L,C,H){let V=`${C}_watch`,e=`${C}_act`;if(!(V in L)&&!(e in L))return;let r=(i,A)=>{let d=i in L?L[i]:A;return typeof d=="number"?d:null},t=r(V,H?.watch_days),o=r(e,H?.act_days);return t===null&&o===null?null:{watch_days:t??o??0,act_days:o??t??0,note:H?.note??null}}function J(L){return{id:L.id,name:L.name,kind:L.kind,clean:L.clean,replace:L.replace,cleaned:L.cleaned,replaced:L.replaced}}function F0(L){return{...J(L),...T2("clean",L.clean),...T2("replace",L.replace)}}function $0(L,C){return typeof L=="string"?L:C}function $5(L,C){let H=$0(L.kind,C?.kind??"other"),V=C===void 0?B0[H]??{}:{},e=t=>R0(L,t,C?.[t]??null)??C?.[t]??V[t]??null,r=t=>{let o=t in L?L[t]:C?.[t];return typeof o=="string"&&o!==""?o:null};return{...C===void 0?{}:{id:C.id},name:$0(L.name,C?.name??""),kind:H,clean:e("clean"),replace:e("replace"),cleaned:r("cleaned"),replaced:r("replaced")}}function E0(L){return{name:L.name,type:L.type,set_up:L.set_up,flow_lph:L.flow_lph,notes:L.notes,...T2("inspect",L.inspect),...T2("service",L.service)}}function B5(L,C){let H={};for(let V of["name","type","set_up","notes"])V in L&&(H[V]=L[V]);"flow_lph"in L&&(H.flow_lph=L.flow_lph);for(let V of["inspect","service"]){let e=R0(L,V,C?.[V]??null);e!==void 0?H[V]=e:C===void 0&&(H[V]=B0.filter?.[V]??null)}return H.set_up===""&&delete H.set_up,H}function D0(L){let C=[];for(let[H,V]of P0.slice(0,2))L[H]!==null&&C.push({name:`${H}:`,label:`${V} ${L.name}`,type:"checkbox"});for(let H of L.media)for(let[V,e]of P0.slice(2))C.push({name:`${V}:${H.id}`,label:`${e} ${H.name}`,type:"checkbox"});return[...C,{name:"flow",label:"Flow at the outlet",type:"select",options:S4},{name:"notes",label:"Notes",type:"textarea"}]}function N0(L,C){let H=Object.entries(C).filter(([e,r])=>e.includes(":")&&r===!0).map(([e])=>{let[r="",t=""]=e.split(":");return t===""?{care:r}:{care:r,media_id:t}}),V={filter_id:L.id,done:H};return typeof C.flow=="string"&&C.flow!==""&&(V.flow=C.flow),typeof C.notes=="string"&&C.notes!==""&&(V.notes=C.notes),V}function _0(L){return L.care.find(C=>C.due!=="held")}function q1(L){return L.watch_days-L.days}function R5(L){return Math.min(1,Math.max(0,L.days/L.watch_days))}function j1(L){if(L.due==="held")return"On hold while cycling";let C=q1(L);return C>1?`Due in ${String(C)} days`:C===1?"Due tomorrow":C===0?"Due today":`${String(-C)} ${C===-1?"day":"days"} overdue`}function F5(L,C){let H=j1(L),V=q1(L);return L.due==="held"||V===0?H:`${H} \xB7 ${V<0?"since ":""}${z(L.due_on,C)}`}function $2(L){return L.media_id!==null?L.text:`${L.care.charAt(0).toUpperCase()}${L.care.slice(1)} the filter`}function I0(L,C){let H=q1(L),V=6,e=(C-V)/2,r=2*Math.PI*e,t=C/2;return M`<svg
     class="ring ${L.due}"
     width=${C}
     height=${C}
     viewBox="0 0 ${C} ${C}"
     role="img"
-    aria-label="${L.text}: ${f1(L)}"
+    aria-label="${$2(L)}: ${j1(L)}"
   >
     ${P`<circle class="track" cx=${t} cy=${t} r=${e} stroke-width=${V} fill="none"></circle>
       <circle
@@ -1625,11 +1625,12 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         stroke-width=${V}
         fill="none"
         stroke-linecap="round"
-        stroke-dasharray="${r*u4(L)} ${r}"
+        stroke-dasharray="${r*R5(L)} ${r}"
         transform="rotate(-90 ${t} ${t})"
       ></circle>
-      <text x=${t} y=${t} text-anchor="middle" dominant-baseline="central">${H}</text>`}
-  </svg>`}var N5="M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z",Z4=[0,1,2,3,4,5,6],S4=new Intl.DateTimeFormat("en-GB",{weekday:"short",timeZone:"UTC"}),h4=/\btest/i;function E5(L){let[C=0,H=1,V=1]=L.split("-").map(Number);return new Date(Date.UTC(C,H-1,V))}function g4(L){return(E5(L).getUTCDay()+6)%7}function R5(L){return b(L,-g4(L))}function q1(L){return h4.test(L.text)?"test":L.slot==="dose"?"dose":"task"}function F5(L){return`${S4.format(E5(L))} ${String(E5(L).getUTCDate())}`}var D5=class extends h{static{this.properties={tasks:{attribute:!1},start:{attribute:!1},end:{attribute:!1},today:{attribute:!1},picked:{attribute:!1},week:{state:!0}}}constructor(){super(),this.tasks=[],this.start="",this.end="",this.today="",this.picked=void 0,this.week=void 0}static{this.styles=l`
+      <text class="days" x=${t} y=${t-6} text-anchor="middle" dominant-baseline="central">${String(Math.abs(H))}</text>
+      <text class="unit" x=${t} y=${t+14} text-anchor="middle" dominant-baseline="central">${H<0?"days over":"days left"}</text>`}
+  </svg>`}var I5="M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z",h4=[0,1,2,3,4,5,6],g4=new Intl.DateTimeFormat("en-GB",{weekday:"short",timeZone:"UTC"}),f4=/\btest/i;function N5(L){let[C=0,H=1,V=1]=L.split("-").map(Number);return new Date(Date.UTC(C,H-1,V))}function O4(L){return(N5(L).getUTCDay()+6)%7}function E5(L){return b(L,-O4(L))}function Y1(L){return f4.test(L.text)?"test":L.slot==="dose"?"dose":"task"}function D5(L){return`${g4.format(N5(L))} ${String(N5(L).getUTCDate())}`}var _5=class extends h{static{this.properties={tasks:{attribute:!1},start:{attribute:!1},end:{attribute:!1},today:{attribute:!1},picked:{attribute:!1},week:{state:!0}}}constructor(){super(),this.tasks=[],this.start="",this.end="",this.today="",this.picked=void 0,this.week=void 0}static{this.styles=l`
     :host {
       display: block;
       margin-bottom: 12px;
@@ -1765,15 +1766,15 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         display: grid;
       }
     }
-  `}first(){return R5(this.start)}last(){return R5(this.end)}shown(){let C=this.week??R5(this.today);return C<this.first()?this.first():C>this.last()?this.last():C}move(C){this.week=b(this.shown(),7*C),this.fire("tk-week-change",this.week)}fire(C,H){this.dispatchEvent(new CustomEvent(C,{detail:H,bubbles:!0,composed:!0}))}inside(C){return C>=this.start&&C<=this.end}chip(C){let H=q1(C),V=C.state!=="open",e=["chip",H,...V?["done"]:[]].join(" "),r=[C.text,H,...C.series_id===null?[]:["repeats"],...V?["done"]:[]].join(", ");return M`<button
+  `}first(){return E5(this.start)}last(){return E5(this.end)}shown(){let C=this.week??E5(this.today);return C<this.first()?this.first():C>this.last()?this.last():C}move(C){this.week=b(this.shown(),7*C),this.fire("tk-week-change",this.week)}fire(C,H){this.dispatchEvent(new CustomEvent(C,{detail:H,bubbles:!0,composed:!0}))}inside(C){return C>=this.start&&C<=this.end}chip(C){let H=Y1(C),V=C.state!=="open",e=["chip",H,...V?["done"]:[]].join(" "),r=[C.text,H,...C.series_id===null?[]:["repeats"],...V?["done"]:[]].join(", ");return M`<button
       class=${e}
       aria-label=${r}
       data-task=${C.id}
       title=${C.text}
       @click=${()=>{this.fire("tk-pick-task",C.id)}}
     >
-      ${C.series_id===null?i:M`<ha-svg-icon class="repeat" .path=${N5}></ha-svg-icon>`}<span>${C.text}</span>
-    </button>`}render(){let C=this.shown(),H=Z4.map(r=>b(C,r)),V=r=>this.tasks.filter(t=>t.date===r),e=(r,t)=>[t,...r===this.today?["today"]:[],...this.inside(r)?[]:["outside"]].join(" ");return M`<nav>
+      ${C.series_id===null?a:M`<ha-svg-icon class="repeat" .path=${I5}></ha-svg-icon>`}<span>${C.text}</span>
+    </button>`}render(){let C=this.shown(),H=h4.map(r=>b(C,r)),V=r=>this.tasks.filter(t=>t.date===r),e=(r,t)=>[t,...r===this.today?["today"]:[],...this.inside(r)?[]:["outside"]].join(" ");return M`<nav>
         <button
           class="prev"
           aria-label="Previous week"
@@ -1796,25 +1797,25 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         ${H.map(r=>M`<div
               class=${e(r,"day")}
               data-day=${r}
-              aria-current=${r===this.today?"date":i}
+              aria-current=${r===this.today?"date":a}
             >
-              <span class="head">${F5(r)}</span>
+              <span class="head">${D5(r)}</span>
               ${V(r).map(t=>this.chip(t))}
             </div>`)}
       </div>
       <div class="strip">
-        ${H.map(r=>{let t=V(r).length,a=[...r===this.today?["today"]:[],...r===this.picked?["picked"]:[]].join(" ");return M`<button
-            class=${a}
+        ${H.map(r=>{let t=V(r).length,o=[...r===this.today?["today"]:[],...r===this.picked?["picked"]:[]].join(" ");return M`<button
+            class=${o}
             data-day=${r}
-            aria-current=${r===this.today?"date":i}
+            aria-current=${r===this.today?"date":a}
             aria-pressed=${r===this.picked?"true":"false"}
-            aria-label=${`${F5(r)}: ${String(t)} ${t===1?"task":"tasks"}`}
+            aria-label=${`${D5(r)}: ${String(t)} ${t===1?"task":"tasks"}`}
             ?disabled=${!this.inside(r)}
             @click=${()=>{this.fire("tk-pick-day",r)}}
           >
-            <span>${F5(r)}</span><span class="count">${t===0?"":String(t)}</span>
+            <span>${D5(r)}</span><span class="count">${t===0?"":String(t)}</span>
           </button>`})}
-      </div>`}};customElements.define("tk-week",D5);var N0="important",f4=" !"+N0,_0=z(class extends N{constructor(L){if(super(L),L.type!==B.ATTRIBUTE||L.name!=="style"||L.strings?.length>2)throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.")}render(L){return Object.keys(L).reduce((C,H)=>{let V=L[H];return V==null?C:C+`${H=H.includes("-")?H:H.replace(/(?:^(webkit|moz|ms|o)|)(?=[A-Z])/g,"-$&").toLowerCase()}:${V};`},"")}update(L,[C]){let{style:H}=L.element;if(this.ft===void 0)return this.ft=new Set(Object.keys(C)),this.render(C);for(let V of this.ft)C[V]==null&&(this.ft.delete(V),V.includes("-")?H.removeProperty(V):H[V]=null);for(let V in C){let e=C[V];if(e!=null){this.ft.add(V);let r=typeof e=="string"&&e.endsWith(f4);V.includes("-")||r?H.setProperty(V,r?e.slice(0,-11):e,r?N0:""):H[V]=e}}return O}});var O4="tk-ask",k4="tk-cancel",I0=.01,O1=1e4;function $2(L){return Math.round(Math.min(1,Math.max(0,L))*O1)/O1}function W0(L,C){let H=$2(Math.min(L.x,C.x)),V=$2(Math.min(L.y,C.y));return{x:H,y:V,width:Math.round(($2(Math.max(L.x,C.x))-H)*O1)/O1,height:Math.round(($2(Math.max(L.y,C.y))-V)*O1)/O1}}var _5=class extends h{static{this.properties={src:{type:String},alt:{type:String},disabled:{type:Boolean},box:{state:!0},question:{state:!0}}}static{this.styles=[_,l`
+      </div>`}};customElements.define("tk-week",_5);var W0="important",k4=" !"+W0,U0=K(class extends N{constructor(L){if(super(L),L.type!==B.ATTRIBUTE||L.name!=="style"||L.strings?.length>2)throw Error("The `styleMap` directive must be used in the `style` attribute and must be the only part in the attribute.")}render(L){return Object.keys(L).reduce((C,H)=>{let V=L[H];return V==null?C:C+`${H=H.includes("-")?H:H.replace(/(?:^(webkit|moz|ms|o)|)(?=[A-Z])/g,"-$&").toLowerCase()}:${V};`},"")}update(L,[C]){let{style:H}=L.element;if(this.ft===void 0)return this.ft=new Set(Object.keys(C)),this.render(C);for(let V of this.ft)C[V]==null&&(this.ft.delete(V),V.includes("-")?H.removeProperty(V):H[V]=null);for(let V in C){let e=C[V];if(e!=null){this.ft.add(V);let r=typeof e=="string"&&e.endsWith(k4);V.includes("-")||r?H.setProperty(V,r?e.slice(0,-11):e,r?W0:""):H[V]=e}}return O}});var y4="tk-ask",b4="tk-cancel",G0=.01,O1=1e4;function B2(L){return Math.round(Math.min(1,Math.max(0,L))*O1)/O1}function Q0(L,C){let H=B2(Math.min(L.x,C.x)),V=B2(Math.min(L.y,C.y));return{x:H,y:V,width:Math.round((B2(Math.max(L.x,C.x))-H)*O1)/O1,height:Math.round((B2(Math.max(L.y,C.y))-V)*O1)/O1}}var W5=class extends h{static{this.properties={src:{type:String},alt:{type:String},disabled:{type:Boolean},box:{state:!0},question:{state:!0}}}static{this.styles=[_,l`
       :host {
         display: block;
       }
@@ -1860,9 +1861,9 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       .muted {
         color: var(--secondary-text-color);
       }
-    `]}constructor(){super(),this.src="",this.alt="",this.disabled=!1,this.box=void 0,this.question="",this.start=void 0}point(C){let H=C.currentTarget.getBoundingClientRect();return{x:(C.clientX-H.left)/H.width,y:(C.clientY-H.top)/H.height}}down(C){this.disabled||(C.currentTarget.setPointerCapture(C.pointerId),this.start=this.point(C),this.box=void 0)}move(C){this.start!==void 0&&(this.box=W0(this.start,this.point(C)))}up(C){if(this.start===void 0)return;let H=W0(this.start,this.point(C));this.start=void 0,this.box=H.width<I0||H.height<I0?void 0:H}ask(C){let H=this.question.trim(),V=H===""?{...C}:{...C,question:H};this.dispatchEvent(new CustomEvent(O4,{detail:V,bubbles:!0,composed:!0}))}renderBox(C){return M`<div
+    `]}constructor(){super(),this.src="",this.alt="",this.disabled=!1,this.box=void 0,this.question="",this.start=void 0}point(C){let H=C.currentTarget.getBoundingClientRect();return{x:(C.clientX-H.left)/H.width,y:(C.clientY-H.top)/H.height}}down(C){this.disabled||(C.currentTarget.setPointerCapture(C.pointerId),this.start=this.point(C),this.box=void 0)}move(C){this.start!==void 0&&(this.box=Q0(this.start,this.point(C)))}up(C){if(this.start===void 0)return;let H=Q0(this.start,this.point(C));this.start=void 0,this.box=H.width<G0||H.height<G0?void 0:H}ask(C){let H=this.question.trim(),V=H===""?{...C}:{...C,question:H};this.dispatchEvent(new CustomEvent(y4,{detail:V,bubbles:!0,composed:!0}))}renderBox(C){return M`<div
       class="box"
-      style=${_0({left:`${String(C.x*100)}%`,top:`${String(C.y*100)}%`,width:`${String(C.width*100)}%`,height:`${String(C.height*100)}%`})}
+      style=${U0({left:`${String(C.x*100)}%`,top:`${String(C.y*100)}%`,width:`${String(C.width*100)}%`,height:`${String(C.height*100)}%`})}
     ></div>`}render(){let C=this.box;return M`<div
         class="frame"
         @pointerdown=${H=>{this.down(H)}}
@@ -1871,7 +1872,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         @pointercancel=${()=>{this.start=void 0}}
       >
         <img src=${this.src} alt=${this.alt} draggable="false" />
-        ${C===void 0?i:this.renderBox(C)}
+        ${C===void 0?a:this.renderBox(C)}
       </div>
       <p class="muted">
         Drag over the part of the photo to look at closely. Claude sees it at the camera's full
@@ -1887,21 +1888,21 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         />
       </label>
       <div class="row">
-        ${s({icon:s1,label:"Ask Claude",className:"ask",primary:!0,disabled:this.disabled||C===void 0,onClick:()=>{C!==void 0&&this.ask(C)}})}
-        ${s({icon:y,label:"Cancel",className:"cancel",onClick:()=>{this.dispatchEvent(new CustomEvent(k4,{bubbles:!0,composed:!0}))}})}
-      </div>`}};customElements.define("tk-area-picker",_5);var I5=class extends p{static{this.properties={...p.properties,stamp:{type:Number},info:{state:!0},proposals:{state:!0},picking:{state:!0}}}static{this.styles=[v,k2]}constructor(){super(),this.stamp=0,this.info=void 0,this.proposals=[],this.picking=!1}reloadOn(){return["api","stamp"]}async load(C){let[H,V]=await Promise.all([C.call("get_camera"),C.call("list_proposals",{state:"pending"})]);return()=>{this.info=H,this.proposals=V.proposals}}async act(C){let H=await this.run(C);return H&&this.changed(),H}async askArea(C){await this.act(H=>H.call("check_area",{...C}))&&(this.picking=!1)}renderLatest(C){return this.picking&&C.photo_url!==null?M`<tk-area-picker
+        ${s({icon:v1,label:"Ask Claude",className:"ask",primary:!0,disabled:this.disabled||C===void 0,onClick:()=>{C!==void 0&&this.ask(C)}})}
+        ${s({icon:y,label:"Cancel",className:"cancel",onClick:()=>{this.dispatchEvent(new CustomEvent(b4,{bubbles:!0,composed:!0}))}})}
+      </div>`}};customElements.define("tk-area-picker",W5);var U5=class extends p{static{this.properties={...p.properties,stamp:{type:Number},info:{state:!0},proposals:{state:!0},picking:{state:!0}}}static{this.styles=[v,y2]}constructor(){super(),this.stamp=0,this.info=void 0,this.proposals=[],this.picking=!1}reloadOn(){return["api","stamp"]}async load(C){let[H,V]=await Promise.all([C.call("get_camera"),C.call("list_proposals",{state:"pending"})]);return()=>{this.info=H,this.proposals=V.proposals}}async act(C){let H=await this.run(C);return H&&this.changed(),H}async askArea(C){await this.act(H=>H.call("check_area",{...C}))&&(this.picking=!1)}renderLatest(C){return this.picking&&C.photo_url!==null?M`<tk-area-picker
         src=${C.photo_url}
         alt="The tank, to choose an area"
         ?disabled=${this.busy}
         @tk-ask=${H=>{this.askArea(H.detail)}}
         @tk-cancel=${()=>{this.picking=!1}}
       ></tk-area-picker>`:M`<div class="latest">
-      <div class="muted">${h1(C)}</div>
-      ${S1(C)} ${g1(C)}
+      <div class="muted">${g1(C)}</div>
+      ${h1(C)} ${f1(C)}
     </div>`}renderIssue(C){let H=this.proposals.filter(V=>C.proposal_ids.includes(V.proposal_id));return M`<li class="issue" data-check=${C.id}>
-      <div class="muted">${h1(C)}</div>
-      ${S1(C)} ${g1(C)}
-      ${H.length===0?i:M`<div class="waiting">
+      <div class="muted">${g1(C)}</div>
+      ${h1(C)} ${f1(C)}
+      ${H.length===0?a:M`<div class="waiting">
               <div class="muted">Accept applies:</div>
               ${H.map(V=>M`<div class="proposal">
                     <strong class="pre">${V.summary}</strong>
@@ -1909,12 +1910,12 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
                   </div>`)}
             </div>`}
       <div class="actions">
-        ${m({icon:z3,label:"Not a problem",className:"dismiss",disabled:this.busy,onClick:()=>{this.act(V=>V.call("dismiss_finding",{check_id:C.id}))}})}
-        ${m({icon:m1,label:"Discuss",className:"discuss",onClick:()=>{I(this,{kind:"photo",id:C.id})}})}
+        ${m({icon:q3,label:"Not a problem",className:"dismiss",disabled:this.busy,onClick:()=>{this.act(V=>V.call("dismiss_finding",{check_id:C.id}))}})}
+        ${m({icon:s1,label:"Discuss",className:"discuss",onClick:()=>{I(this,{kind:"photo",id:C.id})}})}
         ${m({icon:y,label:"Reject",className:"reject",disabled:this.busy,onClick:()=>{this.act(V=>V.rejectFinding(C.id))}})}
         ${m({icon:w,label:"Accept",className:"accept",disabled:this.busy,onClick:()=>{this.act(V=>V.acceptFinding(C.id))}})}
       </div>
-    </li>`}render(){let C=this.info;if(C===void 0)return this.error?M`<p class="error">${this.error}</p>`:M``;let H=this.error?M`<p class="error">${this.error}</p>`:i;if(C.camera===null)return M`<section id="camera">
+    </li>`}render(){let C=this.info;if(C===void 0)return this.error?M`<p class="error">${this.error}</p>`:M``;let H=this.error?M`<p class="error">${this.error}</p>`:a;if(C.camera===null)return M`<section id="camera">
         <h2>Camera</h2>
         ${H}
         <p class="muted">
@@ -1926,18 +1927,18 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         ${H}
         ${V===null?M`<p class="muted">No photo yet.</p>`:this.renderLatest(V)}
         <div class="row">
-          ${s({icon:x1,label:"Check now",className:"check",primary:!0,disabled:this.busy,onClick:()=>{this.act(e=>e.call("check_now"))}})}
-          ${s({icon:W3,label:"Thorough check",className:"thorough",disabled:this.busy,onClick:()=>{this.act(e=>e.call("check_thorough"))}})}
-          ${V?.photo_url==null||this.picking?i:s({icon:l2,label:"Look closer",className:"closer",disabled:this.busy,onClick:()=>{this.picking=!0}})}
-          ${s({icon:Q3,label:"More photos",className:"photos",onClick:()=>{Y(this)}})}
+          ${s({icon:c1,label:"Check now",className:"check",primary:!0,disabled:this.busy,onClick:()=>{this.act(e=>e.call("check_now"))}})}
+          ${s({icon:G3,label:"Thorough check",className:"thorough",disabled:this.busy,onClick:()=>{this.act(e=>e.call("check_thorough"))}})}
+          ${V?.photo_url==null||this.picking?a:s({icon:s2,label:"Look closer",className:"closer",disabled:this.busy,onClick:()=>{this.picking=!0}})}
+          ${s({icon:K3,label:"More photos",className:"photos",onClick:()=>{X(this)}})}
         </div>
       </section>
-      ${C.open.length===0?i:M`<section id="seen">
+      ${C.open.length===0?a:M`<section id="seen">
               <h2>Seen by the camera</h2>
               <ul>
                 ${S(C.open,e=>e.id,e=>this.renderIssue(e))}
               </ul>
-            </section>`}`}};customElements.define("tk-camera",I5);var y4=7,B2=30,b4=60,U0={on_course:"On course",watch:"Watch",act:"Act"},w4={cycling:"Cycling",cycled:"Cycled"},T4={on_course:t3,watch:V3,act:H3},P4={test:j,dose:q,task:X1},$4={on_course:"OK",watch:"Watch",act:"Act"},W5=class extends p{static{this.properties={...p.properties,status:{state:!0},tank:{state:!0},plan:{state:!0},log:{state:!0},lights:{state:!0},filters:{state:!0},proposals:{state:!0},camera:{state:!0},claude:{state:!0},result:{state:!0}}}static{this.styles=[v,l`
+            </section>`}`}};customElements.define("tk-camera",U5);var w4=7,R2=30,T4=60,z0={on_course:"On course",watch:"Watch",act:"Act"},P4={cycling:"Cycling",cycled:"Cycled"},$4={on_course:a3,watch:e3,act:L3},B4={test:Y,dose:j,task:C2},R4={on_course:"OK",watch:"Watch",act:"Act"},G5=class extends p{static{this.properties={...p.properties,status:{state:!0},tank:{state:!0},plan:{state:!0},log:{state:!0},lights:{state:!0},filters:{state:!0},proposals:{state:!0},camera:{state:!0},claude:{state:!0},result:{state:!0}}}static{this.styles=[v,l`
       :host {
         container-type: inline-size;
       }
@@ -2117,32 +2118,95 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         text-decoration: none;
       }
       #filters .filter {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid;
         gap: var(--tk-space-4);
-        align-items: center;
       }
       #filters .filter + .filter {
-        margin-top: var(--tk-space-4);
+        margin-top: var(--tk-space-5);
+      }
+      #filters .top {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--tk-space-4) var(--tk-space-5);
+        align-items: center;
+      }
+      #filters .lead {
+        display: flex;
+        flex: 1 1 260px;
+        gap: var(--tk-space-4);
+        align-items: center;
       }
       #filters .next {
         display: grid;
         gap: var(--tk-space-1);
       }
-      #filters .media {
-        display: flex;
-        flex-wrap: wrap;
+      #filters .next strong {
+        font: var(--tk-type-title);
+      }
+      #filters .when {
+        font: var(--tk-type-label);
+        color: var(--tk-ok);
+      }
+      #filters .when.due {
+        color: var(--tk-watch);
+      }
+      #filters .when.late {
+        color: var(--tk-act);
+      }
+      #filters .summary {
+        display: grid;
+        flex: 1 1 220px;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: var(--tk-space-2) var(--tk-space-4);
+        margin: 0;
+        padding-left: var(--tk-space-5);
+        border-left: 1px solid var(--divider-color);
+        font: var(--tk-type-body);
+      }
+      #filters .summary dt {
+        color: var(--secondary-text-color);
+      }
+      #filters .summary dd {
+        margin: 0;
+      }
+      #filters .jobs {
+        display: grid;
         gap: var(--tk-space-3);
         margin: 0;
-        padding: 0;
+        padding: var(--tk-space-4) 0 0;
+        border-top: 1px solid var(--divider-color);
         list-style: none;
       }
-      #filters .media li {
+      #filters .jobs li {
         display: grid;
-        justify-items: center;
-        gap: var(--tk-space-1);
-        font: var(--tk-type-meta);
-        color: var(--secondary-text-color);
+        grid-template-columns: minmax(0, 13rem) minmax(4rem, 1fr) auto;
+        gap: var(--tk-space-4);
+        align-items: center;
+        font: var(--tk-type-body);
+      }
+      #filters .jobs .muted {
+        text-align: right;
+      }
+      #filters .bar {
+        height: 6px;
+        border-radius: 3px;
+        background: var(--divider-color);
+        overflow: hidden;
+      }
+      #filters .bar span {
+        display: block;
+        height: 100%;
+        border-radius: 3px;
+        background: var(--tk-ok);
+      }
+      #filters .bar.due span {
+        background: var(--tk-watch);
+      }
+      #filters .bar.late span {
+        background: var(--tk-act);
+      }
+      #filters .bar.held span {
+        background: var(--secondary-text-color);
       }
       svg.ring .track {
         stroke: var(--divider-color);
@@ -2161,7 +2225,13 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       }
       svg.ring text {
         fill: var(--primary-text-color);
-        font: var(--tk-type-label);
+      }
+      svg.ring .days {
+        font: var(--tk-type-title);
+      }
+      svg.ring .unit {
+        fill: var(--secondary-text-color);
+        font: var(--tk-type-meta);
       }
       #photo .body {
         display: flex;
@@ -2190,44 +2260,44 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         flex: 1 1 160px;
         margin: 0;
       }
-    `]}constructor(){super(),this.status=void 0,this.tank=void 0,this.plan=void 0,this.log=[],this.lights=void 0,this.filters=void 0,this.proposals=[],this.camera=void 0,this.claude=void 0,this.result=void 0}async load(C){let H=T(new Date,C.timeZone),[V,e,r,t,a,o,A,d,n]=await Promise.all([C.call("get_status"),C.call("get_tank"),C.call("get_plan",{start:H,end:b(H,y4)}),C.call("get_log",{kind:"test",since:b(H,-b4),limit:500}),C.call("get_light",{days:B2}),C.call("get_filter"),C.call("list_proposals",{state:"pending"}),C.call("get_camera"),C.call("get_claude")]);return()=>{this.status=V,this.tank=e,this.plan=r,this.log=t.entries,this.lights=a,this.filters=o,this.proposals=A.proposals,this.camera=d,this.claude=n}}async act(C){await this.run(C)&&this.changed()}renderHead(C){let H=new Intl.DateTimeFormat("en-GB",{weekday:"long",day:"numeric",month:"short",timeZone:this.api?.timeZone}).formatToParts(new Date),V=r=>H.find(t=>t.type===r)?.value??"",e=`${V("weekday")} ${V("day")} ${V("month")}`;return M`<div class="page-head">
+    `]}constructor(){super(),this.status=void 0,this.tank=void 0,this.plan=void 0,this.log=[],this.lights=void 0,this.filters=void 0,this.proposals=[],this.camera=void 0,this.claude=void 0,this.result=void 0}async load(C){let H=T(new Date,C.timeZone),[V,e,r,t,o,i,A,d,n]=await Promise.all([C.call("get_status"),C.call("get_tank"),C.call("get_plan",{start:H,end:b(H,w4)}),C.call("get_log",{kind:"test",since:b(H,-T4),limit:500}),C.call("get_light",{days:R2}),C.call("get_filter"),C.call("list_proposals",{state:"pending"}),C.call("get_camera"),C.call("get_claude")]);return()=>{this.status=V,this.tank=e,this.plan=r,this.log=t.entries,this.lights=o,this.filters=i,this.proposals=A.proposals,this.camera=d,this.claude=n}}async act(C){await this.run(C)&&this.changed()}renderHead(C){let H=new Intl.DateTimeFormat("en-GB",{weekday:"long",day:"numeric",month:"short",timeZone:this.api?.timeZone}).formatToParts(new Date),V=r=>H.find(t=>t.type===r)?.value??"",e=`${V("weekday")} ${V("day")} ${V("month")}`;return M`<div class="page-head">
       <h2>Today</h2>
       <div class="muted">
-        ${[e,C.stage===null?"":w4[C.stage]].filter(r=>r!=="").join(" \xB7 ")}
+        ${[e,C.stage===null?"":P4[C.stage]].filter(r=>r!=="").join(" \xB7 ")}
       </div>
-    </div>`}renderStatus(C){let H=C.status===null?"Not checked yet":U0[C.status];return M`<section
+    </div>`}renderStatus(C){let H=C.status===null?"Not checked yet":z0[C.status];return M`<section
       id="status"
       class=${C.status===null?"status":`status ${C.status}`}
     >
       <div class="head">
-        ${f(C.status===null?C2:T4[C.status])}
+        ${f(C.status===null?V2:$4[C.status])}
         <span class="level">${H}</span>
-        ${C.checked===null?i:M`<span class="muted checked">Checked ${B4(C.checked)}</span>`}
+        ${C.checked===null?a:M`<span class="muted checked">Checked ${E4(C.checked)}</span>`}
       </div>
       <ul>
         ${C.rules.filter(V=>V.level!=="on_course").map(V=>M`<li>
-                <strong>${U0[V.level]}</strong> ${V.reason}
-                ${V.action===null?i:M`<div>${V.action}</div>`}
+                <strong>${z0[V.level]}</strong> ${V.reason}
+                ${V.action===null?a:M`<div>${V.action}</div>`}
               </li>`)}
       </ul>
-    </section>`}analyseBlocked(C){return this.busy?"A check is running.":C.lights.length>0&&C.lights.every(V=>V.state!=="on")?"Every light is off, so the camera sees nothing.":void 0}scrollToCamera(C){C.preventDefault(),this.renderRoot.querySelector("tk-camera")?.scrollIntoView({block:"start"})}renderAnalyse(C){let{claude:H,result:V}=this;if(this.camera?.camera==null||H===void 0)return i;let e=this.analyseBlocked(C);return M`<section id="analyse">
+    </section>`}analyseBlocked(C){return this.busy?"A check is running.":C.lights.length>0&&C.lights.every(V=>V.state!=="on")?"Every light is off, so the camera sees nothing.":void 0}scrollToCamera(C){C.preventDefault(),this.renderRoot.querySelector("tk-camera")?.scrollIntoView({block:"start"})}renderAnalyse(C){let{claude:H,result:V}=this;if(this.camera?.camera==null||H===void 0)return a;let e=this.analyseBlocked(C);return M`<section id="analyse">
       <div class="row">
-        ${s({icon:x1,label:"Analyse tank now",className:"analyse",primary:!0,disabled:e!==void 0,onClick:()=>{this.act(async r=>{this.result=await r.call("check_now")})}})}
+        ${s({icon:c1,label:"Analyse tank now",className:"analyse",primary:!0,disabled:e!==void 0,onClick:()=>{this.act(async r=>{this.result=await r.call("check_now")})}})}
       </div>
-      ${e===void 0?i:M`<p class="muted reason">${e}</p>`}
+      ${e===void 0?a:M`<p class="muted reason">${e}</p>`}
       <p class="muted cost">
         Each check uses paid Anthropic API usage and counts toward Claude's daily cap of
         ${String(H.daily_cap)}.
       </p>
       ${H.ai_task===null?M`<p class="muted no-ai-task">
               No AI task entity is set, so a check takes a photo but Claude does not look at it.
-            </p>`:i}
-      ${V===void 0?i:M`<div class="result">
+            </p>`:a}
+      ${V===void 0?a:M`<div class="result">
               <div class="muted">${Z(V.time)}</div>
-              ${V.asked?M`<strong>${V.issue?"Issue found":"No issue found"}</strong>`:i}
-              ${V.summary===null?i:M`<div>${V.summary}</div>`}
-              ${V.suggestion===null?i:M`<div>Suggested: ${V.suggestion}</div>`}
-              ${V.note===null?i:M`<div class="muted">${V.note}</div>`}
+              ${V.asked?M`<strong>${V.issue?"Issue found":"No issue found"}</strong>`:a}
+              ${V.summary===null?a:M`<div>${V.summary}</div>`}
+              ${V.suggestion===null?a:M`<div>Suggested: ${V.suggestion}</div>`}
+              ${V.note===null?a:M`<div class="muted">${V.note}</div>`}
               <a
                 class="camera-link"
                 href="#camera"
@@ -2237,28 +2307,28 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
             </div>`}
     </section>`}renderTask(C,H){return M`<li class="task">
       <div class="row">
-        <span class="ico">${f(P4[q1(C)])}</span>
+        <span class="ico">${f(B4[Y1(C)])}</span>
         <span class="grow">
           <div>${C.text}</div>
-          ${C.time===null?i:M`<div class="muted">${C.time}</div>`}
+          ${C.time===null?a:M`<div class="muted">${C.time}</div>`}
         </span>
         ${H&&C.state==="open"?M`<div class="actions">
-                ${m({icon:p2,label:"Skip",className:"skip",disabled:this.busy,onClick:()=>{this.act(V=>V.call("skip_task",{task_id:C.id}))}})}
+                ${m({icon:m2,label:"Skip",className:"skip",disabled:this.busy,onClick:()=>{this.act(V=>V.call("skip_task",{task_id:C.id}))}})}
                 ${m({icon:w,label:"Complete",className:"complete",disabled:this.busy,onClick:()=>{this.act(V=>V.call("complete_task",{task_id:C.id}))}})}
               </div>`:M`<span class="muted">${C.state==="open"?"":C.state}</span>`}
       </div>
     </li>`}scrollToCharts(C){C.preventDefault(),this.renderRoot.querySelector("#parameters")?.scrollIntoView({block:"start"})}renderTile(C){let H=`${String(C.tests)} ${C.tests===1?"test":"tests"}`;return M`<div class="tile card" data-parameter=${C.key}>
       <div class="tile-head">
         <span class="name">${C.name}</span>
-        ${C.level===null?i:M`<span class="pill ${C.level}">${$4[C.level]}</span>`}
+        ${C.level===null?a:M`<span class="pill ${C.level}">${R4[C.level]}</span>`}
       </div>
       <div class="value">
         <strong>${String(C.value)}</strong
-        >${C.unit===""?i:M` <span class="muted">${C.unit}</span>`}
+        >${C.unit===""?a:M` <span class="muted">${C.unit}</span>`}
       </div>
-      ${a0(C)}
+      ${n0(C)}
       <div class="muted sub">${C.limit===null?H:`${C.limit} \xB7 ${H}`}</div>
-    </div>`}renderTrends(C){let H=o0(this.log,C.rules,C.settings);return M`<section id="trends" class="plain">
+    </div>`}renderTrends(C){let H=A0(this.log,C.rules,C.settings);return M`<section id="trends" class="plain">
       <div class="sec-head">
         <h2>Trends</h2>
         <a
@@ -2269,27 +2339,37 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         >
       </div>
       ${H.length===0?M`<p class="muted empty">No tests yet</p>`:M`<div class="tiles">${H.map(V=>this.renderTile(V))}</div>`}
-    </section>`}renderFilters(){let C=this.filters?.filters??[];return C.length===0?i:M`<section id="filters">
+    </section>`}renderFilters(){let C=this.filters;return C===void 0||C.filters.length===0?a:M`<section id="filters">
       <div class="sec-head"><h2>Filter</h2></div>
-      ${C.map(H=>{let V=D0(H),e=H.media.flatMap(r=>{let t=H.care.find(a=>a.media_id===r.id);return t===void 0?[]:[{medium:r,item:t}]});return M`<div class="filter" data-filter=${H.id}>
-          ${V===void 0?M`<p class="muted">${H.name}: no care set</p>`:M`${B5(V,88,String(Math.max(0,P2(V))))}
-                  <div class="next">
-                    <strong>${V.text}</strong>
-                    <span class="muted">${f1(V)}</span>
-                    <span class="muted"
-                      >${H.name}${H.flow===null?"":` \xB7 flow ${H.flow} at the last check`}</span
-                    >
-                  </div>`}
-          <ul class="media">
-            ${e.map(({medium:r,item:t})=>M`<li data-media=${r.id}>
-                  ${B5(t,40,String(Math.max(0,P2(t))))}<span>${r.name}</span>
-                </li>`)}
-          </ul>
+      ${C.filters.map(H=>{let V=_0(H);if(V===void 0)return M`<p class="muted" data-filter=${H.id}>${H.name}: no care set</p>`;let e=H.care.filter(t=>t!==V),r=[...e.filter(t=>t.due!=="held"),...e.filter(t=>t.due==="held")];return M`<div class="filter" data-filter=${H.id}>
+          <div class="top">
+            <div class="lead">
+              ${I0(V,72)}
+              <div class="next">
+                <span class="muted">${H.name}</span>
+                <strong>${$2(V)}</strong>
+                <span class="when ${V.due}">${F5(V,C.today)}</span>
+              </div>
+            </div>
+            <dl class="summary">
+              ${F4(H,r,C.today).map(([t,o])=>M`<dt>${t}</dt>
+                    <dd>${o}</dd>`)}
+            </dl>
+          </div>
+          ${r.length===0?a:M`<ul class="jobs">
+                  ${r.map(t=>M`<li data-care="${t.care}:${t.media_id??""}">
+                        <span>${$2(t)}</span>
+                        <span class="bar ${t.due}"
+                          ><span style="width: ${String(Math.round(R5(t)*100))}%"></span
+                        ></span>
+                        <span class="muted">${F5(t,C.today)}</span>
+                      </li>`)}
+                </ul>`}
         </div>`})}
-    </section>`}renderPhoto(){let C=this.camera;if(C?.camera==null)return i;let H=C.latest;return M`<section id="photo">
+    </section>`}renderPhoto(){let C=this.camera;if(C?.camera==null)return a;let H=C.latest;return M`<section id="photo">
       <div class="sec-head">
         <h2>Latest photo</h2>
-        ${H===null?i:M`<span class="muted">${Z(H.time)}</span>`}
+        ${H===null?a:M`<span class="muted">${Z(H.time)}</span>`}
       </div>
       <div class="body">
         ${H?.photo_url==null?M`<p class="muted">
@@ -2297,13 +2377,13 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
               </p>`:M`<button
                 class="open"
                 aria-label="Open the photos"
-                @click=${()=>{Y(this)}}
+                @click=${()=>{X(this)}}
               >
                 <img src=${H.photo_url} alt=${`The tank at ${Z(H.time)}`} />
               </button>`}
-        ${H?.summary==null?i:M`<p>${H.summary}</p>`}
+        ${H?.summary==null?a:M`<p>${H.summary}</p>`}
       </div>
-    </section>`}renderParameters(C,H){let{charts:V,empty:e}=A0(this.log,C.settings,H.tank.temperature_c,H.water);return M`<section id="parameters">
+    </section>`}renderParameters(C,H){let{charts:V,empty:e}=d0(this.log,C.settings,H.tank.temperature_c,H.water);return M`<section id="parameters">
       <h2>Water parameters</h2>
       <div class="charts">
         ${V.map(r=>M`<div class="parameter" data-parameter=${r.key}>
@@ -2311,19 +2391,19 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
               ${W1(r.chart,r.label)}
             </div>`)}
       </div>
-      ${e.length===0?i:M`<p class="muted">No readings yet for: ${e.join(", ")}</p>`}
+      ${e.length===0?a:M`<p class="muted">No readings yet for: ${e.join(", ")}</p>`}
     </section>`}renderProposal(C){return M`<li>
       <strong class="pre">${C.summary}</strong>
       <div class="pre">${C.reason}</div>
       <div class="muted">${$(C.source)} · ${Z(C.created)}</div>
       ${C.changes.map(H=>M`<div class="muted">${E(H)}</div>`)}
       <div class="actions">
-        ${m({icon:m1,label:"Discuss",className:"discuss",onClick:()=>{I(this,{kind:"proposal",id:C.proposal_id})}})}
+        ${m({icon:s1,label:"Discuss",className:"discuss",onClick:()=>{I(this,{kind:"proposal",id:C.proposal_id})}})}
         ${m({icon:y,label:"Reject",className:"reject",disabled:this.busy,onClick:()=>{this.act(H=>H.reject(C.proposal_id))}})}
         ${m({icon:w,label:"Accept",className:"accept",disabled:this.busy,onClick:()=>{this.act(H=>H.accept(C.proposal_id))}})}
       </div>
-    </li>`}render(){let{status:C,tank:H,plan:V,lights:e}=this;if(C===void 0||H===void 0||V===void 0||e===void 0)return this.error?M`<p class="error">${this.error}</p>`:M`<p class="muted">Loading</p>`;let r=T(new Date,this.api?.timeZone),t=V.tasks.filter(o=>o.date===r),a=V.tasks.filter(o=>o.date>r);return M`
-      ${this.error?M`<p class="error">${this.error}</p>`:i}
+    </li>`}render(){let{status:C,tank:H,plan:V,lights:e}=this;if(C===void 0||H===void 0||V===void 0||e===void 0)return this.error?M`<p class="error">${this.error}</p>`:M`<p class="muted">Loading</p>`;let r=T(new Date,this.api?.timeZone),t=V.tasks.filter(i=>i.date===r),o=V.tasks.filter(i=>i.date>r);return M`
+      ${this.error?M`<p class="error">${this.error}</p>`:a}
       <div class="columns">
         <div class="main">
           ${this.renderHead(C)} ${this.renderStatus(C)} ${this.renderAnalyse(e)}
@@ -2334,19 +2414,19 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
                 >${t.length} ${t.length===1?"task":"tasks"}</span
               >
             </div>
-            ${t.length===0?M`<p class="muted">No tasks today</p>`:i}
+            ${t.length===0?M`<p class="muted">No tasks today</p>`:a}
             <ul>
-              ${S(t,o=>o.id,o=>this.renderTask(o,!0))}
+              ${S(t,i=>i.id,i=>this.renderTask(i,!0))}
             </ul>
           </section>
           <section id="waiting">
             <div class="sec-head">
               <h2>Waiting for you</h2>
-              ${this.proposals.length===0?i:M`<span class="muted count">${this.proposals.length}</span>`}
+              ${this.proposals.length===0?a:M`<span class="muted count">${this.proposals.length}</span>`}
             </div>
-            ${this.proposals.length===0?M`<p class="muted">Nothing is waiting for you</p>`:i}
+            ${this.proposals.length===0?M`<p class="muted">Nothing is waiting for you</p>`:a}
             <ul>
-              ${S(this.proposals,o=>o.proposal_id,o=>this.renderProposal(o))}
+              ${S(this.proposals,i=>i.proposal_id,i=>this.renderProposal(i))}
             </ul>
           </section>
         </div>
@@ -2356,20 +2436,20 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       </div>
       <section id="cycle">
         <h2>Cycle</h2>
-        ${W1(u2(this.log,C.settings),"Cycle")}
+        ${W1(Z2(this.log,C.settings),"Cycle")}
       </section>
       ${this.renderParameters(C,H)}
       <section id="week">
         <h2>Next 7 days</h2>
-        ${a.length===0?M`<p class="muted">No tasks</p>`:i}
+        ${o.length===0?M`<p class="muted">No tasks</p>`:a}
         <ul>
-          ${a.map(o=>M`<li>
-                <span class="muted">${o.date}</span> ${o.time??""} ${o.text}
+          ${o.map(i=>M`<li>
+                <span class="muted">${i.date}</span> ${i.time??""} ${i.text}
               </li>`)}
         </ul>
       </section>
       <tk-camera .api=${this.api} .stamp=${this.version}></tk-camera>
-    `}};customElements.define("tk-overview",W5);function B4(L){let C=Z(L);return C.startsWith(T(new Date))?C.slice(11):C}var U5=class extends h{constructor(){super();this.outside=H=>{H.composedPath().includes(this)||this.close()};this.items=[],this.disabled=!1,this.open=!1,this.asking=void 0}static{this.properties={items:{attribute:!1},disabled:{type:Boolean},open:{state:!0},asking:{state:!0}}}static{this.styles=[_,l`
+    `}};customElements.define("tk-overview",G5);function F4(L,C,H){let V=C.filter(i=>i.due!=="held"&&q1(i)<=7),e=V[0],r=[["This week",e===void 0?"Nothing due":`${String(V.length)} ${V.length===1?"job":"jobs"} \xB7 ${z(e.due_on,H)}`]],t=L.care.find(i=>i.media_id===null&&i.care==="service");t!==void 0&&r.push(["Next service",z(t.due_on,H)]);let o=new Set(L.care.filter(i=>i.due==="held"&&i.media_id!==null).map(i=>i.media_id)).size;return r.push(["Media",`${String(L.media.length)}${o===0?"":` \xB7 ${String(o)} on hold`}`]),L.flow!==null&&r.push(["Flow",`${L.flow.charAt(0).toUpperCase()}${L.flow.slice(1)} at the last check`]),r}function E4(L){let C=Z(L);return C.startsWith(T(new Date))?C.slice(11):C}var Q5=class extends h{constructor(){super();this.outside=H=>{H.composedPath().includes(this)||this.close()};this.items=[],this.disabled=!1,this.open=!1,this.asking=void 0}static{this.properties={items:{attribute:!1},disabled:{type:Boolean},open:{state:!0},asking:{state:!0}}}static{this.styles=[_,l`
       :host {
         position: relative;
         display: inline-block;
@@ -2451,7 +2531,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
           </button>`)}
     </div>`}render(){return M`<ha-icon-button
         class="more"
-        .path=${q3}
+        .path=${Y3}
         label="More"
         aria-haspopup="menu"
         aria-expanded=${String(this.open)}
@@ -2462,7 +2542,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
               @keydown=${H=>{H.key==="Escape"&&this.close()}}
             >
               ${this.renderItems()}
-            </div>`:i}`}};customElements.define("tk-menu",U5);var R4=28,F4=7,E4={test:j,dose:q,task:X1},D4={open:"",complete:"Done",skip:"Skipped"},G0=[{name:"text",label:"Task",type:"text"},{name:"date",label:"Date",type:"date"},{name:"slot",label:"Slot",type:"select",options:["task","dose"]}],Q0={name:"note",label:"Note",type:"text"},z0=[{name:"every_days",label:"Repeat every N days",type:"number",step:"1"},{name:"weekdays",label:"Or repeat weekly on",type:"weekdays"},{name:"until",label:"Repeat until",type:"date"}],N4=[...G0,Q0,...z0],K0=[...G0,{name:"state",label:"State",type:"select",options:["open","complete","skip"]},Q0],_4=[...K0,{name:"scope",label:"Apply to (the repeat changes only for this and later ones)",type:"select",options:["this","future"],required:!0},...z0],I4=[{name:"notify",label:"Notify services for reminders",type:"list"},{name:"status_notify",label:"Notify services for status alerts",type:"list"},{name:"task_time",label:"Task reminder time",type:"time"},{name:"dose_time",label:"Dose reminder time",type:"time"},{name:"resend_time",label:"Resend open tasks at",type:"time"}],G5=class extends p{static{this.properties={...p.properties,plan:{state:!0},today:{state:!0},day:{state:!0}}}static{this.styles=[v,y2,l`
+            </div>`:a}`}};customElements.define("tk-menu",Q5);var D4=28,N4=7,_4={test:Y,dose:j,task:C2},I4={open:"",complete:"Done",skip:"Skipped"},K0=[{name:"text",label:"Task",type:"text"},{name:"date",label:"Date",type:"date"},{name:"slot",label:"Slot",type:"select",options:["task","dose"]}],q0={name:"note",label:"Note",type:"text"},j0=[{name:"every_days",label:"Repeat every N days",type:"number",step:"1"},{name:"weekdays",label:"Or repeat weekly on",type:"weekdays"},{name:"until",label:"Repeat until",type:"date"}],W4=[...K0,q0,...j0],Y0=[...K0,{name:"state",label:"State",type:"select",options:["open","complete","skip"]},q0],U4=[...Y0,{name:"scope",label:"Apply to (the repeat changes only for this and later ones)",type:"select",options:["this","future"],required:!0},...j0],G4=[{name:"notify",label:"Notify services for reminders",type:"list"},{name:"status_notify",label:"Notify services for status alerts",type:"list"},{name:"task_time",label:"Task reminder time",type:"time"},{name:"dose_time",label:"Dose reminder time",type:"time"},{name:"resend_time",label:"Resend open tasks at",type:"time"}],z5=class extends p{static{this.properties={...p.properties,plan:{state:!0},today:{state:!0},day:{state:!0}}}static{this.styles=[v,b2,l`
       .title p {
         margin: 2px 0 0;
       }
@@ -2506,44 +2586,44 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       .item tk-history {
         grid-column: 3 / -1;
       }
-    `]}constructor(){super(),this.plan=void 0,this.today="",this.day=void 0}async load(C){let H=T(new Date,C.timeZone),V=await C.call("get_plan",{start:H,end:b(H,R4-1)});return()=>{this.plan=V,this.today=H,this.day!==void 0&&(this.day<H||this.day>V.end)&&(this.day=void 0)}}async save(C,H,V){if(V===void 0&&Object.keys(H).length===0)return!1;let e=Object.fromEntries(Object.entries(H).filter(([,a])=>!Array.isArray(a)||a.length>0)),r=V===void 0?e:{task_id:V,...e},t=await this.run(a=>a.call(C,r));return t&&this.changed(),t}async showTask(C){this.day=void 0,await this.updateComplete,this.renderRoot.querySelector(`li[data-task="${CSS.escape(C)}"]`)?.scrollIntoView({behavior:"smooth",block:"center"})}keepDayIn(C){this.day!==void 0&&(this.day<C||this.day>b(C,6))&&(this.day=void 0)}pickDay(C){this.day=this.day===C?void 0:C}menuItems(C,H){let V=[];return C.state==="open"&&V.push({icon:p2,label:"Skip",className:"skip",onClick:()=>{this.act("skip_task",C.id)}}),V.push({icon:R,label:"Edit",className:"edit",onClick:()=>{this.openDialog(`edit:${C.id}`)}},{icon:r1,label:"History",className:"history",onClick:()=>{this.toggleHistory("tasks",C.id)}},{icon:F,label:"Remove",className:"remove",confirm:"Remove this task?",onClick:()=>{this.save("remove_task",{},C.id)}}),H!==void 0&&V.push({icon:N3,label:"Remove this and later",className:"remove-future",confirm:"Remove this and every later one?",onClick:()=>{this.save("remove_task",{scope:"future"},C.id)}}),V}async act(C,H){await this.run(V=>V.call(C,{task_id:H}))&&this.changed()}renderTask(C){let H=this.plan?.series.find(t=>t.id===C.series_id),V=[C.note,H?.repeat].filter(t=>t!=null&&t!==""),e=q1(C),r=C.state==="open"&&C.date<=this.today;return M`<li data-task=${C.id}>
+    `]}constructor(){super(),this.plan=void 0,this.today="",this.day=void 0}async load(C){let H=T(new Date,C.timeZone),V=await C.call("get_plan",{start:H,end:b(H,D4-1)});return()=>{this.plan=V,this.today=H,this.day!==void 0&&(this.day<H||this.day>V.end)&&(this.day=void 0)}}async save(C,H,V){if(V===void 0&&Object.keys(H).length===0)return!1;let e=Object.fromEntries(Object.entries(H).filter(([,o])=>!Array.isArray(o)||o.length>0)),r=V===void 0?e:{task_id:V,...e},t=await this.run(o=>o.call(C,r));return t&&this.changed(),t}async showTask(C){this.day=void 0,await this.updateComplete,this.renderRoot.querySelector(`li[data-task="${CSS.escape(C)}"]`)?.scrollIntoView({behavior:"smooth",block:"center"})}keepDayIn(C){this.day!==void 0&&(this.day<C||this.day>b(C,6))&&(this.day=void 0)}pickDay(C){this.day=this.day===C?void 0:C}menuItems(C,H){let V=[];return C.state==="open"&&V.push({icon:m2,label:"Skip",className:"skip",onClick:()=>{this.act("skip_task",C.id)}}),V.push({icon:R,label:"Edit",className:"edit",onClick:()=>{this.openDialog(`edit:${C.id}`)}},{icon:M1,label:"History",className:"history",onClick:()=>{this.toggleHistory("tasks",C.id)}},{icon:F,label:"Remove",className:"remove",confirm:"Remove this task?",onClick:()=>{this.save("remove_task",{},C.id)}}),H!==void 0&&V.push({icon:I3,label:"Remove this and later",className:"remove-future",confirm:"Remove this and every later one?",onClick:()=>{this.save("remove_task",{scope:"future"},C.id)}}),V}async act(C,H){await this.run(V=>V.call(C,{task_id:H}))&&this.changed()}renderTask(C){let H=this.plan?.series.find(t=>t.id===C.series_id),V=[C.note,H?.repeat].filter(t=>t!=null&&t!==""),e=Y1(C),r=C.state==="open"&&C.date<=this.today;return M`<li data-task=${C.id}>
       <div class="item ${C.state}">
         <span class="time">${C.time??""}</span>
-        <span class="dot ${e}">${f(E4[e])}</span>
+        <span class="dot ${e}">${f(_4[e])}</span>
         <div class="body">
           <div class="name">
             ${C.text}
-            ${H===void 0?i:M`<ha-svg-icon class="repeat" .path=${N5} title="Repeats"></ha-svg-icon>`}
+            ${H===void 0?a:M`<ha-svg-icon class="repeat" .path=${I5} title="Repeats"></ha-svg-icon>`}
           </div>
-          ${V.length===0?i:M`<div class="muted detail">${V.join(" \xB7 ")}</div>`}
-          ${C.state==="open"?i:M`<span class="state">${D4[C.state]}</span>`}
+          ${V.length===0?a:M`<div class="muted detail">${V.join(" \xB7 ")}</div>`}
+          ${C.state==="open"?a:M`<span class="state">${I4[C.state]}</span>`}
         </div>
         <div class="actions">
-          ${r?m({icon:w,label:"Done",className:"complete",disabled:this.busy,onClick:()=>{this.act("complete_task",C.id)}}):i}
+          ${r?m({icon:w,label:"Done",className:"complete",disabled:this.busy,onClick:()=>{this.act("complete_task",C.id)}}):a}
           <tk-menu .items=${this.menuItems(C,H)} ?disabled=${this.busy}></tk-menu>
         </div>
         ${this.historyPanel("tasks",C.id)}
       </div>
-      ${this.formDialog({key:`edit:${C.id}`,className:"edit",heading:"Edit the task",fields:H===void 0?K0:_4,values:H===void 0?C:W4(C,H),save:t=>this.save("update_task",t,C.id)})}
-    </li>`}railDays(C){if(this.day!==void 0)return[this.day];let H=Array.from({length:F4},(V,e)=>b(this.today,e)).filter(V=>V<=C.end);return[...new Set([...H,...C.tasks.map(V=>V.date)])].sort()}renderRail(C){return M`<ol class="rail">
+      ${this.formDialog({key:`edit:${C.id}`,className:"edit",heading:"Edit the task",fields:H===void 0?Y0:U4,values:H===void 0?C:Q4(C,H),save:t=>this.save("update_task",t,C.id)})}
+    </li>`}railDays(C){if(this.day!==void 0)return[this.day];let H=Array.from({length:N4},(V,e)=>b(this.today,e)).filter(V=>V<=C.end);return[...new Set([...H,...C.tasks.map(V=>V.date)])].sort()}renderRail(C){return M`<ol class="rail">
         ${this.railDays(C).map(H=>{let V=C.tasks.filter(e=>e.date===H).sort((e,r)=>(e.time??"").localeCompare(r.time??""));return M`<li class="day${H===this.today?" today":""}" data-day=${H}>
-            <h3>${M1(H,this.today)}</h3>
+            <h3>${t1(H,this.today)}</h3>
             <ul>
               ${V.length===0?M`<li class="none muted">Nothing planned</li>`:S(V,e=>e.id,e=>this.renderTask(e))}
             </ul>
           </li>`})}
       </ol>
-      <p class="end muted">End of the plan · ${M1(C.end,this.today)}</p>`}render(){let C=this.plan;return M`
+      <p class="end muted">End of the plan · ${t1(C.end,this.today)}</p>`}render(){let C=this.plan;return M`
       <section>
         <div class="head">
           <div class="title">
             <h2>Plan</h2>
-            ${C===void 0?i:M`<p class="muted">To ${M1(C.end,this.today)}</p>`}
+            ${C===void 0?a:M`<p class="muted">To ${t1(C.end,this.today)}</p>`}
           </div>
           ${m({icon:k,label:"Add a task",className:"add",disabled:this.busy,onClick:()=>{this.openDialog("add")}})}
         </div>
         ${this.renderError()}
-        ${C===void 0?i:M`<tk-week
+        ${C===void 0?a:M`<tk-week
                 .tasks=${C.tasks}
                 .start=${C.start}
                 .end=${C.end}
@@ -2553,23 +2633,23 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
                 @tk-pick-task=${H=>this.showTask(H.detail)}
                 @tk-pick-day=${H=>{this.pickDay(H.detail)}}
               ></tk-week>`}
-        ${this.day===void 0?i:M`<p class="filter muted">
-                Showing ${M1(this.day,this.today)}
+        ${this.day===void 0?a:M`<p class="filter muted">
+                Showing ${t1(this.day,this.today)}
                 ${s({icon:y,label:"Show all",className:"show-all",onClick:()=>{this.day=void 0}})}
               </p>`}
-        ${C===void 0?i:C.tasks.length===0&&this.day===void 0?M`<p class="muted">No tasks in the next four weeks</p>`:this.renderRail(C)}
-        ${this.formDialog({key:"add",className:"add",heading:"Add a task",fields:N4,submitLabel:"Add",submitIcon:k,save:H=>this.save("add_task",H)})}
+        ${C===void 0?a:C.tasks.length===0&&this.day===void 0?M`<p class="muted">No tasks in the next four weeks</p>`:this.renderRail(C)}
+        ${this.formDialog({key:"add",className:"add",heading:"Add a task",fields:W4,submitLabel:"Add",submitIcon:k,save:H=>this.save("add_task",H)})}
       </section>
-      ${C===void 0?i:M`<section id="reminders">
+      ${C===void 0?a:M`<section id="reminders">
               <h2>Reminders</h2>
-              ${v2(I4,C.reminders)}
+              ${c2(G4,C.reminders)}
               ${this.historyDetails("settings","reminders")}
             </section>`}
-    `}};function W4(L,C){return{...L,scope:"this",every_days:C.every_days,weekdays:C.weekdays,until:C.until}}customElements.define("tk-plan",G5);function R2(L){return typeof L=="string"||typeof L=="number"?String(L):""}var U4={notes:{title:"Notes",noun:"note",collection:"notes",list:"list_notes",key:"notes",edit:{idArg:"note_id",add:"add_note",update:"update_note",remove:"remove_note",fields:[{name:"kind",label:"Kind",type:"select",options:["question","assumption"]},{name:"topic",label:"Topic",type:"text"},{name:"text",label:"Text",type:"textarea"},{name:"how_to_resolve",label:"How to resolve",type:"textarea"}]},label:L=>`${R2(L.kind)}: ${R2(L.topic)}`,lines:L=>[R2(L.text),R2(L.how_to_resolve)]}},Q5=class extends p{static{this.properties={...p.properties,kind:{attribute:!1},items:{state:!0}}}static{this.styles=v}constructor(){super(),this.kind="",this.items=[]}get config(){let C=U4[this.kind];if(C===void 0)throw new Error(`No records called ${this.kind}`);return C}reloadOn(){return["api","kind"]}async load(C){let H=this.config,V=(await C.call(H.list))[H.key]??[];return()=>{this.items=V}}async save(C,H,V,e){if(Object.keys(V).length===0)return!1;let r=e===void 0?V:{[C.idArg]:e,...V};return this.run(t=>t.call(H,r))}async removeRecord(C,H){await this.run(V=>V.call(C.remove,{[C.idArg]:H}))}actions(C,H){let V=C.edit,e=typeof H.removed=="string";return M`<div class="actions">
-      ${e?M`<span class="muted">Removed ${H.removed}</span>`:i}
+    `}};function Q4(L,C){return{...L,scope:"this",every_days:C.every_days,weekdays:C.weekdays,until:C.until}}customElements.define("tk-plan",z5);function F2(L){return typeof L=="string"||typeof L=="number"?String(L):""}var z4={notes:{title:"Notes",noun:"note",collection:"notes",list:"list_notes",key:"notes",edit:{idArg:"note_id",add:"add_note",update:"update_note",remove:"remove_note",fields:[{name:"kind",label:"Kind",type:"select",options:["question","assumption"]},{name:"topic",label:"Topic",type:"text"},{name:"text",label:"Text",type:"textarea"},{name:"how_to_resolve",label:"How to resolve",type:"textarea"}]},label:L=>`${F2(L.kind)}: ${F2(L.topic)}`,lines:L=>[F2(L.text),F2(L.how_to_resolve)]}},K5=class extends p{static{this.properties={...p.properties,kind:{attribute:!1},items:{state:!0}}}static{this.styles=v}constructor(){super(),this.kind="",this.items=[]}get config(){let C=z4[this.kind];if(C===void 0)throw new Error(`No records called ${this.kind}`);return C}reloadOn(){return["api","kind"]}async load(C){let H=this.config,V=(await C.call(H.list))[H.key]??[];return()=>{this.items=V}}async save(C,H,V,e){if(Object.keys(V).length===0)return!1;let r=e===void 0?V:{[C.idArg]:e,...V};return this.run(t=>t.call(H,r))}async removeRecord(C,H){await this.run(V=>V.call(C.remove,{[C.idArg]:H}))}actions(C,H){let V=C.edit,e=typeof H.removed=="string";return M`<div class="actions">
+      ${e?M`<span class="muted">Removed ${H.removed}</span>`:a}
       ${m({icon:R,label:"Edit",className:"edit",disabled:this.busy,onClick:()=>{this.openDialog(`edit:${H.id}`)}})}
       ${this.historyButton(C.collection,H.id)}
-      ${e?i:m({icon:F,label:"Remove",className:"remove",disabled:this.busy,onClick:()=>{this.removeRecord(V,H.id)}})}
+      ${e?a:m({icon:F,label:"Remove",className:"remove",disabled:this.busy,onClick:()=>{this.removeRecord(V,H.id)}})}
     </div>`}item(C,H){let V=C.edit;return M`<li data-id=${H.id}>
       <div class="row">
         <strong class="grow">${C.label(H)}</strong>
@@ -2590,7 +2670,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         </ul>
         ${this.addDialog(C)}
       </section>
-    `}};customElements.define("tk-records",Q5);var j1={back_left:"Back left",back_middle:"Back middle",back_right:"Back right",front_left:"Front left",front_middle:"Front middle",front_right:"Front right"};function j0(L){return(typeof L=="string"?j1[L]:void 0)??"Not placed"}var G4="tk-move",q0="application/x-tankkeeper-content",F2="none",z5=class extends h{static{this.properties={items:{attribute:!1},disabled:{type:Boolean},picked:{state:!0}}}static{this.styles=l`
+    `}};customElements.define("tk-records",K5);var X1={back_left:"Back left",back_middle:"Back middle",back_right:"Back right",front_left:"Front left",front_middle:"Front middle",front_right:"Front right"};function J0(L){return(typeof L=="string"?X1[L]:void 0)??"Not placed"}var K4="tk-move",X0="application/x-tankkeeper-content",E2="none",q5=class extends h{static{this.properties={items:{attribute:!1},disabled:{type:Boolean},picked:{state:!0}}}static{this.styles=l`
     :host {
       display: block;
     }
@@ -2671,7 +2751,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       color: var(--text-primary-color, #fff);
       background: var(--primary-color);
     }
-  `}constructor(){super(),this.items=[],this.disabled=!1,this.picked=void 0}move(C,H){this.picked=void 0;let V=this.items.find(r=>r.id===C),e=H===F2?null:H;V===void 0||(V.zone??null)===e||this.dispatchEvent(new CustomEvent(G4,{detail:{id:C,zone:e},bubbles:!0,composed:!0}))}chip(C){return M`<button
+  `}constructor(){super(),this.items=[],this.disabled=!1,this.picked=void 0}move(C,H){this.picked=void 0;let V=this.items.find(r=>r.id===C),e=H===E2?null:H;V===void 0||(V.zone??null)===e||this.dispatchEvent(new CustomEvent(K4,{detail:{id:C,zone:e},bubbles:!0,composed:!0}))}chip(C){return M`<button
       type="button"
       class="chip"
       data-id=${C.id}
@@ -2679,14 +2759,14 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       aria-pressed=${this.picked===C.id?"true":"false"}
       ?disabled=${this.disabled}
       @click=${()=>this.picked=this.picked===C.id?void 0:C.id}
-      @dragstart=${H=>{H.dataTransfer?.setData(q0,C.id),H.dataTransfer&&(H.dataTransfer.effectAllowed="move")}}
+      @dragstart=${H=>{H.dataTransfer?.setData(X0,C.id),H.dataTransfer&&(H.dataTransfer.effectAllowed="move")}}
     >
-      <b>${C.number??i}</b> ${C.name??""}
+      <b>${C.number??a}</b> ${C.name??""}
     </button>`}zone(C,H,V){let e=this.picked;return M`<div
-      class="zone ${C===F2?F2:""}"
+      class="zone ${C===E2?E2:""}"
       data-zone=${C}
       @dragover=${r=>{r.preventDefault(),r.dataTransfer&&(r.dataTransfer.dropEffect="move")}}
-      @drop=${r=>{r.preventDefault();let t=r.dataTransfer?.getData(q0)??"";t!==""&&this.move(t,C)}}
+      @drop=${r=>{r.preventDefault();let t=r.dataTransfer?.getData(X0)??"";t!==""&&this.move(t,C)}}
     >
       <button
         type="button"
@@ -2699,14 +2779,14 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       <div class="chips">
         ${S(V,r=>r.id,r=>this.chip(r))}
       </div>
-    </div>`}render(){let C=H=>this.items.filter(V=>(typeof V.zone=="string"&&V.zone in j1?V.zone:null)===H);return M`
+    </div>`}render(){let C=H=>this.items.filter(V=>(typeof V.zone=="string"&&V.zone in X1?V.zone:null)===H);return M`
       <div class="edge">BACK</div>
       <div class="tank">
-        ${Object.entries(j1).map(([H,V])=>this.zone(H,V,C(H)))}
+        ${Object.entries(X1).map(([H,V])=>this.zone(H,V,C(H)))}
       </div>
       <div class="edge">FRONT (camera side)</div>
-      ${this.zone(F2,"Not placed",C(null))}
-    `}};customElements.define("tk-tank-map",z5);var Q4={cycling:"Cycling",cycled:"Cycled"},q5=["plant","rock","wood","substrate","decoration","fish","other"],L7={plant:["Plant","plants"],rock:["Rock","rocks"],wood:["Wood","wood"],substrate:["Substrate","substrates"],decoration:["Decoration","decorations"],fish:["Fish","fish"],other:["Other","other"]},z4=[{name:"name",label:"Name",type:"text",required:!0},{name:"volume_litres",keep:!0,label:"Volume (litres)",type:"number"},{name:"dosing_volume_litres",keep:!0,label:"Water volume for doses (litres)",type:"number"},{name:"temperature_c",keep:!0,label:"Target temperature (\xB0C)",type:"number"},{name:"stage",keep:!0,label:"Stage",type:"select",options:["cycling","cycled"]},{name:"notes",label:"Notes",type:"textarea"}],K4=[{name:"source",keep:!0,label:"Values come from",type:"select",options:["supplier","tap_test"]},{name:"ph",keep:!0,label:"pH",type:"number"},{name:"kh",keep:!0,label:"KH (dKH)",type:"number"},{name:"gh",keep:!0,label:"GH (dGH)",type:"number"},{name:"nitrate",keep:!0,label:"Nitrate (mg/l)",type:"number"},{name:"phosphate",keep:!0,label:"Phosphate (mg/l)",type:"number"},{name:"notes",label:"Notes",type:"textarea"}],q4=[{name:"nitrogen_watch",keep:!0,label:"Ammonia or nitrite Watch above (ppm)",type:"number"},{name:"nitrogen_act",keep:!0,label:"Ammonia or nitrite Act above (ppm)",type:"number"},{name:"ph_watch",keep:!0,label:"pH Watch under, while cycling",type:"number"},{name:"ph_act",keep:!0,label:"pH Act under, while cycling",type:"number"},{name:"stall_watch_days",keep:!0,label:"Stalled cycle Watch after (days)",type:"number",step:"1"},{name:"stall_act_days",keep:!0,label:"Stalled cycle Act after (days)",type:"number",step:"1"},{name:"test_watch_days",keep:!0,label:"Late test Watch after (days)",type:"number",step:"1"},{name:"test_act_days",keep:!0,label:"Late test Act after (days)",type:"number",step:"1"},{name:"skip_watch",keep:!0,label:"Skipped tasks for Watch",type:"number",step:"1"},{name:"skip_act",keep:!0,label:"Skipped tasks for Act",type:"number",step:"1"},{name:"plan_watch_days",keep:!0,label:"Plan ends within, for Watch (days)",type:"number",step:"1"},{name:"plan_act_days",keep:!0,label:"Plan ends within, for Act (days)",type:"number",step:"1"}],j4=[{name:"task_time",keep:!0,label:"Tasks at",type:"time"},{name:"dose_time",keep:!0,label:"Doses at",type:"time"},{name:"resend_time",keep:!0,label:"Remind again at",type:"time"},{name:"notify",label:"Reminders go to, one notify service a line",type:"list"},{name:"status_notify",label:"Status alerts go to, one notify service a line",type:"list"}],Y4=[{name:"camera",label:"Camera entity, such as a Tapo C100",type:"text"},{name:"check_time",label:"Daily check at, only while a light is on",type:"time"},{name:"after_test",label:"Check after each test",type:"checkbox"},{name:"alerts",label:"Alert me about issues",type:"checkbox"},{name:"keep_days",keep:!0,label:"Keep photos for (days)",type:"number",step:"1"},{name:"check_plants",label:"Check plant health",type:"checkbox"},{name:"check_fish",label:"Check fish health",type:"checkbox"},{name:"thorough_days",label:"Thorough check on",type:"weekdays"}],e7={name:"agent",label:"Conversation agent TankKeeper chats through",type:"text"},Y0=[e7,{name:"ai_task",label:"AI task entity for review comments",type:"text"},{name:"review_on",label:"Review after: test, task or status, one a line",type:"list"},{name:"comments",label:"Claude comments on reviews",type:"checkbox"},{name:"daily_time",label:"Daily review at",type:"time"},{name:"daily_cap",keep:!0,label:"Claude comments a day, at most",type:"number",step:"1"}],X4={name:"chat_agent",label:"Conversation agent the chat uses",type:"text"},J4=[{name:"model",keep:!0,label:"Make and model",type:"text"},{name:"on",keep:!0,label:"On at",type:"time"},{name:"off",keep:!0,label:"Off at",type:"time"},{name:"brightness_pct",label:"Brightness (%)",type:"number",step:"1"},{name:"ramp_minutes",keep:!0,label:"Fade in and out (minutes)",type:"number",step:"1"}],X0=[{name:"type",label:"Kind",type:"select",options:q5,required:!0},{name:"name",label:"Name",type:"text",required:!0},{name:"count",keep:!0,label:"How many",type:"number",step:"1"},{name:"zone",label:"Place, seen from above",type:"select",options:Object.keys(j1)},{name:"where",label:"Where, in your words",type:"text"},{name:"aliases",label:"Other names, one a line",type:"list"},{name:"added",keep:!0,label:"Added",type:"date"},{name:"notes",label:"Notes",type:"textarea"}],J0=[{name:"name",label:"Name",type:"text",required:!0},{name:"purpose",keep:!0,label:"What it is for",type:"text"},{name:"label_amount_ml",keep:!0,label:"Label dose (ml)",type:"number"},{name:"label_per_litres",keep:!0,label:"Label dose is for (litres)",type:"number"},{name:"label_frequency",keep:!0,label:"Label says how often",type:"text"},{name:"your_dose",label:"Your dose",type:"text"},{name:"notes",label:"Notes",type:"textarea"},{name:"links",label:"Links, one a line",type:"list"}],E2=[["contents","Contents",A1],["products","Products",Y1],["filters","Filters",o1],["tank","Tank",J1],["water","Tap water",H2],["lights","Lights",k1],["limits","Limits",d3],["notifications","Notifications",e3],["camera","Camera",M3],["claude","Claude",n3]],C7=new Set(["contents","products","filters"]);function u(L){return typeof L=="string"||typeof L=="number"?String(L):""}function H7(L,C,H){return`${String(L)} ${L===1?C:H}`}function V7(L){return L7[u(L)]?.[0]??u(L)}function C9(L){let C=L.label_dose;if(C==null)return"";let H=L.label_dose_for_tank_ml===void 0?"":` (${u(L.label_dose_for_tank_ml)} ml here)`;return`${u(C.amount_ml)} ml per ${u(C.per_litres)} l, ${u(C.frequency)}${H}`}function H9(L){let C=L.label_dose??{};return{...L,label_amount_ml:C.amount_ml,label_per_litres:C.per_litres,label_frequency:C.frequency}}function K5(L,C){let H={...L};for(let V of C)H[V]===""&&(H[V]=null);return H}function V9(L){let C=[`${L.on??"?"} to ${L.off??"?"}`];return L.brightness_pct!==null&&C.push(`${String(L.brightness_pct)}%`),L.ramp_minutes!==null&&C.push(`${String(L.ramp_minutes)} min ramp`),C.join(", ")}var j5=class extends p{static{this.properties={...p.properties,narrow:{type:Boolean},data:{state:!0},section:{state:!0},editing:{state:!0},kind:{state:!0},removedContents:{state:!0},removedProducts:{state:!0}}}static{this.styles=[v,l`
+      ${this.zone(E2,"Not placed",C(null))}
+    `}};customElements.define("tk-tank-map",q5);var q4={cycling:"Cycling",cycled:"Cycled"},Y5=["plant","rock","wood","substrate","decoration","fish","other"],M7={plant:["Plant","plants"],rock:["Rock","rocks"],wood:["Wood","wood"],substrate:["Substrate","substrates"],decoration:["Decoration","decorations"],fish:["Fish","fish"],other:["Other","other"]},j4=[{name:"name",label:"Name",type:"text",required:!0},{name:"volume_litres",keep:!0,label:"Volume (litres)",type:"number"},{name:"dosing_volume_litres",keep:!0,label:"Water volume for doses (litres)",type:"number"},{name:"temperature_c",keep:!0,label:"Target temperature (\xB0C)",type:"number"},{name:"stage",keep:!0,label:"Stage",type:"select",options:["cycling","cycled"]},{name:"notes",label:"Notes",type:"textarea"}],Y4=[{name:"source",keep:!0,label:"Values come from",type:"select",options:["supplier","tap_test"]},{name:"ph",keep:!0,label:"pH",type:"number"},{name:"kh",keep:!0,label:"KH (dKH)",type:"number"},{name:"gh",keep:!0,label:"GH (dGH)",type:"number"},{name:"nitrate",keep:!0,label:"Nitrate (mg/l)",type:"number"},{name:"phosphate",keep:!0,label:"Phosphate (mg/l)",type:"number"},{name:"notes",label:"Notes",type:"textarea"}],X4=[{name:"nitrogen_watch",keep:!0,label:"Ammonia or nitrite Watch above (ppm)",type:"number"},{name:"nitrogen_act",keep:!0,label:"Ammonia or nitrite Act above (ppm)",type:"number"},{name:"ph_watch",keep:!0,label:"pH Watch under, while cycling",type:"number"},{name:"ph_act",keep:!0,label:"pH Act under, while cycling",type:"number"},{name:"stall_watch_days",keep:!0,label:"Stalled cycle Watch after (days)",type:"number",step:"1"},{name:"stall_act_days",keep:!0,label:"Stalled cycle Act after (days)",type:"number",step:"1"},{name:"test_watch_days",keep:!0,label:"Late test Watch after (days)",type:"number",step:"1"},{name:"test_act_days",keep:!0,label:"Late test Act after (days)",type:"number",step:"1"},{name:"skip_watch",keep:!0,label:"Skipped tasks for Watch",type:"number",step:"1"},{name:"skip_act",keep:!0,label:"Skipped tasks for Act",type:"number",step:"1"},{name:"plan_watch_days",keep:!0,label:"Plan ends within, for Watch (days)",type:"number",step:"1"},{name:"plan_act_days",keep:!0,label:"Plan ends within, for Act (days)",type:"number",step:"1"}],J4=[{name:"task_time",keep:!0,label:"Tasks at",type:"time"},{name:"dose_time",keep:!0,label:"Doses at",type:"time"},{name:"resend_time",keep:!0,label:"Remind again at",type:"time"},{name:"notify",label:"Reminders go to, one notify service a line",type:"list"},{name:"status_notify",label:"Status alerts go to, one notify service a line",type:"list"}],C9=[{name:"camera",label:"Camera entity, such as a Tapo C100",type:"text"},{name:"check_time",label:"Daily check at, only while a light is on",type:"time"},{name:"after_test",label:"Check after each test",type:"checkbox"},{name:"alerts",label:"Alert me about issues",type:"checkbox"},{name:"keep_days",keep:!0,label:"Keep photos for (days)",type:"number",step:"1"},{name:"check_plants",label:"Check plant health",type:"checkbox"},{name:"check_fish",label:"Check fish health",type:"checkbox"},{name:"thorough_days",label:"Thorough check on",type:"weekdays"}],t7={name:"agent",label:"Conversation agent TankKeeper chats through",type:"text"},C7=[t7,{name:"ai_task",label:"AI task entity for review comments",type:"text"},{name:"review_on",label:"Review after: test, task or status, one a line",type:"list"},{name:"comments",label:"Claude comments on reviews",type:"checkbox"},{name:"daily_time",label:"Daily review at",type:"time"},{name:"daily_cap",keep:!0,label:"Claude comments a day, at most",type:"number",step:"1"}],H9={name:"chat_agent",label:"Conversation agent the chat uses",type:"text"},V9=[{name:"model",keep:!0,label:"Make and model",type:"text"},{name:"on",keep:!0,label:"On at",type:"time"},{name:"off",keep:!0,label:"Off at",type:"time"},{name:"brightness_pct",label:"Brightness (%)",type:"number",step:"1"},{name:"ramp_minutes",keep:!0,label:"Fade in and out (minutes)",type:"number",step:"1"}],H7=[{name:"type",label:"Kind",type:"select",options:Y5,required:!0},{name:"name",label:"Name",type:"text",required:!0},{name:"count",keep:!0,label:"How many",type:"number",step:"1"},{name:"zone",label:"Place, seen from above",type:"select",options:Object.keys(X1)},{name:"where",label:"Where, in your words",type:"text"},{name:"aliases",label:"Other names, one a line",type:"list"},{name:"added",keep:!0,label:"Added",type:"date"},{name:"notes",label:"Notes",type:"textarea"}],V7=[{name:"name",label:"Name",type:"text",required:!0},{name:"purpose",keep:!0,label:"What it is for",type:"text"},{name:"label_amount_ml",keep:!0,label:"Label dose (ml)",type:"number"},{name:"label_per_litres",keep:!0,label:"Label dose is for (litres)",type:"number"},{name:"label_frequency",keep:!0,label:"Label says how often",type:"text"},{name:"your_dose",label:"Your dose",type:"text"},{name:"notes",label:"Notes",type:"textarea"},{name:"links",label:"Links, one a line",type:"list"}],D2=[["contents","Contents",n1],["products","Products",J1],["filters","Filters",o1],["tank","Tank",H2],["water","Tap water",L2],["lights","Lights",k1],["limits","Limits",l3],["notifications","Notifications",M3],["camera","Camera",i3],["claude","Claude",p3]],L7=new Set(["contents","products","filters"]);function u(L){return typeof L=="string"||typeof L=="number"?String(L):""}function e7(L,C,H){return`${String(L)} ${L===1?C:H}`}function r7(L){return M7[u(L)]?.[0]??u(L)}function L9(L){let C=L.label_dose;if(C==null)return"";let H=L.label_dose_for_tank_ml===void 0?"":` (${u(L.label_dose_for_tank_ml)} ml here)`;return`${u(C.amount_ml)} ml per ${u(C.per_litres)} l, ${u(C.frequency)}${H}`}function e9(L){let C=L.label_dose??{};return{...L,label_amount_ml:C.amount_ml,label_per_litres:C.per_litres,label_frequency:C.frequency}}function j5(L,C){let H={...L};for(let V of C)H[V]===""&&(H[V]=null);return H}function r9(L){let C=[`${L.on??"?"} to ${L.off??"?"}`];return L.brightness_pct!==null&&C.push(`${String(L.brightness_pct)}%`),L.ramp_minutes!==null&&C.push(`${String(L.ramp_minutes)} min ramp`),C.join(", ")}var X5=class extends p{static{this.properties={...p.properties,narrow:{type:Boolean},data:{state:!0},section:{state:!0},editing:{state:!0},kind:{state:!0},removedContents:{state:!0},removedProducts:{state:!0}}}static{this.styles=[v,l`
       .layout {
         display: grid;
         grid-template-columns: 220px minmax(0, 1fr);
@@ -2861,14 +2941,14 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         padding: var(--tk-space-3, 12px) 0;
         border-top: 1px solid var(--divider-color);
       }
-    `]}constructor(){super(),this.narrow=!1,this.data=void 0,this.section=void 0,this.editing=void 0,this.kind="",this.removedContents=!1,this.removedProducts=!1}reloadOn(){return["api","removedContents","removedProducts"]}async load(C){let H=T(new Date,C.timeZone),[V,e,r,t,a,o,A,d,n]=await Promise.all([C.call("get_tank"),C.call("get_status"),C.call("get_plan",{start:H,end:H}),C.call("get_light",{days:B2}),C.call("get_filter"),C.call("get_camera"),C.call("get_claude"),C.call("list_contents",{include_removed:this.removedContents}),C.call("list_products",{include_removed:this.removedProducts})]);return()=>{this.data={tank:V,settings:e.settings,reminders:r.reminders,lights:t,filters:a,camera:o,claude:A,contents:d.contents,products:n.products}}}open(C){this.section=C,this.editing=void 0,this.error=""}edit(C){this.error="",this.editing=C}async change(C,H){let V=await this.run(e=>e.call(C,H));return V&&this.changed(),V}async saveCard(C,H){let V=K5(H,C.nullable??[]);if(Object.keys(V).length===0){this.editing=void 0;return}await this.change(C.tool,{...C.args,...V})&&(this.editing=void 0)}async saveRecord(C,H,V){if(Object.keys(H).length===0)return!0;let e=V===void 0?H:{[V[0]]:V[1],...H};return this.change(C,e)}count(C,H){if(C==="contents")return this.active(H.contents).length;if(C==="products")return this.active(H.products).length;if(C==="lights")return H.lights.lights.length;if(C==="filters")return H.filters.filters.length}active(C){return C.filter(H=>typeof H.removed!="string")}summary(C,H){let V=H.tank.tank,e=H.tank.water??{};switch(C){case"contents":{let r=this.active(H.contents);return r.length===0?"Nothing yet":q5.map(t=>{let a=r.filter(d=>d.type===t).length,[o,A]=L7[t]??[t,t];return a===0?"":H7(a,o.toLowerCase(),A)}).filter(t=>t!=="").join(" \xB7 ")}case"products":return H7(this.active(H.products).length,"product","products");case"tank":return[`${u(V.volume_litres)} L`,V.temperature_c===null?"":`${u(V.temperature_c)} \xB0C`].filter(r=>r!=="").join(" \xB7 ");case"water":{let r=[["pH",e.ph],["KH",e.kh],["GH",e.gh]].filter(([,t])=>typeof t=="number").map(([t,a])=>`${u(t)} ${u(a)}`);return r.length===0?"Not set":r.join(" \xB7 ")}case"filters":return H.filters.filters.length===0?"No filters yet":H.filters.filters.map(r=>r.name).join(", ");case"lights":return H.lights.lights.length===0?"No lights yet":H.lights.lights.map(r=>r.model).join(", ");case"limits":{let{nitrogen_watch:r,nitrogen_act:t}=H.settings;return`Ammonia or nitrite ${u(r)} / ${u(t)} ppm`}case"notifications":return`Tasks ${H.reminders.task_time} \xB7 Doses ${H.reminders.dose_time}`;case"camera":return H.camera.camera??"No camera";default:return H.claude.agent??"No agent"}}renderNav(C,H){return M`<nav aria-label="Tank">
-      ${E2.map(([V,e,r])=>{let t=this.count(V,C);return M`<button
+    `]}constructor(){super(),this.narrow=!1,this.data=void 0,this.section=void 0,this.editing=void 0,this.kind="",this.removedContents=!1,this.removedProducts=!1}reloadOn(){return["api","removedContents","removedProducts"]}async load(C){let H=T(new Date,C.timeZone),[V,e,r,t,o,i,A,d,n]=await Promise.all([C.call("get_tank"),C.call("get_status"),C.call("get_plan",{start:H,end:H}),C.call("get_light",{days:R2}),C.call("get_filter"),C.call("get_camera"),C.call("get_claude"),C.call("list_contents",{include_removed:this.removedContents}),C.call("list_products",{include_removed:this.removedProducts})]);return()=>{this.data={tank:V,settings:e.settings,reminders:r.reminders,lights:t,filters:o,camera:i,claude:A,contents:d.contents,products:n.products}}}open(C){this.section=C,this.editing=void 0,this.error=""}edit(C){this.error="",this.editing=C}async change(C,H){let V=await this.run(e=>e.call(C,H));return V&&this.changed(),V}async saveCard(C,H){let V=j5(H,C.nullable??[]);if(Object.keys(V).length===0){this.editing=void 0;return}await this.change(C.tool,{...C.args,...V})&&(this.editing=void 0)}async saveRecord(C,H,V){if(Object.keys(H).length===0)return!0;let e=V===void 0?H:{[V[0]]:V[1],...H};return this.change(C,e)}count(C,H){if(C==="contents")return this.active(H.contents).length;if(C==="products")return this.active(H.products).length;if(C==="lights")return H.lights.lights.length;if(C==="filters")return H.filters.filters.length}active(C){return C.filter(H=>typeof H.removed!="string")}summary(C,H){let V=H.tank.tank,e=H.tank.water??{};switch(C){case"contents":{let r=this.active(H.contents);return r.length===0?"Nothing yet":Y5.map(t=>{let o=r.filter(d=>d.type===t).length,[i,A]=M7[t]??[t,t];return o===0?"":e7(o,i.toLowerCase(),A)}).filter(t=>t!=="").join(" \xB7 ")}case"products":return e7(this.active(H.products).length,"product","products");case"tank":return[`${u(V.volume_litres)} L`,V.temperature_c===null?"":`${u(V.temperature_c)} \xB0C`].filter(r=>r!=="").join(" \xB7 ");case"water":{let r=[["pH",e.ph],["KH",e.kh],["GH",e.gh]].filter(([,t])=>typeof t=="number").map(([t,o])=>`${u(t)} ${u(o)}`);return r.length===0?"Not set":r.join(" \xB7 ")}case"filters":return H.filters.filters.length===0?"No filters yet":H.filters.filters.map(r=>r.name).join(", ");case"lights":return H.lights.lights.length===0?"No lights yet":H.lights.lights.map(r=>r.model).join(", ");case"limits":{let{nitrogen_watch:r,nitrogen_act:t}=H.settings;return`Ammonia or nitrite ${u(r)} / ${u(t)} ppm`}case"notifications":return`Tasks ${H.reminders.task_time} \xB7 Doses ${H.reminders.dose_time}`;case"camera":return H.camera.camera??"No camera";default:return H.claude.agent??"No agent"}}renderNav(C,H){return M`<nav aria-label="Tank">
+      ${D2.map(([V,e,r])=>{let t=this.count(V,C);return M`<button
           data-section=${V}
           aria-current=${V===H?"page":"false"}
           @click=${()=>{this.open(V)}}
         >
           <ha-svg-icon .path=${r}></ha-svg-icon><span>${e}</span>
-          ${t===void 0?i:M`<span class="count">${t}</span>`}
+          ${t===void 0?a:M`<span class="count">${t}</span>`}
         </button>`})}
     </nav>`}renderList(C,H,V){return M`<ul class="list ${H}">
       ${V.map(([e,r,t])=>M`<li>
@@ -2880,10 +2960,10 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
               <span class="text"
                 ><strong>${r}</strong><span class="sub">${this.summary(e,C)}</span></span
               >
-              <ha-svg-icon .path=${a1}></ha-svg-icon>
+              <ha-svg-icon .path=${A1}></ha-svg-icon>
             </button>
           </li>`)}
-    </ul>`}renderLists(C){let H=C.tank.tank,V=Q4[u(H.stage)]??"";return M`<div class="card hero">
+    </ul>`}renderLists(C){let H=C.tank.tank,V=q4[u(H.stage)]??"";return M`<div class="card hero">
         <h2>${H.name}</h2>
         <div class="muted">
           ${[`${u(H.volume_litres)} L`,V].filter(e=>e!=="").join(" \xB7 ")}
@@ -2891,12 +2971,12 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       </div>
       <div class="group">In the tank</div>
       <div class="card list-card">
-        ${this.renderList(C,"in-tank",E2.filter(([e])=>C7.has(e)))}
+        ${this.renderList(C,"in-tank",D2.filter(([e])=>L7.has(e)))}
       </div>
       <div class="group">Settings</div>
       <div class="card list-card">
-        ${this.renderList(C,"settings",E2.filter(([e])=>!C7.has(e)))}
-      </div>`}renderSection(C,H){switch(C){case"contents":return this.renderContents(H);case"products":return this.renderProducts(H);case"lights":return this.renderLights(H);case"filters":return this.renderFilters(H);default:return this.renderCard(this.card(C,H))}}card(C,H){let V=E2.find(([r])=>r===C)??["","",""],e={id:C,title:V[1],icon:V[2]};switch(C){case"tank":return{...e,fields:z4,values:H.tank.tank,collection:"tank",recordId:"tank",tool:"set_tank"};case"water":return{...e,fields:K4,values:H.tank.water??{},collection:"water",recordId:"water",tool:"set_water"};case"limits":return{...e,fields:q4,values:H.settings,collection:"settings",recordId:"rules",tool:"set_rules"};case"notifications":return{...e,fields:j4,values:H.reminders,collection:"settings",recordId:"reminders",tool:"set_reminders"};case"camera":return{...e,fields:Y4,values:H.camera,collection:"settings",recordId:"camera",tool:"set_camera",nullable:["camera","check_time"],note:"Each check sends the photo to Anthropic through the AI task entity, uses paid API calls and counts toward Claude's comments a day."};default:return{...e,fields:Y0,shown:[e7,X4,...Y0.slice(1)],values:H.claude,collection:"settings",recordId:"claude",tool:"set_claude",nullable:["agent","ai_task","daily_time"],note:H.claude.model_note}}}editButtons(C){return this.editing===C?s({icon:y,label:"Cancel",className:"cancel",disabled:this.busy,onClick:()=>{this.edit(void 0)}}):s({icon:R,label:"Edit",className:"edit",disabled:this.busy,onClick:()=>{this.edit(C)}})}renderForm(C){return M`<tk-form
+        ${this.renderList(C,"settings",D2.filter(([e])=>!L7.has(e)))}
+      </div>`}renderSection(C,H){switch(C){case"contents":return this.renderContents(H);case"products":return this.renderProducts(H);case"lights":return this.renderLights(H);case"filters":return this.renderFilters(H);default:return this.renderCard(this.card(C,H))}}card(C,H){let V=D2.find(([r])=>r===C)??["","",""],e={id:C,title:V[1],icon:V[2]};switch(C){case"tank":return{...e,fields:j4,values:H.tank.tank,collection:"tank",recordId:"tank",tool:"set_tank"};case"water":return{...e,fields:Y4,values:H.tank.water??{},collection:"water",recordId:"water",tool:"set_water"};case"limits":return{...e,fields:X4,values:H.settings,collection:"settings",recordId:"rules",tool:"set_rules"};case"notifications":return{...e,fields:J4,values:H.reminders,collection:"settings",recordId:"reminders",tool:"set_reminders"};case"camera":return{...e,fields:C9,values:H.camera,collection:"settings",recordId:"camera",tool:"set_camera",nullable:["camera","check_time"],note:"Each check sends the photo to Anthropic through the AI task entity, uses paid API calls and counts toward Claude's comments a day."};default:return{...e,fields:C7,shown:[t7,H9,...C7.slice(1)],values:H.claude,collection:"settings",recordId:"claude",tool:"set_claude",nullable:["agent","ai_task","daily_time"],note:H.claude.model_note}}}editButtons(C){return this.editing===C?s({icon:y,label:"Cancel",className:"cancel",disabled:this.busy,onClick:()=>{this.edit(void 0)}}):s({icon:R,label:"Edit",className:"edit",disabled:this.busy,onClick:()=>{this.edit(C)}})}renderForm(C){return M`<tk-form
       .fields=${C.fields}
       .values=${C.values}
       .busy=${this.busy}
@@ -2909,10 +2989,10 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         ${this.editButtons(C.id)}
       </div>
       ${this.renderTopError()}
-      ${this.editing===C.id?this.renderForm(C):M`${C.note?M`<p class="muted">${C.note}</p>`:i}
-            ${v2(C.shown??C.fields,C.values)}
+      ${this.editing===C.id?this.renderForm(C):M`${C.note?M`<p class="muted">${C.note}</p>`:a}
+            ${c2(C.shown??C.fields,C.values)}
             ${this.historyDetails(C.collection,C.recordId)}`}
-    </section>`}renderLight(C,H){let{schedule:V,automation:e}=C,r=`light:${C.id}`,t={id:r,title:C.model,icon:k1,fields:J4,values:C,collection:"lights",recordId:C.id,tool:"set_light",args:{action:"update",light_id:C.id}};return M`<div class="light" data-light=${C.id}>
+    </section>`}renderLight(C,H){let{schedule:V,automation:e}=C,r=`light:${C.id}`,t={id:r,title:C.model,icon:k1,fields:V9,values:C,collection:"lights",recordId:C.id,tool:"set_light",args:{action:"update",light_id:C.id}};return M`<div class="light" data-light=${C.id}>
       <div class="row">
         <strong class="grow">${C.model}</strong>
         <span class="muted">${C.state??"unknown"}</span>
@@ -2922,8 +3002,8 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
                       <div class="muted">
                         Should run ${C.on} to
                         ${C.off}${C.brightness_pct===null?"":`, ${String(C.brightness_pct)}%`}
-                      </div>`:M`<div>${V9(V)}</div>`}
-              ${e===null?i:M`<div class="muted">
+                      </div>`:M`<div>${r9(V)}</div>`}
+              ${e===null?a:M`<div class="muted">
                       Automation
                       ${e.id===null?e.entity_id:M`<a
                               class="automation"
@@ -2933,8 +3013,8 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
                       (${e.state??"missing"})
                     </div>`}
               <div class="muted">Today ${C.today.on} to ${C.today.off}</div>
-              ${C.problems.map(a=>M`<div class="error">${a}</div>`)}
-              ${S2(Z2(C.on_periods,H,B2,this.api?.timeZone))}
+              ${C.problems.map(o=>M`<div class="error">${o}</div>`)}
+              ${h2(S2(C.on_periods,H,R2,this.api?.timeZone))}
               ${this.historyDetails("lights",C.id)}`}
     </div>`}renderLights(C){let H=C.lights;return M`<section id="lights">
       <div class="head">
@@ -2946,17 +3026,17 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
               <ha-svg-icon .path=${k1}></ha-svg-icon>
               <p class="muted">No lights yet. Ask Claude to add your light.</p>
             </div>`:S(H.lights,V=>V.id,V=>this.renderLight(V,H.today))}
-    </section>`}setFilter(C){return this.saveRecord("set_filter",C)}setMedia(C,H){return this.setFilter({action:"update",filter_id:C.id,media:H})}mediaMenu(C,H,V){let e=C.media.filter(a=>a.id!==H.id).map(X),r=[{icon:R,label:"Edit",className:"edit-media",onClick:()=>{this.openDialog(`edit-media:${C.id}:${H.id}`)}}],t=C.media[V-1];return t!==void 0&&r.push({icon:L3,label:"Move up",className:"move-up",onClick:()=>{let a=C.media.map(X);a.splice(V-1,2,X(H),X(t)),this.setMedia(C,a)}}),r.push({icon:F,label:"Remove",className:"remove-media",confirm:`Remove ${H.name} from ${C.name}?`,onClick:()=>{this.setMedia(C,e)}}),r}filterMenu(C){return[{icon:R,label:"Edit",className:"edit",onClick:()=>{this.openDialog(`edit-filter:${C.id}`)}},{icon:k,label:"Add media",className:"add-media",onClick:()=>{this.openDialog(`add-media:${C.id}`)}},{icon:r1,label:"History",className:"history",onClick:()=>{this.toggleHistory("filters",C.id)}},{icon:F,label:"Remove",className:"remove",confirm:`Remove the filter ${C.name}?`,onClick:()=>{this.setFilter({action:"remove",filter_id:C.id})}}]}renderFilter(C){let H=C.care.filter(e=>e.media_id===null),V=[C.type.replace("_"," "),C.flow_lph===null?"":`${String(C.flow_lph)} L/h`,`since ${C.set_up}`,C.flow===null?"":`flow ${C.flow} at the last check`];return M`<div class="card filter" data-filter=${C.id}>
+    </section>`}setFilter(C){return this.saveRecord("set_filter",C)}setMedia(C,H){return this.setFilter({action:"update",filter_id:C.id,media:H})}mediaMenu(C,H,V){let e=C.media.filter(o=>o.id!==H.id).map(J),r=[{icon:R,label:"Edit",className:"edit-media",onClick:()=>{this.openDialog(`edit-media:${C.id}:${H.id}`)}}],t=C.media[V-1];return t!==void 0&&r.push({icon:r3,label:"Move up",className:"move-up",onClick:()=>{let o=C.media.map(J);o.splice(V-1,2,J(H),J(t)),this.setMedia(C,o)}}),r.push({icon:F,label:"Remove",className:"remove-media",confirm:`Remove ${H.name} from ${C.name}?`,onClick:()=>{this.setMedia(C,e)}}),r}filterMenu(C){return[{icon:R,label:"Edit",className:"edit",onClick:()=>{this.openDialog(`edit-filter:${C.id}`)}},{icon:k,label:"Add media",className:"add-media",onClick:()=>{this.openDialog(`add-media:${C.id}`)}},{icon:M1,label:"History",className:"history",onClick:()=>{this.toggleHistory("filters",C.id)}},{icon:F,label:"Remove",className:"remove",confirm:`Remove the filter ${C.name}?`,onClick:()=>{this.setFilter({action:"remove",filter_id:C.id})}}]}renderFilter(C){let H=C.care.filter(e=>e.media_id===null),V=[C.type.replace("_"," "),C.flow_lph===null?"":`${String(C.flow_lph)} L/h`,`since ${C.set_up}`,C.flow===null?"":`flow ${C.flow} at the last check`];return M`<div class="card filter" data-filter=${C.id}>
       <div class="row">
         <strong class="grow">${C.name}</strong>
         ${s({icon:w,label:"Record a check",className:"record-check",disabled:this.busy,onClick:()=>{this.openDialog(`check:${C.id}`)}})}
         <tk-menu .items=${this.filterMenu(C)} ?disabled=${this.busy}></tk-menu>
       </div>
       <div class="muted">${V.filter(e=>e!=="").join(" \xB7 ")}</div>
-      ${C.notes?M`<p class="muted">${C.notes}</p>`:i}
+      ${C.notes?M`<p class="muted">${C.notes}</p>`:a}
       <ul class="care">
         ${H.map(e=>M`<li data-care=${e.care} class=${e.due}>
-              ${e.text}, ${T2(e)}: ${f1(e)}
+              ${e.text}, ${P2(e)}: ${j1(e)}
             </li>`)}
       </ul>
       ${C.media.length===0?M`<p class="muted">No media yet.</p>`:M`<div class="scroll">
@@ -2977,26 +3057,26 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
               </table>
             </div>`}
       ${this.historyPanel("filters",C.id)}
-      ${this.formDialog({key:`check:${C.id}`,className:"check",heading:`Check ${C.name}`,fields:F0(C),submitLabel:"Log it",submitIcon:w,save:e=>this.saveRecord("record_filter_check",E0(C,e))})}
-      ${this.formDialog({key:`edit-filter:${C.id}`,className:"edit",heading:`Edit ${C.name}`,fields:w5,values:R0(C),save:e=>{let r=$5(e,C);return Object.keys(r).length===0?Promise.resolve(!0):this.setFilter({action:"update",filter_id:C.id,...r})}})}
-      ${this.formDialog({key:`add-media:${C.id}`,className:"add-media",heading:`Add media to ${C.name}`,fields:T5,submitLabel:"Add",submitIcon:k,save:e=>this.setMedia(C,[...C.media.map(X),P5(e)])})}
+      ${this.formDialog({key:`check:${C.id}`,className:"check",heading:`Check ${C.name}`,fields:D0(C),submitLabel:"Log it",submitIcon:w,save:e=>this.saveRecord("record_filter_check",N0(C,e))})}
+      ${this.formDialog({key:`edit-filter:${C.id}`,className:"edit",heading:`Edit ${C.name}`,fields:T5,values:E0(C),save:e=>{let r=B5(e,C);return Object.keys(r).length===0?Promise.resolve(!0):this.setFilter({action:"update",filter_id:C.id,...r})}})}
+      ${this.formDialog({key:`add-media:${C.id}`,className:"add-media",heading:`Add media to ${C.name}`,fields:P5,submitLabel:"Add",submitIcon:k,save:e=>this.setMedia(C,[...C.media.map(J),$5(e)])})}
     </div>`}mediaRow(C,H,V){let e=C.care.find(r=>r.media_id===H.id);return M`<tr data-media=${H.id}>
       <td>${H.name}</td>
       <td>${H.kind}</td>
-      <td>${T2(H.clean)}</td>
-      <td>${T2(H.replace)}</td>
+      <td>${P2(H.clean)}</td>
+      <td>${P2(H.replace)}</td>
       <td class=${e?.due??""}>
-        ${e===void 0?"":`${e.text}: ${f1(e)}`}
+        ${e===void 0?"":`${e.text}: ${j1(e)}`}
       </td>
       <td class="menu">
         <tk-menu .items=${this.mediaMenu(C,H,V)} ?disabled=${this.busy}></tk-menu>
-        ${this.formDialog({key:`edit-media:${C.id}:${H.id}`,className:"edit-media",heading:`Edit ${H.name}`,fields:T5,values:B0(H),save:r=>Object.keys(r).length===0?Promise.resolve(!0):this.setMedia(C,C.media.map(t=>t.id===H.id?P5(r,H):X(t)))})}
+        ${this.formDialog({key:`edit-media:${C.id}:${H.id}`,className:"edit-media",heading:`Edit ${H.name}`,fields:P5,values:F0(H),save:r=>Object.keys(r).length===0?Promise.resolve(!0):this.setMedia(C,C.media.map(t=>t.id===H.id?$5(r,H):J(t)))})}
       </td>
     </tr>`}renderFilters(C){let{filters:H,cycling:V}=C.filters,e=this.addButton("add-filter","filter");return M`<section id="filters">
       <div class="head">
         <ha-svg-icon .path=${o1}></ha-svg-icon>
         <h2 class="grow">Filters</h2>
-        ${H.length===0?i:e}
+        ${H.length===0?a:e}
       </div>
       ${this.renderTopError()}
       ${H.length===0?M`<div class="empty">
@@ -3009,10 +3089,10 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
                 manual.${V?" Biological media is left alone while the tank cycles.":""}
               </p>
               ${S(H,r=>r.id,r=>this.renderFilter(r))}`}
-      ${this.formDialog({key:"add-filter",className:"add",heading:"Add a filter",fields:w5,submitLabel:"Add",submitIcon:k,save:r=>this.setFilter({action:"add",...$5(r)})})}
-    </section>`}menu(C,H,V,e){let r=[],t=typeof C.removed=="string";return t||r.push({icon:R,label:"Edit",className:"edit",onClick:()=>{this.openDialog(`edit:${C.id}`)}}),r.push({icon:r1,label:"History",className:"history",onClick:()=>{this.toggleHistory(H,C.id)}}),t||r.push({icon:F,label:"Remove",className:"remove",confirm:`Remove the ${V} ${u(C.name)}?`,onClick:e}),r}historyRow(C,H,V){return this.openHistories.has(`${C}/${H.id}`)?M`<tr class="history">
+      ${this.formDialog({key:"add-filter",className:"add",heading:"Add a filter",fields:T5,submitLabel:"Add",submitIcon:k,save:r=>this.setFilter({action:"add",...B5(r)})})}
+    </section>`}menu(C,H,V,e){let r=[],t=typeof C.removed=="string";return t||r.push({icon:R,label:"Edit",className:"edit",onClick:()=>{this.openDialog(`edit:${C.id}`)}}),r.push({icon:M1,label:"History",className:"history",onClick:()=>{this.toggleHistory(H,C.id)}}),t||r.push({icon:F,label:"Remove",className:"remove",confirm:`Remove the ${V} ${u(C.name)}?`,onClick:e}),r}historyRow(C,H,V){return this.openHistories.has(`${C}/${H.id}`)?M`<tr class="history">
       <td colspan=${V}>${this.historyPanel(C,H.id)}</td>
-    </tr>`:i}showRemoved(C,H){return M`<label class="muted"
+    </tr>`:a}showRemoved(C,H){return M`<label class="muted"
       ><input
         type="checkbox"
         class="show-removed"
@@ -3020,36 +3100,36 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         @change=${V=>{H(V.target.checked)}}
       />
       Show removed</label
-    >`}addButton(C,H){return s({icon:k,label:`Add ${H}`,className:"add",disabled:this.busy,onClick:()=>{this.openDialog(C)}})}renderContents(C){let H=C.contents,V=q5.filter(a=>H.some(o=>o.type===a)),e=V.includes(this.kind)?this.kind:"",r=H.filter(a=>e===""||a.type===e),t=this.active(H).length===0&&!this.removedContents;return M`<section id="contents">
+    >`}addButton(C,H){return s({icon:k,label:`Add ${H}`,className:"add",disabled:this.busy,onClick:()=>{this.openDialog(C)}})}renderContents(C){let H=C.contents,V=Y5.filter(o=>H.some(i=>i.type===o)),e=V.includes(this.kind)?this.kind:"",r=H.filter(o=>e===""||o.type===e),t=this.active(H).length===0&&!this.removedContents;return M`<section id="contents">
       <div class="head">
-        <ha-svg-icon .path=${A1}></ha-svg-icon>
+        <ha-svg-icon .path=${n1}></ha-svg-icon>
         <h2 class="grow">Contents</h2>
-        ${t?i:this.addButton("add-content","content")}
+        ${t?a:this.addButton("add-content","content")}
       </div>
       ${this.renderTopError()}
       ${t?M`<div class="empty">
-              <ha-svg-icon .path=${A1}></ha-svg-icon>
+              <ha-svg-icon .path=${n1}></ha-svg-icon>
               <p class="muted">Nothing in the tank yet.</p>
               ${this.addButton("add-content","content")}
-              ${this.showRemoved(this.removedContents,a=>{this.removedContents=a})}
+              ${this.showRemoved(this.removedContents,o=>{this.removedContents=o})}
             </div>`:M`<tk-tank-map
                 .items=${this.active(H)}
                 ?disabled=${this.busy}
-                @tk-move=${a=>{this.change("update_content",{content_id:a.detail.id,zone:a.detail.zone})}}
+                @tk-move=${o=>{this.change("update_content",{content_id:o.detail.id,zone:o.detail.zone})}}
               ></tk-tank-map>
               <div class="tools">
                 <select
                   class="kind-filter"
                   aria-label="Kind"
                   .value=${e}
-                  @change=${a=>{this.kind=a.target.value}}
+                  @change=${o=>{this.kind=o.target.value}}
                 >
                   <option value="" ?selected=${e===""}>All kinds</option>
-                  ${V.map(a=>M`<option value=${a} ?selected=${e===a}>
-                        ${V7(a)}
+                  ${V.map(o=>M`<option value=${o} ?selected=${e===o}>
+                        ${r7(o)}
                       </option>`)}
                 </select>
-                ${this.showRemoved(this.removedContents,a=>{this.removedContents=a})}
+                ${this.showRemoved(this.removedContents,o=>{this.removedContents=o})}
               </div>
               <div class="scroll">
                 <table>
@@ -3064,17 +3144,17 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
                     </tr>
                   </thead>
                   <tbody>
-                    ${S(r,a=>a.id,a=>this.contentRow(a))}
+                    ${S(r,o=>o.id,o=>this.contentRow(o))}
                   </tbody>
                 </table>
               </div>`}
-      ${this.formDialog({key:"add-content",className:"add",heading:"Add to the tank",fields:X0,submitLabel:"Add",submitIcon:k,save:a=>this.saveRecord("add_content",K5(a,["zone"]))})}
-    </section>`}contentRow(C){let H=typeof C.removed=="string",V=[j0(C.zone),u(C.where)];return M`<tr data-id=${C.id} class=${H?"removed":""}>
+      ${this.formDialog({key:"add-content",className:"add",heading:"Add to the tank",fields:H7,submitLabel:"Add",submitIcon:k,save:o=>this.saveRecord("add_content",j5(o,["zone"]))})}
+    </section>`}contentRow(C){let H=typeof C.removed=="string",V=[J0(C.zone),u(C.where)];return M`<tr data-id=${C.id} class=${H?"removed":""}>
         <td>
           ${[u(C.number),u(C.name)].filter(e=>e!=="").join(" ")}
-          ${Array.isArray(C.aliases)&&C.aliases.length>0?M`<div class="muted">Also called: ${C.aliases.map(u).join(", ")}</div>`:i}
+          ${Array.isArray(C.aliases)&&C.aliases.length>0?M`<div class="muted">Also called: ${C.aliases.map(u).join(", ")}</div>`:a}
         </td>
-        <td>${V7(C.type)}</td>
+        <td>${r7(C.type)}</td>
         <td class="number">${u(C.count)}</td>
         <td>${V.filter(e=>e!=="").join(" \xB7 ")}</td>
         <td class="date">${H?`Removed ${u(C.removed)}`:u(C.added)}</td>
@@ -3083,18 +3163,18 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
             .items=${this.menu(C,"contents","content",()=>{this.change("remove_content",{content_id:C.id})})}
             ?disabled=${this.busy}
           ></tk-menu>
-          ${this.formDialog({key:`edit:${C.id}`,className:"edit",heading:`Edit ${u(C.name)}`,fields:X0,values:C,save:e=>this.saveRecord("update_content",K5(e,["zone"]),["content_id",C.id])})}
+          ${this.formDialog({key:`edit:${C.id}`,className:"edit",heading:`Edit ${u(C.name)}`,fields:H7,values:C,save:e=>this.saveRecord("update_content",j5(e,["zone"]),["content_id",C.id])})}
         </td>
       </tr>
       ${this.historyRow("contents",C,6)}`}renderProducts(C){let H=C.products,V=this.active(H).length===0&&!this.removedProducts;return M`<section id="products">
       <div class="head">
-        <ha-svg-icon .path=${Y1}></ha-svg-icon>
+        <ha-svg-icon .path=${J1}></ha-svg-icon>
         <h2 class="grow">Products</h2>
-        ${V?i:this.addButton("add-product","product")}
+        ${V?a:this.addButton("add-product","product")}
       </div>
       ${this.renderTopError()}
       ${V?M`<div class="empty">
-              <ha-svg-icon .path=${Y1}></ha-svg-icon>
+              <ha-svg-icon .path=${J1}></ha-svg-icon>
               <p class="muted">No products yet.</p>
               ${this.addButton("add-product","product")}
               ${this.showRemoved(this.removedProducts,e=>{this.removedProducts=e})}
@@ -3117,28 +3197,28 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
                   </tbody>
                 </table>
               </div>`}
-      ${this.formDialog({key:"add-product",className:"add",heading:"Add a product",fields:J0,submitLabel:"Add",submitIcon:k,save:e=>this.saveRecord("add_product",e)})}
+      ${this.formDialog({key:"add-product",className:"add",heading:"Add a product",fields:V7,submitLabel:"Add",submitIcon:k,save:e=>this.saveRecord("add_product",e)})}
     </section>`}productRow(C){let H=typeof C.removed=="string";return M`<tr data-id=${C.id} class=${H?"removed":""}>
         <td>
           ${u(C.name)}
-          ${H?M`<div class="muted">Removed ${u(C.removed)}</div>`:i}
+          ${H?M`<div class="muted">Removed ${u(C.removed)}</div>`:a}
         </td>
         <td>${u(C.purpose)}</td>
         <td>${u(C.your_dose)}</td>
-        <td>${C9(C)}</td>
+        <td>${L9(C)}</td>
         <td class="menu">
           <tk-menu
             .items=${this.menu(C,"products","product",()=>{this.change("remove_product",{product_id:C.id})})}
             ?disabled=${this.busy}
           ></tk-menu>
-          ${this.formDialog({key:`edit:${C.id}`,className:"edit",heading:`Edit ${u(C.name)}`,fields:J0,values:H9(C),save:V=>this.saveRecord("update_product",V,["product_id",C.id])})}
+          ${this.formDialog({key:`edit:${C.id}`,className:"edit",heading:`Edit ${u(C.name)}`,fields:V7,values:e9(C),save:V=>this.saveRecord("update_product",V,["product_id",C.id])})}
         </td>
       </tr>
-      ${this.historyRow("products",C,5)}`}render(){let C=this.data;if(C===void 0)return M`${this.renderError()}`;if(this.narrow)return this.section===void 0?this.renderLists(C):M`${s({icon:v1,label:"Tank",className:"back",onClick:()=>{this.open(void 0)}})}
+      ${this.historyRow("products",C,5)}`}render(){let C=this.data;if(C===void 0)return M`${this.renderError()}`;if(this.narrow)return this.section===void 0?this.renderLists(C):M`${s({icon:x1,label:"Tank",className:"back",onClick:()=>{this.open(void 0)}})}
       ${this.renderSection(this.section,C)}`;let H=this.section??"contents";return M`<div class="layout">
       ${this.renderNav(C,H)}
       <div>${this.renderSection(H,C)}</div>
-    </div>`}renderTopError(){return this.editing===void 0?this.renderError():i}};customElements.define("tk-tank",j5);var L9=["proposal","photo","review","status"],e9=/^[0-9A-Za-z_-]{1,64}$/;function r9(L){let C=new URLSearchParams(L);for(let H of L9){let V=C.get(H);if(V===null)continue;return(H==="status"?V==="now":e9.test(V))?{kind:H,id:V}:void 0}}var D2="photos",r7={id:"today",label:"Today",icon:l3,pages:[["overview","Today"]]},X5=[r7,{id:"plan",label:"Plan",icon:r3,pages:[["plan","Plan"]]},{id:"log",label:"Log",icon:a3,pages:[["log","Log"]]},{id:"tank",label:"Tank",icon:J1,pages:[["tank","Tank"]]},{id:"claude",label:"Claude",icon:A3,pages:[["ask","Ask"],["chat","Chat"],["conversations","Conversations"],["decisions","Decisions"],["notes","Notes"],["reviews","Reviews"]]}];function Y5(L){let C=L===D2?"overview":L;return X5.find(H=>H.pages.some(([V])=>V===C))??r7}var J5=class extends h{constructor(){super();this.lastPage=new Map;this.chat=document.createElement("tk-chat");this.connection=void 0;this.hass=void 0,this.panel=void 0,this.narrow=!1,this.route=void 0,this.addEventListener(C5,H=>{this.openChat(H.detail)}),this.addEventListener(H5,H=>{let V=H.detail;X5.some(e=>e.pages.some(([r])=>r===V))&&(this.page=V)}),this.addEventListener(V5,H=>{this.openGallery(H.detail)}),this.page="overview",this.api=void 0,this.dark=!1}static{this.properties={hass:{attribute:!1},panel:{attribute:!1},narrow:{type:Boolean,reflect:!0},route:{attribute:!1},page:{state:!0},api:{state:!0},dark:{type:Boolean,reflect:!0}}}static{this.styles=[H0,l`
+    </div>`}renderTopError(){return this.editing===void 0?this.renderError():a}};customElements.define("tk-tank",X5);var M9=["proposal","photo","review","status"],t9=/^[0-9A-Za-z_-]{1,64}$/;function i9(L){let C=new URLSearchParams(L);for(let H of M9){let V=C.get(H);if(V===null)continue;return(H==="status"?V==="now":t9.test(V))?{kind:H,id:V}:void 0}}var N2="photos",i7={id:"today",label:"Today",icon:s3,pages:[["overview","Today"]]},C3=[i7,{id:"plan",label:"Plan",icon:t3,pages:[["plan","Plan"]]},{id:"log",label:"Log",icon:n3,pages:[["log","Log"]]},{id:"tank",label:"Tank",icon:H2,pages:[["tank","Tank"]]},{id:"claude",label:"Claude",icon:d3,pages:[["ask","Ask"],["chat","Chat"],["conversations","Conversations"],["decisions","Decisions"],["notes","Notes"],["reviews","Reviews"]]}];function J5(L){let C=L===N2?"overview":L;return C3.find(H=>H.pages.some(([V])=>V===C))??i7}var H3=class extends h{constructor(){super();this.lastPage=new Map;this.chat=document.createElement("tk-chat");this.connection=void 0;this.hass=void 0,this.panel=void 0,this.narrow=!1,this.route=void 0,this.addEventListener(H5,H=>{this.openChat(H.detail)}),this.addEventListener(V5,H=>{let V=H.detail;C3.some(e=>e.pages.some(([r])=>r===V))&&(this.page=V)}),this.addEventListener(L5,H=>{this.openGallery(H.detail)}),this.page="overview",this.api=void 0,this.dark=!1}static{this.properties={hass:{attribute:!1},panel:{attribute:!1},narrow:{type:Boolean,reflect:!0},route:{attribute:!1},page:{state:!0},api:{state:!0},dark:{type:Boolean,reflect:!0}}}static{this.styles=[L0,l`
       :host {
         display: flex;
         flex-direction: column;
@@ -3271,8 +3351,8 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
       :host([narrow]) main {
         padding: var(--tk-space-4);
       }
-    `]}connectedCallback(){super.connectedCallback(),this.followAddress()}followAddress(){let H=r9(window.location.search);window.location.search!==""&&history.replaceState(history.state,"",window.location.pathname),H!==void 0&&this.openChat(H)}async openGallery(H){this.page=H?D2:"overview",await this.updateComplete,H&&this.scrollIntoView({block:"start"})}openChat(H){this.chat.start={...H},this.page="chat"}openArea(H){this.page=this.lastPage.get(H.id)??H.pages[0][0]}willUpdate(H){H.has("route")&&this.followAddress(),this.updateApi(H),this.chat.api=this.api,H.has("hass")&&(this.dark=this.hass?.themes?.darkMode===!0),H.has("page")&&this.page!==D2&&this.lastPage.set(Y5(this.page).id,this.page)}updateApi(H){let V=this.hass;if(V===void 0||!(H.has("hass")||H.has("panel")))return;let e=this.panel?.config?.entry_id;this.connection===V.connection&&this.api?.entryId===e||(this.connection=V.connection,this.api=new n2(V.connection,V.config?.time_zone,e))}view(){switch(this.page){case"ask":return M`<tk-claude-home .api=${this.api} .narrow=${this.narrow}></tk-claude-home>`;case"chat":return M`${this.chat}`;case"plan":return M`<tk-plan .api=${this.api}></tk-plan>`;case"log":return M`<tk-log .api=${this.api}></tk-log>`;case"decisions":return M`<tk-decisions .api=${this.api}></tk-decisions>`;case"reviews":return M`<tk-claude .api=${this.api}></tk-claude>`;case"tank":return M`<tk-tank .api=${this.api} .narrow=${this.narrow}></tk-tank>`;case D2:return M`<tk-gallery .api=${this.api}></tk-gallery>`;case"conversations":return M`<tk-conversations .api=${this.api}></tk-conversations>`;case"notes":return M`${D3(this.page,M`<tk-records .api=${this.api} .kind=${this.page}></tk-records>`)}`;default:return M`<tk-overview .api=${this.api}></tk-overview>`}}areas(H){let V=Y5(this.page);return M`<nav class="areas ${H}" aria-label="TankKeeper areas" role="tablist">
-      ${X5.map(e=>M`<button
+    `]}connectedCallback(){super.connectedCallback(),this.followAddress()}followAddress(){let H=i9(window.location.search);window.location.search!==""&&history.replaceState(history.state,"",window.location.pathname),H!==void 0&&this.openChat(H)}async openGallery(H){this.page=H?N2:"overview",await this.updateComplete,H&&this.scrollIntoView({block:"start"})}openChat(H){this.chat.start={...H},this.page="chat"}openArea(H){this.page=this.lastPage.get(H.id)??H.pages[0][0]}willUpdate(H){H.has("route")&&this.followAddress(),this.updateApi(H),this.chat.api=this.api,H.has("hass")&&(this.dark=this.hass?.themes?.darkMode===!0),H.has("page")&&this.page!==N2&&this.lastPage.set(J5(this.page).id,this.page)}updateApi(H){let V=this.hass;if(V===void 0||!(H.has("hass")||H.has("panel")))return;let e=this.panel?.config?.entry_id;this.connection===V.connection&&this.api?.entryId===e||(this.connection=V.connection,this.api=new p2(V.connection,V.config?.time_zone,e))}view(){switch(this.page){case"ask":return M`<tk-claude-home .api=${this.api} .narrow=${this.narrow}></tk-claude-home>`;case"chat":return M`${this.chat}`;case"plan":return M`<tk-plan .api=${this.api}></tk-plan>`;case"log":return M`<tk-log .api=${this.api}></tk-log>`;case"decisions":return M`<tk-decisions .api=${this.api}></tk-decisions>`;case"reviews":return M`<tk-claude .api=${this.api}></tk-claude>`;case"tank":return M`<tk-tank .api=${this.api} .narrow=${this.narrow}></tk-tank>`;case N2:return M`<tk-gallery .api=${this.api}></tk-gallery>`;case"conversations":return M`<tk-conversations .api=${this.api}></tk-conversations>`;case"notes":return M`${_3(this.page,M`<tk-records .api=${this.api} .kind=${this.page}></tk-records>`)}`;default:return M`<tk-overview .api=${this.api}></tk-overview>`}}areas(H){let V=J5(this.page);return M`<nav class="areas ${H}" aria-label="TankKeeper areas" role="tablist">
+      ${C3.map(e=>M`<button
             class="area"
             role="tab"
             data-area=${e.id}
@@ -3282,7 +3362,7 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
             ${H==="bottom"?M`<span class="pill">${f(e.icon)}</span>`:f(e.icon)}
             ${e.label}
           </button>`)}
-    </nav>`}pages(){let H=Y5(this.page);return H.pages.length<2?i:M`<nav class="pages" aria-label="${H.label} pages" role="tablist">
+    </nav>`}pages(){let H=J5(this.page);return H.pages.length<2?a:M`<nav class="pages" aria-label="${H.label} pages" role="tablist">
       ${H.pages.map(([V,e])=>M`<button
             class="tab"
             role="tab"
@@ -3294,12 +3374,12 @@ var o1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
           </button>`)}
     </nav>`}render(){return M`
       <header>
-        ${this.narrow?M`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>`:i}
+        ${this.narrow?M`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>`:a}
         <h1>TankKeeper</h1>
-        ${this.narrow?i:this.areas("top")}<span class="spacer"></span
-        >${C0(this.api)}
+        ${this.narrow?a:this.areas("top")}<span class="spacer"></span
+        >${V0(this.api)}
       </header>
       ${this.pages()}
       <main data-page=${this.page}>${this.view()}</main>
-      ${this.narrow?this.areas("bottom"):i}
-    `}};customElements.define("tankkeeper-panel",J5);export{J5 as TankkeeperPanel,r9 as discussed};
+      ${this.narrow?this.areas("bottom"):a}
+    `}};customElements.define("tankkeeper-panel",H3);export{H3 as TankkeeperPanel,i9 as discussed};
