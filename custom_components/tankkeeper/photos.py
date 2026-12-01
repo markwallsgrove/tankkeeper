@@ -27,6 +27,8 @@ MAX_KEEP_DAYS = 365
 MAX_CHECKS = 200
 MAX_DISMISSED = 50
 MAX_TEXT = 500
+# A check compares with the latest check of each of this many days, today included.
+TREND_DAYS = 7
 PHOTO_PATH = f"/api/{DOMAIN}/photos"
 AREAS = ("water", "algae", "plants", "fish", "level")
 IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
@@ -47,6 +49,17 @@ class CheckReason(StrEnum):
     CHAT = "chat"
     AREA = "area"
     THOROUGH = "thorough"
+
+
+class Trend(StrEnum):
+    """How an area changed since the recent checks. Same means a problem in it is still there."""
+
+    BETTER = "better"
+    SAME = "same"
+    WORSE = "worse"
+
+
+TRENDS = frozenset(trend.value for trend in Trend)
 
 
 class IssueState(StrEnum):
@@ -165,6 +178,8 @@ class PhotoCheck:
     asked says whether Claude was asked, which counts toward the daily cap. state is None when there is no issue.
     area is the box the photo was cut from, and question what the owner asked about it, for an area check.
     tiles is how many full-resolution tiles of the frame are stored beside the photo, for a thorough check.
+    trend says what changed since the recent checks, trends how each area changed, and trend_days how many days the
+    recent checks went back, today included; 0 when there were none.
     """
 
     id: str
@@ -182,6 +197,9 @@ class PhotoCheck:
     area: Area | None = None
     question: str | None = None
     tiles: int = 0
+    trend: str | None = None
+    trends: dict[str, Trend] = field(default_factory=dict)
+    trend_days: int = 0
 
     def to_json(self) -> Record:
         """Serialise for storage and tools."""
@@ -201,6 +219,9 @@ class PhotoCheck:
             "area": None if self.area is None else self.area.to_json(),
             "question": self.question,
             "tiles": self.tiles,
+            "trend": self.trend,
+            "trends": {area: trend.value for area, trend in self.trends.items()},
+            "trend_days": self.trend_days,
         }
 
     @classmethod
@@ -210,6 +231,8 @@ class PhotoCheck:
         state = data.get("state")
         proposal_ids = data.get("proposal_ids")
         tiles = data.get("tiles")
+        trends = data.get("trends")
+        trend_days = data.get("trend_days")
         return cls(
             id=str(data["id"]),
             time=datetime.fromisoformat(str(data["time"])),
@@ -225,7 +248,12 @@ class PhotoCheck:
             proposal_ids=tuple(str(item) for item in proposal_ids) if isinstance(proposal_ids, list) else (),
             area=Area.from_json(data.get("area")),
             question=_optional_str(data.get("question")),
-            tiles=tiles if isinstance(tiles, int) and not isinstance(tiles, bool) and tiles > 0 else 0,
+            tiles=_count(tiles),
+            trend=_optional_str(data.get("trend")),
+            trends={str(area): Trend(trend) for area, trend in trends.items() if trend in TRENDS}
+            if isinstance(trends, dict)
+            else {},
+            trend_days=_count(trend_days),
         )
 
 
@@ -272,6 +300,25 @@ def without_old_photos(checks: Iterable[PhotoCheck], now: datetime, keep_days: i
     """The checks, with the photos older than keep_days let go."""
     oldest = now - timedelta(days=keep_days)
     return [check if check.time >= oldest else replace(check, content_type=None) for check in checks]
+
+
+def recent_checks(checks: Iterable[PhotoCheck], check: PhotoCheck, tz: tzinfo) -> list[PhotoCheck]:
+    """The latest full-frame check Claude saw on each of the last TREND_DAYS days before the check, oldest first."""
+    day = check.time.astimezone(tz).date()
+    oldest = day - timedelta(days=TREND_DAYS - 1)
+    latest: dict[date, PhotoCheck] = {}
+    for earlier in checks:
+        earlier_day = earlier.time.astimezone(tz).date()
+        if (
+            earlier.id != check.id
+            and earlier.time < check.time
+            and earlier_day >= oldest
+            and earlier.area is None
+            and earlier.summary is not None
+            and (earlier_day not in latest or latest[earlier_day].time < earlier.time)
+        ):
+            latest[earlier_day] = earlier
+    return [latest[earlier_day] for earlier_day in sorted(latest)]
 
 
 def dismissed_findings(checks: Iterable[PhotoCheck]) -> list[str]:
@@ -341,3 +388,7 @@ def _starts(length: int) -> list[int]:
 
 def _optional_str(value: JsonValue) -> str | None:
     return value if isinstance(value, str) else None
+
+
+def _count(value: JsonValue) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else 0

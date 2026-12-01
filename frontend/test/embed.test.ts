@@ -27,6 +27,9 @@ const check: PhotoCheck = {
   area: null,
   question: null,
   tiles: 0,
+  trend: null,
+  trends: {},
+  trend_days: 0,
 };
 
 const log: LogEntry[] = [

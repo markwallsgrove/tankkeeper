@@ -31,6 +31,9 @@ const issue: PhotoCheck = {
   area: null,
   question: null,
   tiles: 0,
+  trend: null,
+  trends: {},
+  trend_days: 0,
 };
 
 const clear: PhotoCheck = {
@@ -117,6 +120,20 @@ describe("tk-gallery", () => {
     expect(text(first)).toContain("Plants Healthy");
     expect(text(first)).toContain("Water level Full");
     expect(find(card(element, "c2"), ".verdict").textContent).toBe("No issue found");
+  });
+
+  it("shows the trend of each photo check", async () => {
+    const trended: PhotoCheck = {
+      ...issue,
+      trend: "Algae has spread since Saturday.",
+      trends: { algae: "worse" },
+      trend_days: 7,
+    };
+    const element = await view(connection([trended]));
+
+    const first = card(element, "c3");
+    expect(findAll(first, ".seen .chip").map(text)).toEqual(["Worse"]);
+    expect(text(find(first, ".trend"))).toBe("Last 7 days Algae has spread since Saturday.");
   });
 
   it("shows an area check with the owner's question", async () => {

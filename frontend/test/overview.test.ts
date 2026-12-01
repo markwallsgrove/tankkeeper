@@ -145,6 +145,9 @@ const check: PhotoCheck = {
   area: null,
   question: null,
   tiles: 0,
+  trend: null,
+  trends: {},
+  trend_days: 0,
 };
 
 function connection(lights: Light[] = [light]): FakeConnection {

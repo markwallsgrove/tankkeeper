@@ -18,10 +18,12 @@ from custom_components.tankkeeper.photos import (
     CheckReason,
     IssueState,
     PhotoCheck,
+    Trend,
     cut_photo,
     cut_tiles,
     kept_checks,
     photo_file,
+    recent_checks,
     tile_boxes,
     tile_files,
 )
@@ -199,3 +201,42 @@ def test_thorough_days_survive_storage_in_week_order() -> None:
     assert CameraSettings.from_json(settings.to_json()) == settings
     assert CameraSettings.from_json({"thorough_days": ["sun", "someday", 3]}).thorough_days == (Weekday.SUN,)
     assert CameraSettings.from_json({"thorough_days": "sun"}).thorough_days == ()
+
+
+def test_a_check_with_a_trend_survives_storage() -> None:
+    check = replace(
+        _check(1, content_type="image/jpeg"),
+        trend="Algae has spread since Saturday.",
+        trends={"algae": Trend.WORSE, "water": Trend.BETTER},
+        trend_days=3,
+    )
+
+    assert check.to_json()["trends"] == {"algae": "worse", "water": "better"}
+    assert PhotoCheck.from_json(check.to_json()) == check
+
+
+def test_a_stored_trend_that_is_wrong_is_ignored() -> None:
+    stored: Record = {**_check(1).to_json(), "trend": 3, "trends": {"algae": "sideways", "fish": "same"}}
+
+    assert PhotoCheck.from_json(stored) == replace(_check(1), trends={"fish": Trend.SAME})
+    assert PhotoCheck.from_json({**_check(1).to_json(), "trends": ["worse"], "trend_days": True}) == _check(1)
+
+
+def test_the_recent_checks_are_the_latest_full_frame_check_seen_on_each_of_the_last_seven_days() -> None:
+    now = datetime(2026, 11, 26, 9, tzinfo=UTC)
+
+    def seen(index: int, at: datetime, reason: CheckReason = CheckReason.DAILY) -> PhotoCheck:
+        return replace(_check(index, at=at), reason=reason, summary=f"Check {index}")
+
+    too_old = seen(1, now - timedelta(days=7))
+    first_that_day = seen(2, datetime(2026, 11, 20, 8, tzinfo=UTC))
+    latest_that_day = seen(3, datetime(2026, 11, 20, 18, tzinfo=UTC), CheckReason.MANUAL)
+    area = replace(seen(4, now - timedelta(days=3), CheckReason.AREA), area=Area(x=0, y=0, width=0.5, height=0.5))
+    unseen = _check(5, at=now - timedelta(days=2))
+    earlier_today = seen(6, now - timedelta(hours=1), CheckReason.CHAT)
+    current = seen(7, now)
+
+    checks = [too_old, first_that_day, latest_that_day, area, unseen, earlier_today, current]
+
+    assert recent_checks(checks, current, UTC) == [latest_that_day, earlier_today]
+    assert recent_checks([current], current, UTC) == []
