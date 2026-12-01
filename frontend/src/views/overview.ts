@@ -8,21 +8,10 @@ import {
 import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
-import { TkView, openChat, openGallery, shared } from "../base";
+import { TkView, openChat, shared } from "../base";
+import { CAMERA, CHAT, CHECK, CLOSE, DOSE, TEST, icon, iconButton, textButton } from "../buttons";
 import {
-  CAMERA,
-  CHAT,
-  CHECK,
-  CLOSE,
-  DOSE,
-  SKIP,
-  TEST,
-  icon,
-  iconButton,
-  textButton,
-} from "../buttons";
-import {
-  cycleChart,
+  cycleLanes,
   parameterCharts,
   renderChart,
   renderSpark,
@@ -94,20 +83,50 @@ export class TkOverview extends TkView {
       :host {
         container-type: inline-size;
       }
-      .columns {
-        display: grid;
-        grid-template-columns: 5fr 7fr;
-        gap: var(--tk-space-6);
-        align-items: start;
+      .now,
+      .pair {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--tk-space-5);
+        align-items: stretch;
+        margin-bottom: var(--tk-space-6);
       }
-      @container (max-width: 860px) {
-        .columns {
-          grid-template-columns: minmax(0, 1fr);
-          gap: 0;
-        }
+      .now > section,
+      .pair > section {
+        min-width: 0;
+        margin: 0;
+      }
+      .now #status {
+        flex: 5 1 360px;
+      }
+      .now #today {
+        flex: 4 1 300px;
+      }
+      .now #waiting {
+        flex: 3 1 240px;
+      }
+      .pair #filters {
+        flex: 7 1 520px;
+      }
+      .pair #week {
+        flex: 5 1 340px;
       }
       .page-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: var(--tk-space-4);
         margin-bottom: var(--tk-space-5);
+      }
+      #analyse {
+        display: grid;
+        justify-items: end;
+        gap: var(--tk-space-1);
+        text-align: right;
+      }
+      #analyse p {
+        margin: 0;
       }
       .page-head h2 {
         font: var(--tk-type-title);
@@ -189,15 +208,43 @@ export class TkOverview extends TkView {
         align-items: center;
         gap: var(--tk-space-3);
       }
+      li.task .actions {
+        display: flex;
+        gap: var(--tk-space-2);
+      }
+      li.task button {
+        min-height: 36px;
+        padding: 0 var(--tk-space-3);
+        font: var(--tk-type-label);
+      }
+      li.task button.skip {
+        color: var(--secondary-text-color);
+      }
+      li.task button.complete {
+        border-color: transparent;
+        background: var(--tk-accent-tint);
+        color: var(--tk-accent-text);
+      }
       section.plain {
         background: none;
         border: none;
         padding: 0;
+        margin-bottom: var(--tk-space-6);
       }
       .tiles {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
         gap: var(--tk-space-4);
+      }
+      @container (max-width: 900px) {
+        .tiles {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+      }
+      @container (max-width: 560px) {
+        .tiles {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
       }
       .tile {
         min-width: 0;
@@ -332,12 +379,19 @@ export class TkOverview extends TkView {
       #filters .jobs li {
         display: grid;
         grid-template-columns: minmax(0, 13rem) minmax(4rem, 1fr) auto;
+        overflow-wrap: normal;
         gap: var(--tk-space-4);
         align-items: center;
         font: var(--tk-type-body);
       }
+      #filters .jobs li > span:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       #filters .jobs .muted {
         text-align: right;
+        white-space: nowrap;
       }
       #filters .bar {
         height: 6px;
@@ -357,8 +411,10 @@ export class TkOverview extends TkView {
       #filters .bar.late span {
         background: var(--tk-act);
       }
-      #filters .bar.held span {
-        background: var(--secondary-text-color);
+      #filters .bar.held {
+        box-sizing: border-box;
+        background: none;
+        border: 1px dashed var(--secondary-text-color);
       }
       svg.ring .track {
         stroke: var(--divider-color);
@@ -385,32 +441,72 @@ export class TkOverview extends TkView {
         fill: var(--secondary-text-color);
         font: var(--tk-type-meta);
       }
-      #photo .body {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--tk-space-5);
-        align-items: flex-start;
+      #week .days > li {
+        display: grid;
+        grid-template-columns: 3.5rem minmax(0, 1fr);
+        gap: var(--tk-space-3);
+        padding: var(--tk-space-3) 0;
       }
-      #photo button.open {
-        display: block;
-        flex: 1 1 260px;
-        max-width: 480px;
+      #week .when {
+        display: grid;
+        line-height: 1.2;
+      }
+      #week .weekday {
+        color: var(--secondary-text-color);
+        font: var(--tk-type-meta);
+        text-transform: uppercase;
+      }
+      #week .date {
+        font: var(--tk-type-section);
+      }
+      #week .items {
+        display: grid;
+        gap: var(--tk-space-2);
+      }
+      #week .items li {
+        display: flex;
+        align-items: center;
+        gap: var(--tk-space-3);
         padding: 0;
         border: none;
-        min-height: 0;
-        background: none;
-        border-radius: var(--tk-radius-control);
-        overflow: hidden;
       }
-      #photo img {
-        display: block;
-        width: 100%;
-        aspect-ratio: 16 / 9;
-        object-fit: cover;
+      #week .time {
+        font-variant-numeric: tabular-nums;
       }
-      #photo p {
-        flex: 1 1 160px;
-        margin: 0;
+      .ico.small {
+        width: 28px;
+        height: 28px;
+      }
+      .ico.small svg {
+        width: 16px;
+        height: 16px;
+      }
+      .lanes,
+      #parameters .charts {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--tk-space-5);
+      }
+      @container (max-width: 860px) {
+        .lanes,
+        #parameters .charts {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      @container (max-width: 560px) {
+        .lanes,
+        #parameters .charts {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .lane-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: var(--tk-space-2);
+      }
+      .lane h3 {
+        margin: 0 0 var(--tk-space-2);
       }
     `,
   ];
@@ -477,8 +573,8 @@ export class TkOverview extends TkView {
     if (await this.run(action)) this.changed();
   }
 
-  /** The day and the stage, above the status. */
-  private renderHead(status: Status): TemplateResult {
+  /** The day and the stage, with Analyse tank now beside them. */
+  private renderHead(status: Status, lights: LightInfo): TemplateResult {
     const parts = new Intl.DateTimeFormat("en-GB", {
       weekday: "long",
       day: "numeric",
@@ -488,10 +584,13 @@ export class TkOverview extends TkView {
     const part = (type: string): string => parts.find((item) => item.type === type)?.value ?? "";
     const day = `${part("weekday")} ${part("day")} ${part("month")}`;
     return html`<div class="page-head">
-      <h2>Today</h2>
-      <div class="muted">
-        ${[day, status.stage === null ? "" : STAGES[status.stage]].filter((item) => item !== "").join(" · ")}
+      <div>
+        <h2>Today</h2>
+        <div class="muted">
+          ${[day, status.stage === null ? "" : STAGES[status.stage]].filter((item) => item !== "").join(" · ")}
+        </div>
       </div>
+      ${this.renderAnalyse(lights)}
     </div>`;
   }
 
@@ -532,30 +631,24 @@ export class TkOverview extends TkView {
     this.renderRoot.querySelector("tk-camera")?.scrollIntoView({ block: "start" });
   }
 
-  /** Analyse tank now: a photo check from the Overview, and what it found. */
+  /** Analyse tank now: a photo check from the Overview, and why it can't run. */
   private renderAnalyse(lights: LightInfo): TemplateResult | typeof nothing {
-    const { claude, result } = this;
+    const { claude } = this;
     if (this.camera?.camera == null || claude === undefined) return nothing;
     const blocked = this.analyseBlocked(lights);
-    return html`<section id="analyse">
-      <div class="row">
-        ${textButton({
-          icon: CAMERA,
-          label: "Analyse tank now",
-          className: "analyse",
-          primary: true,
-          disabled: blocked !== undefined,
-          onClick: () =>
-            void this.act(async (api) => {
-              this.result = await api.call<PhotoCheck>("check_now");
-            }),
-        })}
-      </div>
+    return html`<div id="analyse">
+      ${textButton({
+        icon: CAMERA,
+        label: "Analyse tank now",
+        className: "analyse",
+        primary: true,
+        disabled: blocked !== undefined,
+        onClick: () =>
+          void this.act(async (api) => {
+            this.result = await api.call<PhotoCheck>("check_now");
+          }),
+      })}
       ${blocked === undefined ? nothing : html`<p class="muted reason">${blocked}</p>`}
-      <p class="muted cost">
-        Each check uses paid Anthropic API usage and counts toward Claude's daily cap of
-        ${String(claude.daily_cap)}.
-      </p>
       ${
         claude.ai_task === null
           ? html`<p class="muted no-ai-task">
@@ -563,25 +656,27 @@ export class TkOverview extends TkView {
             </p>`
           : nothing
       }
-      ${
-        result === undefined
-          ? nothing
-          : html`<div class="result">
-              <div class="muted">${shortTime(result.time)}</div>
-              ${result.asked ? html`<strong>${result.issue ? "Issue found" : "No issue found"}</strong>` : nothing}
-              ${result.summary === null ? nothing : html`<div>${result.summary}</div>`}
-              ${result.suggestion === null ? nothing : html`<div>Suggested: ${result.suggestion}</div>`}
-              ${result.note === null ? nothing : html`<div class="muted">${result.note}</div>`}
-              <a
-                class="camera-link"
-                href="#camera"
-                @click=${(event: Event) => {
-                  this.scrollToCamera(event);
-                }}
-                >See it in the Camera section</a
-              >
-            </div>`
-      }
+    </div>`;
+  }
+
+  /** What the check Analyse tank now last ran found. */
+  private renderResult(): TemplateResult | typeof nothing {
+    const result = this.result;
+    if (result === undefined) return nothing;
+    return html`<section id="result">
+      <div class="muted">${shortTime(result.time)}</div>
+      ${result.asked ? html`<strong>${result.issue ? "Issue found" : "No issue found"}</strong>` : nothing}
+      ${result.summary === null ? nothing : html`<div>${result.summary}</div>`}
+      ${result.suggestion === null ? nothing : html`<div>Suggested: ${result.suggestion}</div>`}
+      ${result.note === null ? nothing : html`<div class="muted">${result.note}</div>`}
+      <a
+        class="camera-link"
+        href="#camera"
+        @click=${(event: Event) => {
+          this.scrollToCamera(event);
+        }}
+        >See it in the Camera section</a
+      >
     </section>`;
   }
 
@@ -596,22 +691,21 @@ export class TkOverview extends TkView {
         ${
           buttons && task.state === "open"
             ? html`<div class="actions">
-                ${iconButton({
-                  icon: SKIP,
-                  label: "Skip",
-                  className: "skip",
-                  disabled: this.busy,
-                  onClick: () =>
-                    void this.act((api) => api.call("skip_task", { task_id: task.id })),
-                })}
-                ${iconButton({
-                  icon: CHECK,
-                  label: "Complete",
-                  className: "complete",
-                  disabled: this.busy,
-                  onClick: () =>
-                    void this.act((api) => api.call("complete_task", { task_id: task.id })),
-                })}
+                <button
+                  class="skip"
+                  ?disabled=${this.busy}
+                  @click=${() => void this.act((api) => api.call("skip_task", { task_id: task.id }))}
+                >
+                  Skip
+                </button>
+                <button
+                  class="complete"
+                  ?disabled=${this.busy}
+                  @click=${() =>
+                    void this.act((api) => api.call("complete_task", { task_id: task.id }))}
+                >
+                  Done
+                </button>
               </div>`
             : html`<span class="muted">${task.state === "open" ? "" : task.state}</span>`
         }
@@ -661,7 +755,9 @@ export class TkOverview extends TkView {
       ${
         tiles.length === 0
           ? html`<p class="muted empty">No tests yet</p>`
-          : html`<div class="tiles">${tiles.map((tile) => this.renderTile(tile))}</div>`
+          : html`<div class="tiles" style="--cols: ${String(tileColumns(tiles.length))}">
+              ${tiles.map((tile) => this.renderTile(tile))}
+            </div>`
       }
     </section>`;
   }
@@ -712,8 +808,14 @@ export class TkOverview extends TkView {
                       html`<li data-care="${item.care}:${item.media_id ?? ""}">
                         <span>${careLabel(item)}</span>
                         <span class="bar ${item.due}"
-                          ><span style="width: ${String(Math.round(used(item) * 100))}%"></span
-                        ></span>
+                          >${
+                            item.due === "held"
+                              ? nothing
+                              : html`<span
+                                  style="width: ${String(Math.round(used(item) * 100))}%"
+                                ></span>`
+                          }</span
+                        >
                         <span class="muted">${dueWhen(item, info.today)}</span>
                       </li>`,
                   )}
@@ -724,34 +826,59 @@ export class TkOverview extends TkView {
     </section>`;
   }
 
-  /** The latest photo the camera kept, which opens the gallery. */
-  private renderPhoto(): TemplateResult | typeof nothing {
-    const camera = this.camera;
-    if (camera?.camera == null) return nothing;
-    const latest = camera.latest;
-    return html`<section id="photo">
-      <div class="sec-head">
-        <h2>Latest photo</h2>
-        ${latest === null ? nothing : html`<span class="muted">${shortTime(latest.time)}</span>`}
-      </div>
-      <div class="body">
-        ${
-          latest?.photo_url == null
-            ? html`<p class="muted">
-                ${latest === null ? "No photo kept yet" : "The latest check kept no photo"}
-              </p>`
-            : html`<button
-                class="open"
-                aria-label="Open the photos"
-                @click=${() => {
-                  openGallery(this);
-                }}
-              >
-                <img src=${latest.photo_url} alt=${`The tank at ${shortTime(latest.time)}`} />
-              </button>`
-        }
-        ${latest?.summary == null ? nothing : html`<p>${latest.summary}</p>`}
-      </div>
+  /** Ammonia, nitrite and nitrate, a lane each on its own scale, over one time span. */
+  private renderCycle(status: Status): TemplateResult {
+    const { lanes, span } = cycleLanes(this.log, status.settings);
+    return html`<section id="cycle">
+      <h2>Cycle</h2>
+      ${
+        span === null
+          ? html`<p class="muted">No readings yet</p>`
+          : html`<div class="lanes">
+              ${lanes.map(
+                (lane) =>
+                  html`<div class="lane" data-parameter=${lane.key}>
+                    <div class="lane-head">
+                      <h3>${lane.label}</h3>
+                      ${lane.limit === null ? nothing : html`<span class="muted limit">${lane.limit}</span>`}
+                    </div>
+                    ${renderChart(lane.chart, lane.label, span)}
+                  </div>`,
+              )}
+            </div>`
+      }
+    </section>`;
+  }
+
+  /** The tasks after today, by day, each with an icon for its kind. */
+  private renderWeek(week: Task[]): TemplateResult {
+    const days = [...new Set(week.map((task) => task.date))];
+    return html`<section id="week">
+      <h2>Next 7 days</h2>
+      ${week.length === 0 ? html`<p class="muted">No tasks</p>` : nothing}
+      <ol class="days">
+        ${days.map(
+          (day) =>
+            html`<li class="day">
+              <div class="when">
+                <span class="weekday">${WEEKDAY.format(utcDay(day))}</span>
+                <span class="date">${String(utcDay(day).getUTCDate())}</span>
+              </div>
+              <ul class="items">
+                ${week
+                  .filter((task) => task.date === day)
+                  .map(
+                    (task) =>
+                      html`<li>
+                        <span class="ico small">${icon(TASK_ICONS[kindOf(task)])}</span>
+                        ${task.time === null ? nothing : html`<span class="muted time">${task.time}</span>`}
+                        <span>${task.text}</span>
+                      </li>`,
+                  )}
+              </ul>
+            </li>`,
+        )}
+      </ol>
     </section>`;
   }
 
@@ -822,61 +949,43 @@ export class TkOverview extends TkView {
     const week = plan.tasks.filter((task) => task.date > today);
     return html`
       ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
-      <div class="columns">
-        <div class="main">
-          ${this.renderHead(status)} ${this.renderStatus(status)} ${this.renderAnalyse(lights)}
-          <section id="today">
-            <div class="sec-head">
-              <h2>Tasks</h2>
-              <span class="muted count"
-                >${todays.length} ${todays.length === 1 ? "task" : "tasks"}</span
-              >
-            </div>
-            ${todays.length === 0 ? html`<p class="muted">No tasks today</p>` : nothing}
-            <ul>
-              ${repeat(
-                todays,
-                (task) => task.id,
-                (task) => this.renderTask(task, true),
-              )}
-            </ul>
-          </section>
-          <section id="waiting">
-            <div class="sec-head">
-              <h2>Waiting for you</h2>
-              ${this.proposals.length === 0 ? nothing : html`<span class="muted count">${this.proposals.length}</span>`}
-            </div>
-            ${this.proposals.length === 0 ? html`<p class="muted">Nothing is waiting for you</p>` : nothing}
-            <ul>
-              ${repeat(
-                this.proposals,
-                (proposal) => proposal.proposal_id,
-                (proposal) => this.renderProposal(proposal),
-              )}
-            </ul>
-          </section>
-        </div>
-        <div class="side">
-          ${this.renderTrends(status)} ${this.renderFilters()} ${this.renderPhoto()}
-        </div>
+      ${this.renderHead(status, lights)} ${this.renderResult()}
+      <div class="now">
+        ${this.renderStatus(status)}
+        <section id="today">
+          <div class="sec-head">
+            <h2>Tasks today</h2>
+            <span class="muted count"
+              >${todays.length} ${todays.length === 1 ? "task" : "tasks"}</span
+            >
+          </div>
+          ${todays.length === 0 ? html`<p class="muted">No tasks today</p>` : nothing}
+          <ul>
+            ${repeat(
+              todays,
+              (task) => task.id,
+              (task) => this.renderTask(task, true),
+            )}
+          </ul>
+        </section>
+        <section id="waiting">
+          <div class="sec-head">
+            <h2>Waiting for you</h2>
+            ${this.proposals.length === 0 ? nothing : html`<span class="muted count">${this.proposals.length}</span>`}
+          </div>
+          ${this.proposals.length === 0 ? html`<p class="muted">Nothing is waiting for you</p>` : nothing}
+          <ul>
+            ${repeat(
+              this.proposals,
+              (proposal) => proposal.proposal_id,
+              (proposal) => this.renderProposal(proposal),
+            )}
+          </ul>
+        </section>
       </div>
-      <section id="cycle">
-        <h2>Cycle</h2>
-        ${renderChart(cycleChart(this.log, status.settings), "Cycle")}
-      </section>
-      ${this.renderParameters(status, tank)}
-      <section id="week">
-        <h2>Next 7 days</h2>
-        ${week.length === 0 ? html`<p class="muted">No tasks</p>` : nothing}
-        <ul>
-          ${week.map(
-            (task) =>
-              html`<li>
-                <span class="muted">${task.date}</span> ${task.time ?? ""} ${task.text}
-              </li>`,
-          )}
-        </ul>
-      </section>
+      ${this.renderTrends(status)}
+      <div class="pair">${this.renderFilters()} ${this.renderWeek(week)}</div>
+      ${this.renderCycle(status)} ${this.renderParameters(status, tank)}
       <tk-camera .api=${this.api} .stamp=${this.version}></tk-camera>
     `;
   }
@@ -914,6 +1023,18 @@ function summary(filter: TankFilter, rows: CareItem[], today: string): [string, 
     ]);
   }
   return lines;
+}
+
+/** The trend tiles' columns: one row up to 6 tiles, else two even rows. */
+function tileColumns(count: number): number {
+  return count <= 6 ? count : Math.ceil(count / 2);
+}
+
+const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
+
+/** A YYYY-MM-DD day at midnight UTC. */
+function utcDay(day: string): Date {
+  return new Date(`${day}T00:00:00Z`);
 }
 
 /** When the status was checked: the time alone today, else the date and time. */

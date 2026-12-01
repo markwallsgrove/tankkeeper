@@ -146,6 +146,40 @@ export function cycleChart(log: LogEntry[], settings: Record<string, number>): C
   );
 }
 
+/** A time span that several charts share, in milliseconds. */
+export interface Span {
+  start: number;
+  end: number;
+}
+
+/** One value of the cycle, on its own scale, with its limit in words. */
+export interface Lane extends ParameterChart {
+  limit: string | null;
+}
+
+/**
+ * Ammonia, nitrite and nitrate as lanes: each on its own scale, all on one time span, so a small value is not
+ * flattened by a large one. The span is null while there are no readings.
+ */
+export function cycleLanes(
+  log: LogEntry[],
+  settings: Record<string, number>,
+): { lanes: Lane[]; span: Span | null } {
+  const keys = ["ammonia", "nitrite", "nitrate"] as const;
+  const lanes = keys.map((key) => {
+    const watch = settings.nitrogen_watch;
+    const limit = key !== "nitrate" && watch !== undefined ? `Watch over ${String(watch)}` : null;
+    return { ...parameterChart(log, key, settings, null, null), limit };
+  });
+  const times = lanes.flatMap((lane) =>
+    lane.chart.series.flatMap((item) => item.points.map((point) => point.time)),
+  );
+  return {
+    lanes,
+    span: times.length === 0 ? null : { start: Math.min(...times), end: Math.max(...times) },
+  };
+}
+
 function parameterLines(
   key: TestValue,
   settings: Record<string, number>,
@@ -295,11 +329,12 @@ export function parameterCharts(
   return { charts, empty };
 }
 
-export function renderChart(data: Chart, label: string): TemplateResult {
+/** A chart of the readings, over their own time span or one shared with other charts. */
+export function renderChart(data: Chart, label: string, shared?: Span): TemplateResult {
   const times = data.series.flatMap((item) => item.points.map((point) => point.time));
   if (times.length === 0) return html`<p class="empty">No readings yet</p>`;
-  const start = Math.min(...times);
-  const span = Math.max(...times) - start;
+  const start = shared?.start ?? Math.min(...times);
+  const span = (shared?.end ?? Math.max(...times)) - start;
   const range = data.max - data.min || 1;
   const x = (time: number): number =>
     span === 0 ? WIDTH / 2 : PAD + ((time - start) / span) * (WIDTH - 2 * PAD);

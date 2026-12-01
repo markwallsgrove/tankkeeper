@@ -32,9 +32,18 @@ export const photoStyles = css`
   .summary {
     font-weight: 500;
   }
-  ul.seen li {
-    border: none;
-    padding: 2px 0;
+  .suggestion {
+    padding: var(--tk-space-2, 8px) var(--tk-space-3, 12px);
+    border-radius: var(--tk-radius-control, 8px);
+    background: var(--tk-accent-tint, var(--secondary-background-color));
+  }
+  .seen {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--tk-space-1, 4px) var(--tk-space-3, 12px);
+  }
+  .seen .label {
+    color: var(--secondary-text-color);
   }
 `;
 
@@ -62,13 +71,16 @@ export function finding(check: PhotoCheck): TemplateResult {
   return html`
     ${check.question === null ? nothing : html`<div class="question">You asked: ${check.question}</div>`}
     ${check.summary === null ? nothing : html`<div class="summary">${check.summary}</div>`}
-    ${check.suggestion === null ? nothing : html`<div>Suggested: ${check.suggestion}</div>`}
+    ${check.suggestion === null ? nothing : html`<div class="suggestion">Suggested: ${check.suggestion}</div>`}
     ${
       seen.length === 0
         ? nothing
-        : html`<ul class="seen">
-            ${seen.map(([area, label]) => html`<li><strong>${label}</strong> ${check.seen[area]}</li>`)}
-          </ul>`
+        : html`<div class="seen">
+            ${seen.map(
+              ([area, label]) =>
+                html`<span class="label">${label}</span> <span>${check.seen[area]}</span>`,
+            )}
+          </div>`
     }
     ${check.note === null ? nothing : html`<div class="muted note">${check.note}</div>`}
   `;

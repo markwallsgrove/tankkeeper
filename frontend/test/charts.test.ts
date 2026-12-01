@@ -2,6 +2,7 @@ import { render } from "lit";
 import { describe, expect, it } from "vitest";
 import {
   cycleChart,
+  cycleLanes,
   lightRows,
   parameterCharts,
   renderChart,
@@ -93,6 +94,42 @@ describe("cycleChart", () => {
       ["Tap nitrite", false],
       ["Tap nitrate", false],
     ]);
+  });
+});
+
+describe("cycleLanes", () => {
+  it("gives ammonia, nitrite and nitrate a lane each, with its own scale", () => {
+    const { lanes } = cycleLanes(log, {});
+
+    expect(lanes.map((lane) => [lane.key, lane.label])).toEqual([
+      ["ammonia", "Ammonia (ppm)"],
+      ["nitrite", "Nitrite (ppm)"],
+      ["nitrate", "Nitrate (mg/l)"],
+    ]);
+    const [ammonia, nitrite] = lanes;
+    expect(ammonia?.chart.max).toBeCloseTo(2.18);
+    expect(nitrite?.chart.max).toBeCloseTo(0.55);
+    expect(
+      ammonia?.chart.series.map((series) => [series.joined, series.points.map((p) => p.value)]),
+    ).toEqual([
+      [true, [2, 1]],
+      [false, [0.2]],
+    ]);
+  });
+
+  it("shares one time span across the lanes", () => {
+    expect(cycleLanes(log, {}).span).toEqual({
+      start: Date.parse("2026-11-24T12:00:00+00:00"),
+      end: Date.parse("2026-11-26T13:00:00+00:00"),
+    });
+    expect(cycleLanes([], {}).span).toBeNull();
+  });
+
+  it("says each lane's limit in words", () => {
+    const { lanes } = cycleLanes(log, { nitrogen_watch: 2, nitrogen_act: 4 });
+
+    expect(lanes.map((lane) => lane.limit)).toEqual(["Watch over 2", "Watch over 2", null]);
+    expect(cycleLanes(log, {}).lanes.map((lane) => lane.limit)).toEqual([null, null, null]);
   });
 });
 
@@ -218,6 +255,16 @@ describe("renderChart", () => {
 
     expect(host.textContent).toContain("No readings yet");
     expect(host.querySelector("svg")).toBeNull();
+  });
+
+  it("places readings on a shared time span", () => {
+    const host = document.createElement("div");
+    const { lanes, span } = cycleLanes(log, {});
+    const nitrite = lanes.find((lane) => lane.key === "nitrite");
+    if (nitrite === undefined || span === null) throw new Error("No nitrite lane");
+    render(renderChart(nitrite.chart, nitrite.label, span), host);
+
+    expect(host.querySelector("circle")?.getAttribute("cx")).toBe("24");
   });
 
   it("draws one reading in the middle", () => {
