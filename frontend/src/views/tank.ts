@@ -21,8 +21,6 @@ import { lightRows, renderLightChart } from "../charts";
 import {
   FILTER_FIELDS,
   MEDIA_FIELDS,
-  checkArgs,
-  checkFields,
   dueText,
   filterArgs,
   filterValues,
@@ -1054,7 +1052,7 @@ export class TkTank extends TkView {
         <strong class="grow">${filter.name}</strong>
         ${textButton({
           icon: CHECK,
-          label: "Record a check",
+          label: "Record filter care",
           className: "record-check",
           disabled: this.busy,
           onClick: () => {
@@ -1099,14 +1097,10 @@ export class TkTank extends TkView {
             </div>`
       }
       ${this.historyPanel("filters", filter.id)}
-      ${this.formDialog({
+      ${this.careDialog({
         key: `check:${filter.id}`,
-        className: "check",
-        heading: `Check ${filter.name}`,
-        fields: checkFields(filter),
-        submitLabel: "Log it",
-        submitIcon: CHECK,
-        save: (values) => this.saveRecord("record_filter_check", checkArgs(filter, values)),
+        filter,
+        save: (args) => this.saveRecord("record_filter_check", args),
       })}
       ${this.formDialog({
         key: `edit-filter:${filter.id}`,

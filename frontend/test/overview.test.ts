@@ -169,6 +169,7 @@ function connection(lights: Light[] = [light]): FakeConnection {
     .on("get_history", { history: [] })
     .on("skip_task", { applied: true })
     .on("complete_task", { applied: true })
+    .on("record_filter_check", { recorded: true })
     .on("accept_proposal", { state: "accepted" })
     .on("reject_proposal", { state: "declined" });
 }
@@ -455,6 +456,129 @@ describe("tk-overview", () => {
     await settle(element);
     expect(conn.last("complete_task").args).toEqual({ task_id: "t1" });
     expect(changes).toBe(2);
+  });
+
+  describe("filter care", () => {
+    const filterTask = {
+      id: "t9",
+      date: "2026-11-26",
+      slot: "task",
+      time: "09:00",
+      text: "Inspect the EFX 400",
+      state: "open",
+      note: null,
+    };
+
+    function withFilterTask(): FakeConnection {
+      return connection()
+        .on("get_filter", filterInfo)
+        .on("get_plan", {
+          start: "2026-11-26",
+          end: "2026-12-03",
+          tasks: [...tasks, filterTask],
+          reminders: {},
+        });
+    }
+
+    it("gives a task that names a filter the filter icon and one button to record it", async () => {
+      const element = await view(withFilterTask());
+      const task = find(element, "#today li.filter-task");
+      expect(task.getAttribute("data-filter")).toBe("efx");
+      expect(text(task)).toContain("09:00 · Filter care");
+      expect(findAll(task, "button").map((button) => button.className)).toEqual([
+        "skip",
+        "record-care primary with-icon",
+      ]);
+      expect(findAll(element, "#today button.complete")).toHaveLength(1);
+    });
+
+    it("records what was done, then completes the task", async () => {
+      const conn = withFilterTask();
+      const element = await view(conn);
+      let changes = 0;
+      document.body.addEventListener("tk-changed", () => (changes += 1));
+
+      find(element, "#today button.record-care").click();
+      await settle(element);
+      const care = find(element, "#today tk-dialog.care tk-filter-care");
+      expect(text(care)).toContain('completes "Inspect the EFX 400"');
+      find(care, "button.save").click();
+      await settle(element);
+
+      expect(conn.last("record_filter_check").args).toEqual({
+        filter_id: "efx",
+        done: [{ care: "clean", media_id: "sponge" }],
+      });
+      expect(conn.last("complete_task").args).toEqual({ task_id: "t9" });
+      expect(findAll(element, "tk-dialog.care")).toEqual([]);
+      expect(changes).toBe(1);
+    });
+
+    it("records from the Filter card and completes today's open task for that filter", async () => {
+      const conn = withFilterTask();
+      const element = await view(conn);
+      find(element, "#filters [data-filter=efx] button.record-care").click();
+      await settle(element);
+      find(find(element, "#filters tk-filter-care"), "button.save").click();
+      await settle(element);
+
+      expect(conn.last("record_filter_check").args).toMatchObject({ filter_id: "efx" });
+      expect(conn.last("complete_task").args).toEqual({ task_id: "t9" });
+    });
+
+    it("records from the Filter card without a task", async () => {
+      const conn = connection().on("get_filter", filterInfo);
+      const element = await view(conn);
+      find(element, "#filters button.record-care").click();
+      await settle(element);
+      const care = find(element, "#filters tk-filter-care");
+      expect(text(care)).not.toContain("completes");
+      find(care, "button.save").click();
+      await settle(element);
+
+      expect(conn.last("record_filter_check").args).toMatchObject({ filter_id: "efx" });
+      expect(conn.sent.filter((message) => message.type.endsWith("complete_task"))).toEqual([]);
+    });
+
+    it("keeps the form open with the error when recording fails", async () => {
+      const conn = withFilterTask().fail("record_filter_check", "invalid_input", "Unknown medium");
+      const element = await view(conn);
+      find(element, "#today button.record-care").click();
+      await settle(element);
+      find(find(element, "tk-filter-care"), "button.save").click();
+      await settle(element);
+
+      expect(find(find(element, "tk-filter-care"), ".error").textContent).toBe("Unknown medium");
+      expect(conn.sent.filter((message) => message.type.endsWith("complete_task"))).toEqual([]);
+    });
+
+    it("closes the form without recording", async () => {
+      const conn = withFilterTask();
+      const element = await view(conn);
+      find(element, "#today button.record-care").click();
+      await settle(element);
+      find(element, "tk-dialog.care").dispatchEvent(new CustomEvent("tk-dialog-closed"));
+      await settle(element);
+
+      expect(findAll(element, "tk-dialog.care")).toEqual([]);
+      expect(conn.sent.filter((message) => message.type.endsWith("record_filter_check"))).toEqual(
+        [],
+      );
+    });
+
+    it("shows a done filter task without buttons", async () => {
+      const element = await view(
+        withFilterTask().on("get_plan", {
+          start: "2026-11-26",
+          end: "2026-12-03",
+          tasks: [{ ...filterTask, state: "complete" }],
+          reminders: {},
+        }),
+      );
+      const task = find(element, "#today li.filter-task");
+      expect(findAll(task, "button")).toEqual([]);
+      expect(text(task)).toContain("complete");
+    });
   });
 
   it("leaves the tank, the water, the lights and the limits to the Tank page", async () => {

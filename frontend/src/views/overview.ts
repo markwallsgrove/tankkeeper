@@ -1,4 +1,5 @@
 import {
+  mdiAirFilter,
   mdiAlertCircleOutline,
   mdiAlertOutline,
   mdiCheckCircleOutline,
@@ -9,7 +10,18 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import { TkView, openChat, shared } from "../base";
-import { CAMERA, CHAT, CHECK, CLOSE, DOSE, TEST, icon, iconButton, textButton } from "../buttons";
+import {
+  CAMERA,
+  CHAT,
+  CHECK,
+  CLOSE,
+  DOSE,
+  PLUS,
+  TEST,
+  icon,
+  iconButton,
+  textButton,
+} from "../buttons";
 import {
   cycleLanes,
   parameterCharts,
@@ -18,7 +30,7 @@ import {
   trendTiles,
   type TrendTile,
 } from "../charts";
-import { careLabel, daysLeft, dueChip, dueWhen, nextJob, used } from "../filters";
+import { careLabel, daysLeft, dueChip, dueWhen, filterForTask, nextJob, used } from "../filters";
 import { addDays, changeText, dayName, isoDate, shortTime, sourceText } from "../format";
 import "../tk-history";
 import { kindOf } from "../tk-week";
@@ -39,6 +51,7 @@ import type {
   Task,
   TankFilter,
   TankInfo,
+  Values,
 } from "../types";
 
 export const WEEK_DAYS = 7;
@@ -218,6 +231,26 @@ export class TkOverview extends TkView {
         min-height: 36px;
         padding: 0 var(--tk-space-3);
         font: var(--tk-type-label);
+      }
+      li.filter-task.open {
+        display: grid;
+        gap: var(--tk-space-3);
+        padding: var(--tk-space-3);
+        border-radius: var(--tk-radius-control);
+        background: var(--tk-accent-tint);
+      }
+      li.filter-task .actions button {
+        min-height: 44px;
+      }
+      li.filter-task .actions button.record-care {
+        flex: 1;
+        justify-content: center;
+      }
+      #filters button.record-care {
+        width: 100%;
+        min-height: 44px;
+        justify-content: center;
+        margin-top: var(--tk-space-4);
       }
       li.task button.skip {
         color: var(--secondary-text-color);
@@ -701,7 +734,76 @@ export class TkOverview extends TkView {
     </section>`;
   }
 
+  /** The filter a task of today is about, when it is a plain task that names one. */
+  private taskFilter(task: Task): TankFilter | undefined {
+    if (kindOf(task) !== "task") return undefined;
+    return filterForTask(task.text, this.filters?.filters ?? []);
+  }
+
+  /** Record filter care, then complete the task it was for, if any. */
+  private async recordCare(args: Values, taskId: string | undefined): Promise<boolean> {
+    const done = await this.run(async (api) => {
+      await api.call("record_filter_check", args);
+      if (taskId !== undefined) await api.call("complete_task", { task_id: taskId });
+    });
+    if (done) this.changed();
+    return done;
+  }
+
+  private skipButton(task: Task): TemplateResult {
+    return html`<button
+      class="skip"
+      ?disabled=${this.busy}
+      @click=${() => void this.act((api) => api.call("skip_task", { task_id: task.id }))}
+    >
+      Skip
+    </button>`;
+  }
+
+  /** A filter task: its one main button opens the filter care form, which completes it on save. */
+  private renderFilterTask(task: Task, filter: TankFilter, buttons: boolean): TemplateResult {
+    const open = buttons && task.state === "open";
+    const key = `care:task:${task.id}`;
+    return html`<li class="task filter-task ${open ? "open" : ""}" data-filter=${filter.id}>
+      <div class="row">
+        <span class="ico">${icon(mdiAirFilter)}</span>
+        <span class="grow">
+          <div>${task.text}</div>
+          <div class="muted">
+            ${task.time === null ? "Filter care" : `${task.time} · Filter care`}
+          </div>
+        </span>
+        ${open ? nothing : html`<span class="muted">${task.state === "open" ? "" : task.state}</span>`}
+      </div>
+      ${
+        open
+          ? html`<div class="actions">
+              ${this.skipButton(task)}
+              ${textButton({
+                icon: PLUS,
+                label: "Record what you did",
+                className: "record-care",
+                primary: true,
+                disabled: this.busy,
+                onClick: () => {
+                  this.openDialog(key);
+                },
+              })}
+            </div>`
+          : nothing
+      }
+      ${this.careDialog({
+        key,
+        filter,
+        task: task.text,
+        save: (args) => this.recordCare(args, task.id),
+      })}
+    </li>`;
+  }
+
   private renderTask(task: Task, buttons: boolean): TemplateResult {
+    const filter = this.taskFilter(task);
+    if (filter !== undefined) return this.renderFilterTask(task, filter, buttons);
     return html`<li class="task">
       <div class="row">
         <span class="ico">${icon(TASK_ICONS[kindOf(task)])}</span>
@@ -712,13 +814,7 @@ export class TkOverview extends TkView {
         ${
           buttons && task.state === "open"
             ? html`<div class="actions">
-                <button
-                  class="skip"
-                  ?disabled=${this.busy}
-                  @click=${() => void this.act((api) => api.call("skip_task", { task_id: task.id }))}
-                >
-                  Skip
-                </button>
+                ${this.skipButton(task)}
                 <button
                   class="complete"
                   ?disabled=${this.busy}
@@ -787,7 +883,7 @@ export class TkOverview extends TkView {
    * Each filter: a date tile for the next job with a summary beside it, then a bar for each other job, held ones last.
    * The bars are the time used since the job was last done.
    */
-  private renderFilters(): TemplateResult | typeof nothing {
+  private renderFilters(todays: Task[]): TemplateResult | typeof nothing {
     const info = this.filters;
     if (info === undefined || info.filters.length === 0) return nothing;
     return html`<section id="filters">
@@ -820,6 +916,7 @@ export class TkOverview extends TkView {
               )}
             </dl>
           </div>
+          ${this.careButton(filter, todays)}
           ${
             rows.length === 0
               ? nothing
@@ -845,6 +942,30 @@ export class TkOverview extends TkView {
         </div>`;
       })}
     </section>`;
+  }
+
+  /** The Filter card's button for care done with or without a task. Saving completes today's open task for the filter. */
+  private careButton(filter: TankFilter, todays: Task[]): TemplateResult {
+    const task = todays.find(
+      (item) => item.state === "open" && this.taskFilter(item)?.id === filter.id,
+    );
+    const key = `care:${filter.id}`;
+    return html`${textButton({
+      icon: PLUS,
+      label: "Record filter care",
+      className: "record-care",
+      primary: true,
+      disabled: this.busy,
+      onClick: () => {
+        this.openDialog(key);
+      },
+    })}
+    ${this.careDialog({
+      key,
+      filter,
+      task: task?.text,
+      save: (args) => this.recordCare(args, task?.id),
+    })}`;
   }
 
   /** Ammonia, nitrite and nitrate, a lane each on its own scale, over one time span. */
@@ -1005,7 +1126,7 @@ export class TkOverview extends TkView {
         </section>
       </div>
       ${this.renderTrends(status)}
-      <div class="pair">${this.renderFilters()} ${this.renderWeek(week)}</div>
+      <div class="pair">${this.renderFilters(todays)} ${this.renderWeek(week)}</div>
       ${this.renderCycle(status)} ${this.renderParameters(status, tank)}
       <tk-camera .api=${this.api} .stamp=${this.version}></tk-camera>
     `;
