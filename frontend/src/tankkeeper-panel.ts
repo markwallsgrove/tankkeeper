@@ -231,6 +231,17 @@ export class TankkeeperPanel extends LitElement {
         border-color: var(--tk-accent-tint);
         color: var(--tk-accent-text);
       }
+      /* On a phone the page tabs are a grid of three equal cells, so every tab shows without scrolling. */
+      :host([narrow]) nav.pages {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--tk-space-2);
+        overflow: visible;
+      }
+      :host([narrow]) button.tab {
+        justify-content: center;
+        padding: 0 var(--tk-space-1);
+      }
       main {
         flex: 1;
         width: 100%;

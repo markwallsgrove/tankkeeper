@@ -1442,34 +1442,76 @@ var a1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
     background: var(--tk-ok-tint, transparent);
   }
 `;var y2=100,B0=20,h4=[["all","All"],["dose","Doses"],["test","Tests"],["event","Events"],["photo","Photos"]],g4=[["timeline","Timeline"],["trends","Trends"]],w5=[["ammonia","NH3"],["nitrite","NO2"],["nitrate","NO3"],["phosphate","PO4"],["ph","pH"],["kh","KH"],["gh","GH"],["temperature_c","\xB0C"]].map(([L,C])=>[L,Z1[L],C]),f4=[{name:"source",label:"Water",type:"select",options:["tank","tap"]},...w5.map(([L,C])=>({name:L,label:C,type:"number"})),{name:"notes",label:"Notes",type:"textarea"}],O4={all:"Nothing recorded yet. Record a dose or a test to start the log.",dose:"No doses recorded yet.",test:"No tests recorded yet.",event:"No events recorded yet.",photo:"No photos kept yet."};function k4(L){return`${E1(Math.floor(L/60))}:${E1(L%60)}`}function i1(...L){return L.filter(C=>typeof C=="string"&&C!=="").join(" \xB7 ")}function R0(L){if(L.kind==="dose")return{name:L.product??"",amount:`${String(L.amount_ml??0)} ml`,path:j,detail:i1(L.why,L.notes)};if(L.kind==="test"){let r=L.source==="tap";return{name:r?"Tap water test":"Tank test",amount:"",path:r?o3:Y,detail:i1(L.why,L.notes)}}if(L.kind==="filter")return{name:L.summary??`${L.filter??"Filter"} check`,amount:"",path:a1,detail:i1(L.notes)};let C=L.water_change_percent,H=L.water_litres,V=L.tasks??[],e=typeof C=="number";return{name:V.length>0?V.join(". "):e?"Water change":typeof H=="number"?"Water":"Event",amount:i1(e?`${String(C)}%`:void 0,typeof H=="number"?`${String(H)} l`:void 0),path:e?s3:y1,detail:i1(L.why,L.notes)}}function y4(L){let C=L.values??{};return w5.flatMap(([H,,V])=>{let e=C[H];return e===void 0?[]:[`${V} ${String(e)}`]})}var b5=class extends l{static{this.properties={...l.properties,entries:{state:!0},photos:{state:!0},kind:{state:!0},view:{state:!0},products:{state:!0}}}static{this.styles=[v,k2,p`
+      section {
+        container-type: inline-size;
+      }
       .head {
         flex-wrap: wrap;
         gap: var(--tk-space-2, 8px);
       }
+      /* On a narrow screen each toggle is one row of equal cells and the record buttons share a row, so neither wraps. */
       .toggle {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--tk-space-2, 8px);
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 1px;
         margin-bottom: var(--tk-space-3, 12px);
+        border: 1px solid var(--divider-color);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--divider-color);
       }
       .toggle button {
-        min-height: 36px;
-        padding: 0 var(--tk-space-3, 12px);
-        border: 1px solid var(--divider-color);
-        border-radius: 999px;
-        background: none;
+        min-height: 44px;
+        padding: 0 4px;
+        border: none;
+        background: var(--card-background-color, #fff);
         color: var(--primary-text-color);
         font: var(--tk-type-meta, 400 13px / 1.4 sans-serif);
         cursor: pointer;
       }
       .toggle button[aria-pressed="true"] {
-        border-color: var(--tk-accent, var(--primary-color));
         background: var(--tk-accent-tint, transparent);
         color: var(--tk-accent-text, var(--primary-color));
         font-weight: 600;
       }
       .toggle.views {
+        flex: 1 1 100%;
         margin: 0;
+      }
+      .actions.record {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+      }
+      .actions.record button {
+        justify-content: center;
+      }
+      @container (min-width: 600px) {
+        .toggle {
+          display: flex;
+          flex-wrap: wrap;
+          gap: var(--tk-space-2, 8px);
+          border: none;
+          border-radius: 0;
+          overflow: visible;
+          background: none;
+        }
+        .toggle button {
+          min-height: 36px;
+          padding: 0 var(--tk-space-3, 12px);
+          border: 1px solid var(--divider-color);
+          border-radius: 999px;
+        }
+        .toggle button[aria-pressed="true"] {
+          border-color: var(--tk-accent, var(--primary-color));
+        }
+        .toggle.views {
+          flex: none;
+        }
+        .actions.record {
+          display: flex;
+        }
       }
       .item {
         grid-template-columns: 48px 36px minmax(0, 1fr);
@@ -1673,7 +1715,7 @@ var a1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         </div>
         <div class="actions record">
           ${s({icon:j,label:"Record a dose",className:"dose",disabled:this.busy,onClick:()=>{this.openDialog("dose")}})}
-          ${s({icon:Y,label:"Record a test result",className:"test",disabled:this.busy,onClick:()=>{this.openDialog("test")}})}
+          ${s({icon:Y,label:"Record a test",className:"test",disabled:this.busy,onClick:()=>{this.openDialog("test")}})}
         </div>
         ${this.renderToggle("kinds","Kind",h4,this.kind,C=>this.kind=C)}
         ${this.renderError()} ${this.renderBody()}
@@ -3569,6 +3611,17 @@ var a1="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,
         background: var(--tk-accent-tint);
         border-color: var(--tk-accent-tint);
         color: var(--tk-accent-text);
+      }
+      /* On a phone the page tabs are a grid of three equal cells, so every tab shows without scrolling. */
+      :host([narrow]) nav.pages {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--tk-space-2);
+        overflow: visible;
+      }
+      :host([narrow]) button.tab {
+        justify-content: center;
+        padding: 0 var(--tk-space-1);
       }
       main {
         flex: 1;
