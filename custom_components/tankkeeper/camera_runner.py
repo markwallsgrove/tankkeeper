@@ -514,10 +514,10 @@ def _photo_schema(settings: CameraSettings, *, trend: bool) -> p.Schema:
     areas = _areas(settings)
     schema: dict[p.Marker, object] = {**ANSWER, **{AREA_FIELDS[area]: str for area in areas}}
     for area in areas:
-        key = p.Optional(
+        status_key = p.Required(
             f"{area}_status", description=f"The state of {AREA_TEXT[area]}: good, a problem or out of view"
         )
-        schema[key] = p.In([status.value for status in Status])
+        schema[status_key] = p.In([status.value for status in Status])
     if trend:
         schema[TREND_FIELD] = str
         for area in areas:

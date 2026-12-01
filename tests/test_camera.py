@@ -26,7 +26,7 @@ from custom_components.tankkeeper import camera_runner
 from custom_components.tankkeeper.camera_runner import CHECK_PROMPT, DISMISS
 from custom_components.tankkeeper.const import API_ID
 from custom_components.tankkeeper.domain import Collection, NotFoundError, Source
-from custom_components.tankkeeper.photos import CAMERA_ID, MAX_TEXT, CameraSettings, CheckReason, IssueState
+from custom_components.tankkeeper.photos import AREAS, CAMERA_ID, MAX_TEXT, CameraSettings, CheckReason, IssueState
 from custom_components.tankkeeper.plan import Weekday
 from custom_components.tankkeeper.reminders import ACTION_EVENT
 from custom_components.tankkeeper.reviewer import DELAY_SECONDS
@@ -1536,6 +1536,22 @@ async def test_claude_rates_each_area_it_describes(call: Caller, camera_on: Fake
     assert fields >= STATUS_FIELDS - {"fish_status"}
     assert "fish_status" not in fields
     assert check["statuses"] == {"water": "good", "algae": "problem", "plants": "unseen"}
+
+
+async def test_the_answer_with_a_trend_stays_simple_enough_for_the_api(
+    call: Caller, camera_on: FakeClaude, freezer: FrozenDateTimeFactory
+) -> None:
+    camera_on.ai_task.answers.extend([Answer(data=CLEAR), Answer(data=CLEAR)])
+    await call.ok("check_now")
+    freezer.move_to("2026-11-27T08:00:00+00:00")
+
+    await call.ok("check_now")
+
+    structure = camera_on.ai_task.tasks[1].structure
+    assert isinstance(structure, p.Schema)
+    optional = {str(key) for key in structure.schema if isinstance(key, p.Optional)}
+    # The Anthropic API rejects the answer as "Schema is too complex." when the 5 statuses are optional too.
+    assert optional == {"suggestion", *AREAS, "trend", *(f"{area}_trend" for area in AREAS)}
 
 
 async def test_an_area_check_has_no_history_and_no_trend(
