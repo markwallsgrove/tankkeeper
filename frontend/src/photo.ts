@@ -1,6 +1,6 @@
-import { css, html, nothing, type TemplateResult } from "lit";
+import { css, html, nothing, svg, type TemplateResult } from "lit";
 import { shortTime } from "./format";
-import type { PhotoCheck } from "./types";
+import type { PhotoCheck, Trend } from "./types";
 
 export const REASONS: Record<PhotoCheck["reason"], string> = {
   daily: "Daily",
@@ -18,6 +18,12 @@ const SEEN: [string, string][] = [
   ["fish", "Fish"],
   ["level", "Water level"],
 ];
+
+const TRENDS: Record<Trend, { label: string; path: string }> = {
+  better: { label: "Better", path: "M12 19V5M5 12l7-7 7 7" },
+  worse: { label: "Worse", path: "M12 5v14M5 12l7 7 7-7" },
+  same: { label: "Same", path: "M5 12h14M13 6l6 6-6 6" },
+};
 
 /** How a photo check's photo and text look. */
 export const photoStyles = css`
@@ -42,7 +48,57 @@ export const photoStyles = css`
     grid-template-columns: max-content minmax(0, 1fr);
     gap: var(--tk-space-1, 4px) var(--tk-space-3, 12px);
   }
+  .seen.trended {
+    grid-template-columns: max-content max-content minmax(0, 1fr);
+    align-items: baseline;
+  }
   .seen .label {
+    color: var(--secondary-text-color);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--tk-space-1, 4px);
+    padding: 2px var(--tk-space-2, 8px);
+    border-radius: 999px;
+    font: var(--tk-type-meta);
+    font-weight: 500;
+  }
+  .chip svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .chip.better {
+    color: var(--tk-ok);
+    background: var(--tk-ok-tint);
+  }
+  .chip.worse {
+    color: var(--tk-watch);
+    background: var(--tk-watch-tint);
+  }
+  .chip.same {
+    color: var(--secondary-text-color);
+    background: var(--secondary-background-color);
+  }
+  .trend {
+    display: flex;
+    flex-direction: column;
+    gap: var(--tk-space-1, 4px);
+    margin-top: var(--tk-space-3, 12px);
+    padding: var(--tk-space-3, 12px);
+    border-radius: var(--tk-radius-control, 8px);
+    background: var(--secondary-background-color);
+  }
+  .trend .head {
+    font: var(--tk-type-meta);
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
     color: var(--secondary-text-color);
   }
 `;
@@ -79,20 +135,42 @@ export function findingHead(check: PhotoCheck): TemplateResult {
   `;
 }
 
-/** What Claude saw in each area, and why it did not look. */
+/** What Claude saw in each area and how it changed, what is trending, and why Claude did not look. */
 export function findingDetail(check: PhotoCheck): TemplateResult {
   const seen = SEEN.filter(([area]) => check.seen[area] !== undefined);
+  const trended = seen.some(([area]) => check.trends[area] !== undefined);
   return html`
     ${
       seen.length === 0
         ? nothing
-        : html`<div class="seen">
+        : html`<div class="seen ${trended ? "trended" : ""}">
             ${seen.map(
               ([area, label]) =>
-                html`<span class="label">${label}</span> <span>${check.seen[area]}</span>`,
+                html`<span class="label">${label}</span>
+                  ${trended ? html`<span class="change">${chip(check.trends[area])}</span>` : nothing}
+                  <span>${check.seen[area]}</span>`,
             )}
+          </div>`
+    }
+    ${
+      check.trend === null
+        ? nothing
+        : html`<div class="trend">
+            <span class="head"
+              >${check.trend_days > 1 ? `Last ${String(check.trend_days)} days` : "Today"}</span
+            >
+            <span class="text">${check.trend}</span>
           </div>`
     }
     ${check.note === null ? nothing : html`<div class="muted note">${check.note}</div>`}
   `;
+}
+
+/** A chip saying how an area changed, or nothing when it did not. */
+function chip(trend: Trend | undefined): TemplateResult | typeof nothing {
+  if (trend === undefined) return nothing;
+  const { label, path } = TRENDS[trend];
+  return html`<span class="chip ${trend}"
+    ><svg viewBox="0 0 24 24" aria-hidden="true">${svg`<path d=${path}></path>`}</svg>${label}</span
+  >`;
 }

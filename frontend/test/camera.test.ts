@@ -43,6 +43,9 @@ const issue: PhotoCheck = {
   area: null,
   question: null,
   tiles: 0,
+  trend: null,
+  trends: {},
+  trend_days: 0,
 };
 
 const info: CameraInfo = {
@@ -140,6 +143,48 @@ describe("tk-camera", () => {
     ]);
     expect(findAll(latest, ".details .seen .label").map(text)).toEqual(["Water", "Algae", "Fish"]);
     expect(findAll(element, "#camera .latest + .row.buttons")).toHaveLength(1);
+  });
+
+  it("marks how each area changed and says what is trending", async () => {
+    const trended: PhotoCheck = {
+      ...issue,
+      trend: "Algae has spread since Saturday.",
+      trends: { water: "better", algae: "worse", fish: "same" },
+      trend_days: 3,
+    };
+    const element = await view(connection({ ...info, latest: trended }));
+
+    const details = find(element, ".latest .details");
+    expect(findAll(details, ".seen .change").map(text)).toEqual(["Better", "Worse", "Same"]);
+    expect(findAll(details, ".seen .chip").map((chip) => chip.getAttribute("class"))).toEqual([
+      "chip better",
+      "chip worse",
+      "chip same",
+    ]);
+    expect(text(find(details, ".trend .head"))).toBe("Last 3 days");
+    expect(text(find(details, ".trend .text"))).toBe("Algae has spread since Saturday.");
+  });
+
+  it("marks only the areas that changed, and says Today when the earlier checks were today", async () => {
+    const trended: PhotoCheck = {
+      ...issue,
+      trend: "The water is clearer.",
+      trends: { water: "better" },
+      trend_days: 1,
+    };
+    const element = await view(connection({ ...info, latest: trended }));
+
+    const details = find(element, ".latest .details");
+    expect(findAll(details, ".seen .change").map(text)).toEqual(["Better", "", ""]);
+    expect(text(find(details, ".trend .head"))).toBe("Today");
+  });
+
+  it("shows no trend when nothing changed", async () => {
+    const element = await view(connection());
+
+    const details = find(element, ".latest .details");
+    expect(findAll(details, ".seen .change")).toEqual([]);
+    expect(findAll(details, ".trend")).toEqual([]);
   });
 
   it("shows the latest check's text when its photo is no longer kept", async () => {

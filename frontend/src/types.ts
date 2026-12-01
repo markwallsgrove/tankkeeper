@@ -400,7 +400,13 @@ export interface PhotoCheck {
   area: { x: number; y: number; width: number; height: number } | null;
   question: string | null;
   tiles: number;
+  trend: string | null;
+  trends: Record<string, Trend>;
+  trend_days: number;
 }
+
+/** How an area changed since the recent photo checks. */
+export type Trend = "better" | "same" | "worse";
 
 export interface CameraInfo {
   camera: string | null;
