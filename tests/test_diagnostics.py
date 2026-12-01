@@ -33,6 +33,7 @@ async def test_diagnostics_count_records_without_their_text(
             "lights": 0,
             "series": 0,
             "decisions": 0,
+            "filters": 0,
         },
         "history_entries": 1,
         "proposals": {"pending": 1, "applied": 0, "rejected": 0},

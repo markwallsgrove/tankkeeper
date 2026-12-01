@@ -67,6 +67,7 @@ from .domain import (
     tank_is_empty,
     undo_changes,
 )
+from .filters import Filter
 from .lights import InvalidLightError, Light, LightEvent, LightStatus, dose_time, history_periods, on_periods, prune_log
 from .photos import (
     CAMERA_ID,
@@ -317,6 +318,24 @@ class TankkeeperService:
             raise NotFoundError(f"The light {light_id} was removed")
         return light
 
+    def filters(self) -> list[Filter]:
+        """Every filter, removed ones included."""
+        return [
+            Filter.from_record(filter_id, record)
+            for filter_id, record in self.state.records[Collection.FILTERS].items()
+        ]
+
+    def active_filters(self) -> list[Filter]:
+        """The filters that have not been removed."""
+        return [filter_ for filter_ in self.filters() if filter_.active]
+
+    def filter(self, filter_id: str) -> Filter:
+        """One filter that has not been removed, or NotFoundError."""
+        filter_ = Filter.from_record(filter_id, self.state.require(Collection.FILTERS, filter_id))
+        if not filter_.active:
+            raise NotFoundError(f"The filter {filter_id} was removed")
+        return filter_
+
     def light_targets(self, light: Light) -> list[Target]:
         """The change that stores a light, after checking the integration can run it."""
         return [light_target(self.hass, light, self.active_lights())]
@@ -450,6 +469,7 @@ class TankkeeperService:
                 )
                 for light in self.active_lights()
             ),
+            filters=tuple(self.active_filters()),
         )
         return evaluate(facts, self.rule_settings())
 

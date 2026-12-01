@@ -8,7 +8,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.tankkeeper.const import API_ID, DOMAIN
 from custom_components.tankkeeper.llm import async_get_tools
-from custom_components.tankkeeper.tools import CAMERA_ONLY, LIGHT_ONLY, PROMPT, SPECS
+from custom_components.tankkeeper.tools import CAMERA_ONLY, FILTER_ONLY, LIGHT_ONLY, PROMPT, SPECS
 
 from .common import Caller
 
@@ -25,7 +25,7 @@ async def test_own_api_has_every_tool_once(hass: HomeAssistant, loaded_entry: Mo
 
     names = [tool.name for tool in api.tools]
     assert sorted(names) == sorted(
-        f"{PREFIX}{spec.name}" for spec in SPECS if spec.name not in LIGHT_ONLY | CAMERA_ONLY
+        f"{PREFIX}{spec.name}" for spec in SPECS if spec.name not in LIGHT_ONLY | FILTER_ONLY | CAMERA_ONLY
     )
     assert api.api_prompt == PROMPT
 
