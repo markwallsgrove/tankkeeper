@@ -410,7 +410,7 @@ describe("tk-log", () => {
     ]);
     expect(buttons).toEqual([
       ["dose with-icon", "Record a dose", DOSE],
-      ["test with-icon", "Record a test result", TEST],
+      ["test with-icon", "Record a test", TEST],
     ]);
 
     find(element, ".record button.dose").click();

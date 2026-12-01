@@ -146,34 +146,76 @@ export class TkLog extends TkView {
     shared,
     railStyles,
     css`
+      section {
+        container-type: inline-size;
+      }
       .head {
         flex-wrap: wrap;
         gap: var(--tk-space-2, 8px);
       }
+      /* On a narrow screen each toggle is one row of equal cells and the record buttons share a row, so neither wraps. */
       .toggle {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--tk-space-2, 8px);
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 1px;
         margin-bottom: var(--tk-space-3, 12px);
+        border: 1px solid var(--divider-color);
+        border-radius: 12px;
+        overflow: hidden;
+        background: var(--divider-color);
       }
       .toggle button {
-        min-height: 36px;
-        padding: 0 var(--tk-space-3, 12px);
-        border: 1px solid var(--divider-color);
-        border-radius: 999px;
-        background: none;
+        min-height: 44px;
+        padding: 0 4px;
+        border: none;
+        background: var(--card-background-color, #fff);
         color: var(--primary-text-color);
         font: var(--tk-type-meta, 400 13px / 1.4 sans-serif);
         cursor: pointer;
       }
       .toggle button[aria-pressed="true"] {
-        border-color: var(--tk-accent, var(--primary-color));
         background: var(--tk-accent-tint, transparent);
         color: var(--tk-accent-text, var(--primary-color));
         font-weight: 600;
       }
       .toggle.views {
+        flex: 1 1 100%;
         margin: 0;
+      }
+      .actions.record {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+      }
+      .actions.record button {
+        justify-content: center;
+      }
+      @container (min-width: 600px) {
+        .toggle {
+          display: flex;
+          flex-wrap: wrap;
+          gap: var(--tk-space-2, 8px);
+          border: none;
+          border-radius: 0;
+          overflow: visible;
+          background: none;
+        }
+        .toggle button {
+          min-height: 36px;
+          padding: 0 var(--tk-space-3, 12px);
+          border: 1px solid var(--divider-color);
+          border-radius: 999px;
+        }
+        .toggle button[aria-pressed="true"] {
+          border-color: var(--tk-accent, var(--primary-color));
+        }
+        .toggle.views {
+          flex: none;
+        }
+        .actions.record {
+          display: flex;
+        }
       }
       .item {
         grid-template-columns: 48px 36px minmax(0, 1fr);
@@ -616,7 +658,7 @@ export class TkLog extends TkView {
           })}
           ${textButton({
             icon: TEST,
-            label: "Record a test result",
+            label: "Record a test",
             className: "test",
             disabled: this.busy,
             onClick: () => {
