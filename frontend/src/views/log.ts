@@ -183,13 +183,15 @@ export class TkLog extends TkView {
         flex: 1 1 100%;
         margin: 0;
       }
+      /* The record buttons share a row while each keeps its label on one line, and stack on a smaller screen. */
       .actions.record {
-        display: grid;
-        grid-auto-flow: column;
-        grid-auto-columns: minmax(0, 1fr);
+        display: flex;
+        flex-wrap: wrap;
       }
       .actions.record button {
+        flex: 1 1 134px;
         justify-content: center;
+        padding: 0 var(--tk-space-2, 8px);
       }
       @container (min-width: 600px) {
         .toggle {
@@ -213,8 +215,9 @@ export class TkLog extends TkView {
         .toggle.views {
           flex: none;
         }
-        .actions.record {
-          display: flex;
+        .actions.record button {
+          flex: none;
+          padding: 0 var(--tk-space-4, 16px);
         }
       }
       .item {
