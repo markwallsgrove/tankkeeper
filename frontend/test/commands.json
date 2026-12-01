@@ -343,5 +343,32 @@
       "ramp_minutes",
       "reason"
     ]
+  },
+  "get_filter": {
+    "required": [],
+    "optional": ["filter_id"]
+  },
+  "set_filter": {
+    "required": ["action"],
+    "optional": [
+      "evidence",
+      "filter_id",
+      "flow",
+      "flow_lph",
+      "inspect",
+      "inspected",
+      "media",
+      "name",
+      "notes",
+      "reason",
+      "service",
+      "serviced",
+      "set_up",
+      "type"
+    ]
+  },
+  "record_filter_check": {
+    "required": ["filter_id"],
+    "optional": ["done", "flow", "notes", "time"]
   }
 }

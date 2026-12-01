@@ -48,6 +48,7 @@ function connection(): FakeConnection {
       reminders: {},
     })
     .on("get_log", { entries: [] })
+    .on("get_filter", { today: "2026-11-26", cycling: false, filters: [] })
     .on("get_light", { today: "2026-11-26", lights: [], next_change: null })
     .on("list_proposals", { proposals: [] })
     .on("get_history", { history: [] })

@@ -26,6 +26,7 @@ function connection(): FakeConnection {
     .on("get_plan", {
       reminders: { notify: [], status_notify: [], task_time: "09:00", dose_time: "12:00" },
     })
+    .on("get_filter", { today: "2026-11-26", cycling: false, filters: [] })
     .on("get_light", { today: "2026-11-26", lights: [], next_change: null })
     .on("get_camera", { camera: null })
     .on("get_claude", { agent: null, model_note: "" })

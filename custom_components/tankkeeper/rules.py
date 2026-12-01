@@ -7,11 +7,16 @@ from enum import StrEnum
 import re
 
 from .domain import InvalidInputError, Record
+from .filters import Due, Filter, Flow, care_items, disturbed
 from .lights import LightStatus
 from .plan import Series, Slot, Task, TaskStatus
 
 RULES_ID = "rules"
 DOSE_DAYS = 7
+FILTER_AMMONIA_DAYS = 7
+FILTER_CARE_ACTION = "Do the filter care and record the check."
+FLOW_ACTION = "Rinse the sponges in tank water, and clean the impeller, intake and hoses."
+FILTER_AMMONIA_ACTION = "Leave the filter alone, test again tomorrow, and change water if it passes the limit."
 _TEST = re.compile(r"\btest", re.IGNORECASE)
 _AMOUNT = re.compile(r"\s+[0-9.]+\s*ml$", re.IGNORECASE)
 
@@ -40,6 +45,7 @@ class Rule(StrEnum):
     DOSE_SKIPPED = "dose_skipped"
     PLAN_ENDS = "plan_ends"
     LIGHT = "light"
+    FILTER = "filter"
 
 
 class Stage(StrEnum):
@@ -138,6 +144,7 @@ class Facts:
     tasks: tuple[Task, ...]
     lights: tuple[LightCheck, ...]
     series: tuple[Series, ...] = ()
+    filters: tuple[Filter, ...] = ()
 
     @property
     def today(self) -> date:
@@ -416,6 +423,66 @@ def _light(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
     yield RuleResult(rule=Rule.LIGHT, level=level, reason=" ".join(reasons), action=action)
 
 
+def _filter(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
+    if not facts.filters:
+        return
+    cycling = facts.stage is Stage.CYCLING
+    late: list[str] = []
+    due: list[str] = []
+    weak: list[str] = []
+    weaker: list[str] = []
+    ammonia: list[str] = []
+    for filter_ in facts.filters:
+        for item in care_items(filter_, facts.today, cycling=cycling):
+            if item.due is Due.LATE:
+                late.append(f"{filter_.name}: {item.text} is late since {_day(item.late_on)}.")
+            elif item.due is Due.DUE:
+                due.append(f"{filter_.name}: {item.text} was due on {_day(item.due_on)}.")
+        if filter_.flow in (Flow.WEAK, Flow.WEAKER):
+            checked = "" if filter_.inspected is None else f" at the check on {_day(filter_.inspected)}"
+            (weak if filter_.flow is Flow.WEAK else weaker).append(
+                f"{filter_.name}: the flow was {filter_.flow.value}{checked}."
+            )
+        rise = _ammonia_after(facts, filter_)
+        if rise is not None:
+            ammonia.append(rise)
+    level = _level(bool(late or weak), bool(due or weaker or ammonia))
+    if level is Level.ON_COURSE:
+        yield _on_course(Rule.FILTER, "No filter care is due.")
+        return
+    actions = [
+        action
+        for needed, action in (
+            (late or due, FILTER_CARE_ACTION),
+            (weak or weaker, FLOW_ACTION),
+            (ammonia, FILTER_AMMONIA_ACTION),
+        )
+        if needed
+    ]
+    yield RuleResult(
+        rule=Rule.FILTER,
+        level=level,
+        reason=" ".join([*late, *weak, *due, *weaker, *ammonia]),
+        action=" ".join(actions),
+    )
+
+
+def _ammonia_after(facts: Facts, filter_: Filter) -> str | None:
+    """Why ammonia rose after the bacteria were disturbed, within a week of it, if it did."""
+    day = disturbed(filter_)
+    if day is None or (facts.today - day).days > FILTER_AMMONIA_DAYS:
+        return None
+    readings = [(moment.astimezone(facts.tz).date(), value) for moment, value in facts.tank_readings("ammonia")]
+    before = [value for moment, value in readings if moment < day]
+    after = [value for moment, value in readings if moment >= day]
+    if not before or not after or after[-1] <= before[-1]:
+        return None
+    return (
+        f"{filter_.name}: ammonia went from {_number(before[-1])} to {_number(after[-1])} ppm "
+        f"after the filter care on {_day(day)}."
+    )
+
+
 _RULES: tuple[Callable[[Facts, RuleSettings], Iterable[RuleResult]], ...] = (
     _nitrogen,
     _ph,
@@ -424,6 +491,7 @@ _RULES: tuple[Callable[[Facts, RuleSettings], Iterable[RuleResult]], ...] = (
     _dose_skipped,
     _plan_ends,
     _light,
+    _filter,
 )
 
 

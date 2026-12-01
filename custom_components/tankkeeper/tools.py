@@ -43,6 +43,20 @@ from .domain import (
     merge_record,
     next_content_number,
 )
+from .filters import (
+    Care,
+    Done,
+    Filter,
+    FilterType,
+    Flow,
+    Interval,
+    Media,
+    MediaKind,
+    care_items,
+    check_summary,
+    media_id_for,
+    record_check,
+)
 from .light_control import helper_number, helper_time
 from .lights import (
     Control,
@@ -108,6 +122,10 @@ changing and removing tasks, reminder settings and importing a plan are proposal
 - A Home Assistant automation runs each tank light from helpers: on and off time helpers, and maybe brightness \
 and ramp helpers. TankKeeper only sets the helpers to the schedule. Adding, changing and removing a light, and a \
 one-day change, are proposals made with tankkeeper__set_light. No tool switches a light directly.
+- A tank has zero or more filters. Each filter has inspect and service triggers, and each medium has clean \
+and replace triggers, all in days since it was last done. Adding and changing a filter are proposals made \
+with tankkeeper__set_filter. When the owner says what they did to a filter, call \
+tankkeeper__record_filter_check straight away. Never clean biological media while the tank cycles.
 - The status is the worst rule result: on course, watch or act. Each rule gives its reason and what to \
 do. Read it with tankkeeper__get_status; tankkeeper__record_test returns it too. Change the limits with \
 tankkeeper__set_rules and whether the tank is cycling with tankkeeper__set_tank.
@@ -152,6 +170,9 @@ type Handler = Callable[[TankkeeperService, Record, Actor], Awaitable[JsonObject
 
 NON_EMPTY = p.All(str, p.Length(min=1))
 LIGHT_ONLY = frozenset({"get_light"})
+FILTER_ONLY = frozenset({"get_filter", "record_filter_check"})
+FILTER_ACTIONS = ["add", "update", "remove"]
+FILTER_HISTORY = 20
 CAMERA_ONLY = frozenset(
     {"get_photo", "check_now", "check_area", "check_thorough", "list_photos", "get_photo_check", "dismiss_finding"}
 )
@@ -261,6 +282,38 @@ CONTENT_FIELDS: dict[p.Marker, object] = {
 }
 
 
+CARE_DAYS = p.All(int, p.Range(min=1, max=730))
+INTERVAL = p.Maybe(
+    {
+        p.Required("watch_days", description="Days after it was last done that it is due"): CARE_DAYS,
+        p.Required("act_days", description="Days after it was last done that it is late"): CARE_DAYS,
+        p.Optional("note", description="The maker's advice, such as replace every 4-6 weeks"): p.Maybe(str),
+    }
+)
+MEDIA_FIELDS: dict[p.Marker, object] = {
+    p.Optional("id", description="Keep it to change a medium; leave it out for a new one"): NON_EMPTY,
+    p.Required("name"): NON_EMPTY,
+    p.Required("kind"): p.In(list(MediaKind)),
+    p.Optional("clean", description="When to clean it, or null for never"): INTERVAL,
+    p.Optional("replace", description="When to replace it, or null for never"): INTERVAL,
+    p.Optional("cleaned", description="ISO date it was last cleaned"): p.Maybe(NON_EMPTY),
+    p.Optional("replaced", description="ISO date it was last replaced or put in"): p.Maybe(NON_EMPTY),
+}
+FILTER_FIELDS: dict[p.Marker, object] = {
+    p.Optional("name", description="Make and model, such as AquaManta EFX 400"): NON_EMPTY,
+    p.Optional("type"): p.In(list(FilterType)),
+    p.Optional("set_up", description="ISO date it was set up or last fully serviced. Defaults to today"): NON_EMPTY,
+    p.Optional("flow_lph", description="Rated flow in litres an hour"): p.Maybe(p.All(int, p.Range(min=1))),
+    p.Optional("inspect", description="When to look at the flow and for leaks, or null"): INTERVAL,
+    p.Optional("service", description="When to open it and clean the impeller and hoses, or null"): INTERVAL,
+    p.Optional("inspected", description="ISO date it was last inspected"): p.Maybe(NON_EMPTY),
+    p.Optional("serviced", description="ISO date it was last serviced"): p.Maybe(NON_EMPTY),
+    p.Optional("flow", description="How the flow looked last"): p.Maybe(p.In(list(Flow))),
+    p.Optional("media", description="Every medium, in order. Replaces the list"): [MEDIA_FIELDS],
+    p.Optional("notes"): str,
+}
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Spec:
     """What a tool is called, what it takes and what it does."""
@@ -323,10 +376,12 @@ def _assist_conversation(llm_context: LLMContext) -> str | None:
 
 
 def build_tools(service: TankkeeperService) -> list[Tool]:
-    """Every TankKeeper tool, bound to one tank. get_light needs a light, and the photo tools need a camera."""
+    """Every TankKeeper tool, bound to one tank. Some need a light, a filter or a camera."""
     hidden: set[str] = set()
     if not service.has_lights():
         hidden |= LIGHT_ONLY
+    if not service.active_filters():
+        hidden |= FILTER_ONLY
     if service.camera().camera is None:
         hidden |= CAMERA_ONLY
     return [TankkeeperTool(spec, service) for spec in SPECS if spec.name not in hidden]
@@ -1218,6 +1273,149 @@ async def import_plan(service: TankkeeperService, data: Record, actor: Actor) ->
         summary=f"Import {len(tasks)} tasks from {calendar}",
         targets=[_task_target(task) for task in tasks],
     )
+
+
+async def get_filter(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
+    """The filters, their media, and when each care item is due."""
+    filter_id = _optional_str(data, "filter_id")
+    filters = service.active_filters() if filter_id is None else [service.filter(filter_id)]
+    today = service.today()
+    cycling = service.stage() is Stage.CYCLING
+    return {
+        "today": today.isoformat(),
+        "cycling": cycling,
+        "filters": [_filter_json(service, filter_, today, cycling=cycling) for filter_ in filters],
+    }
+
+
+async def set_filter(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
+    """Propose adding, changing or removing a filter."""
+    filter_, summary = planned_filter(service, data)
+    filter_.check()
+    target: Target = (Collection.FILTERS, filter_.id, filter_.to_record())
+    return await _propose(service, data, actor, tool="set_filter", summary=summary, targets=[target])
+
+
+async def record_filter_check(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
+    """Record a filter check straight away: the care done moves its dates, and the log gets an entry."""
+    current = service.filter(_str(data, "filter_id"))
+    moment = _time_or_now(data)
+    day = dt_util.as_local(_moment(moment)).date()
+    done = [
+        Done(care=Care(_str(item, "care")), media_id=_optional_str(item, "media_id"))
+        for item in cast(list[Record], data.get("done", []))
+    ]
+    flow_value = _optional_str(data, "flow")
+    flow = None if flow_value is None else Flow(flow_value)
+    if not done and flow is None:
+        raise InvalidInputError("A check needs care done or the flow")
+    checked = record_check(current, day, done, flow)
+    summary = check_summary(current, done, flow)
+    entry: Record = {
+        "kind": "filter",
+        "time": moment,
+        "filter_id": current.id,
+        "filter": current.name,
+        "done": [{"care": item.care.value, "media_id": item.media_id} for item in done],
+        "flow": None if flow is None else flow.value,
+        "summary": summary,
+        "notes": data.get("notes"),
+    }
+    recorded = await service.async_set(
+        [(Collection.LOG, ulid_now(), entry), (Collection.FILTERS, current.id, checked.to_record())],
+        actor,
+        summary,
+    )
+    return {**_recorded(recorded), "status": service.status().to_json()}
+
+
+def planned_filter(service: TankkeeperService, data: Record) -> tuple[Filter, str]:
+    """The filter after a set_filter action, and the summary of the change."""
+    action = _str(data, "action")
+    today = service.today()
+    if action == "add":
+        missing = [key for key in ("name", "type") if key not in data]
+        if missing:
+            raise InvalidInputError(f"A new filter needs {', '.join(missing)}")
+        blank = Filter(id=ulid_now(), name=_str(data, "name"), type=FilterType(_str(data, "type")), set_up=today)
+        filter_ = _filter_with(blank, data)
+        return filter_, f"Add the filter {filter_.name}"
+    filter_id = _optional_str(data, "filter_id")
+    if filter_id is None:
+        raise InvalidInputError(f"{action} needs the filter_id")
+    current = service.filter(filter_id)
+    if action == "remove":
+        return replace(current, removed=today), f"Remove the filter {current.name}"
+    changed = _filter_with(current, data)
+    if changed == current:
+        raise NothingToChangeError(f"Nothing to change on {current.name}")
+    return changed, f"Change the filter {changed.name}"
+
+
+def _filter_with(current: Filter, data: Record) -> Filter:
+    """The filter with each field set_filter gives. A null interval or date clears it."""
+    flow = _cleared(data, "flow") if "flow" in data else (None if current.flow is None else current.flow.value)
+    flow_lph = data.get("flow_lph", current.flow_lph)
+    media = current.media
+    if "media" in data:
+        media = _media_with(current.media, cast(list[Record], data["media"]))
+    return replace(
+        current,
+        name=_optional_str(data, "name") or current.name,
+        type=FilterType(_optional_str(data, "type") or current.type),
+        set_up=_day(data, "set_up", current.set_up),
+        flow_lph=flow_lph if isinstance(flow_lph, int) else None,
+        inspect=_interval(data["inspect"]) if "inspect" in data else current.inspect,
+        service=_interval(data["service"]) if "service" in data else current.service,
+        inspected=_optional_day(data, "inspected") if "inspected" in data else current.inspected,
+        serviced=_optional_day(data, "serviced") if "serviced" in data else current.serviced,
+        flow=None if flow is None else Flow(flow),
+        media=media,
+        notes=_str(data, "notes") if "notes" in data else current.notes,
+    )
+
+
+def _media_with(current: tuple[Media, ...], items: list[Record]) -> tuple[Media, ...]:
+    """The media list from set_filter. A given id keeps that medium and changes the fields given."""
+    known = {media.id: media for media in current}
+    result: list[Media] = []
+    for item in items:
+        media_id = _optional_str(item, "id")
+        if media_id is not None and media_id not in known:
+            raise InvalidInputError(f"No medium {media_id}. Leave the id out to add one")
+        name = _str(item, "name")
+        old = known.get(media_id) if media_id is not None else None
+        base = old or Media(
+            id=media_id_for(name, [*known, *(media.id for media in result)]), name=name, kind=MediaKind.OTHER
+        )
+        result.append(
+            replace(
+                base,
+                name=name,
+                kind=MediaKind(_str(item, "kind")),
+                clean=_interval(item["clean"]) if "clean" in item else base.clean,
+                replace=_interval(item["replace"]) if "replace" in item else base.replace,
+                cleaned=_optional_day(item, "cleaned") if "cleaned" in item else base.cleaned,
+                replaced=_optional_day(item, "replaced") if "replaced" in item else base.replaced,
+            )
+        )
+    return tuple(result)
+
+
+def _interval(value: JsonValue) -> Interval | None:
+    return Interval.from_json(value)
+
+
+def _filter_json(service: TankkeeperService, filter_: Filter, today: date, *, cycling: bool) -> JsonObjectType:
+    return {
+        "id": filter_.id,
+        **filter_.to_record(),
+        "care": [item.to_json(today) for item in care_items(filter_, today, cycling=cycling)],
+        "history": [
+            {**_history_json(entry), "reason": service.reason_for(entry)}
+            for entry in service.history(Collection.FILTERS, filter_.id, FILTER_HISTORY)
+        ],
+    }
 
 
 async def get_light(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
@@ -2536,6 +2734,53 @@ SPECS: tuple[Spec, ...] = (
             ): p.Maybe(NON_EMPTY),
             p.Optional("date", description="ISO date of a one_day change. Defaults to today"): NON_EMPTY,
             **REASON,
+            **CONVERSATION,
+        },
+    ),
+    Spec(
+        name="get_filter",
+        title="Get the filters",
+        annotations=READ,
+        handler=get_filter,
+        description="The tank's filters, their media, and each care item: inspect and service for the filter, "
+        "clean and replace for a medium. Each item has the day it was last done, due_on (watch), late_on (act) "
+        "and due: ok, due, late or held (biological media is not cleaned while the tank cycles).",
+        schema={p.Optional("filter_id", description="One filter. Defaults to every filter"): NON_EMPTY},
+    ),
+    Spec(
+        name="set_filter",
+        title="Propose a filter change",
+        annotations=PROPOSE,
+        handler=set_filter,
+        description="Propose adding, updating or removing a filter. A tank has zero to many filters. add needs "
+        "name and type. Each care trigger is an interval: watch_days after it was last done it is due, act_days "
+        "after it is late; null means never. Put the maker's advice in the interval's note. media replaces the "
+        "whole list: give each medium's id to keep it. Dates count from set_up until care is recorded. Returns a "
+        "confirm code; nothing changes until tankkeeper__apply_change.",
+        schema={
+            p.Required("action"): p.In(FILTER_ACTIONS),
+            p.Optional("filter_id", description="The filter to change. Not for add"): NON_EMPTY,
+            **FILTER_FIELDS,
+            **REASON,
+            **CONVERSATION,
+        },
+    ),
+    Spec(
+        name="record_filter_check",
+        title="Record a filter check",
+        annotations=RECORD,
+        handler=record_filter_check,
+        description="Record what the owner did to a filter, straight away: inspect or service the filter "
+        "(no media_id), clean or replace a medium (with its media_id), and how the flow looked. It moves the "
+        "dates the care is next due and adds a log entry.",
+        schema={
+            p.Required("filter_id"): NON_EMPTY,
+            p.Optional("done", default=list): [
+                {p.Required("care"): p.In(list(Care)), p.Optional("media_id"): p.Maybe(NON_EMPTY)}
+            ],
+            p.Optional("flow"): p.In(list(Flow)),
+            p.Optional("time", description="ISO time of the check. Defaults to now"): NON_EMPTY,
+            p.Optional("notes"): str,
             **CONVERSATION,
         },
     ),

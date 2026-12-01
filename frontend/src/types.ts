@@ -181,6 +181,10 @@ export interface LogEntry {
   tasks?: string[];
   water_litres?: number | null;
   water_change_percent?: number | null;
+  /** A filter check: the filter's name, what was done and the flow seen. */
+  filter?: string;
+  summary?: string;
+  flow?: string | null;
 }
 
 export interface Tank {
@@ -241,6 +245,69 @@ export interface LightInfo {
   today: string;
   lights: Light[];
   next_change: { time: string } | null;
+}
+
+/** How often a care item is due: watch_days after it was last done it is due, act_days after it is late. */
+export interface CareInterval {
+  watch_days: number;
+  act_days: number;
+  note: string | null;
+}
+
+export type CareKind = "inspect" | "service" | "clean" | "replace";
+export type FilterFlow = "normal" | "weaker" | "weak";
+export type CareDue = "ok" | "due" | "late" | "held";
+
+export interface FilterMedia {
+  id: string;
+  name: string;
+  kind: "mechanical" | "chemical" | "biological" | "other";
+  clean: CareInterval | null;
+  replace: CareInterval | null;
+  cleaned: string | null;
+  replaced: string | null;
+}
+
+/** One care trigger of a filter or one of its media, and when it is next due. */
+export interface CareItem {
+  filter_id: string;
+  media_id: string | null;
+  name: string;
+  care: CareKind;
+  text: string;
+  last: string;
+  due_on: string;
+  late_on: string;
+  /** Days since it was last done. */
+  days: number;
+  watch_days: number;
+  act_days: number;
+  note: string | null;
+  due: CareDue;
+}
+
+export interface TankFilter {
+  id: string;
+  name: string;
+  type: string;
+  set_up: string;
+  flow_lph: number | null;
+  inspect: CareInterval | null;
+  service: CareInterval | null;
+  inspected: string | null;
+  serviced: string | null;
+  flow: FilterFlow | null;
+  media: FilterMedia[];
+  notes: string;
+  removed: string | null;
+  /** Soonest due first. */
+  care: CareItem[];
+}
+
+export interface FilterInfo {
+  today: string;
+  cycling: boolean;
+  filters: TankFilter[];
 }
 
 /** Where a search found its words: snippet[start:end] is the match. index is the message's, for a message. */

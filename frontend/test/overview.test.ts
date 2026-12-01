@@ -6,6 +6,7 @@ import "../src/views/overview";
 import type { TkOverview } from "../src/views/overview";
 import type { CameraInfo, ClaudeSettings, Light, PhotoCheck } from "../src/types";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
+import { efx, filterInfo } from "./filter-fixture";
 
 const status = {
   status: "watch",
@@ -151,6 +152,7 @@ function connection(lights: Light[] = [light]): FakeConnection {
     .on("get_tank", tank)
     .on("get_plan", { start: "2026-11-26", end: "2026-12-03", tasks, reminders: {} })
     .on("get_log", { entries: log })
+    .on("get_filter", { today: "2026-11-26", cycling: false, filters: [] })
     .on("get_light", {
       today: "2026-11-26",
       lights,
@@ -331,6 +333,35 @@ describe("tk-overview", () => {
       }),
     );
     expect(text(find(noPhoto, "#photo"))).toContain("The latest check kept no photo");
+  });
+
+  it("shows a ring for each filter's next job and each medium, with the last flow", async () => {
+    expect(findAll(await view(connection()), "#filters")).toEqual([]);
+    const element = await view(connection().on("get_filter", filterInfo));
+
+    const card = find(element, "#filters [data-filter=efx]");
+    const big = find(card, ".next");
+    expect(text(big)).toBe(
+      "Clean Black sponge Late since 2026-12-19 EFX 400 · flow weaker at the last check",
+    );
+    const rings = findAll(card, "svg.ring");
+    expect(rings.map((ring) => ring.getAttribute("class"))).toEqual([
+      "ring late",
+      "ring late",
+      "ring ok",
+    ]);
+    expect(rings.map((ring) => ring.getAttribute("width"))).toEqual(["88", "40", "40"]);
+    expect(rings.map((ring) => text(ring))).toEqual(["0", "0", "8"]);
+    expect(rings[2]?.getAttribute("aria-label")).toBe("Replace Carbon bag: Due in 8 days");
+    expect(findAll(card, ".media li").map(text)).toEqual(["0 Black sponge", "8 Carbon bag"]);
+  });
+
+  it("says when a filter has no care set", async () => {
+    const element = await view(
+      connection().on("get_filter", { ...filterInfo, filters: [{ ...efx, care: [], flow: null }] }),
+    );
+
+    expect(text(find(element, "#filters"))).toContain("EFX 400: no care set");
   });
 
   it("skips and completes today's tasks", async () => {

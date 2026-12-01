@@ -195,6 +195,30 @@ describe("tk-log", () => {
     expect(findAll(element, 'li[data-entry="e3"] .amount')).toHaveLength(0);
   });
 
+  it("shows a filter check by what was done, with its notes", async () => {
+    const time = "2026-11-28T09:00:00+00:00";
+    const conn = connection().on("get_log", {
+      entries: [
+        {
+          id: "f1",
+          kind: "filter",
+          time,
+          filter: "EFX 400",
+          summary: "EFX 400: Clean Black sponge, flow weaker",
+          notes: "Brown water",
+        },
+        { id: "f2", kind: "filter", time, filter: "EFX 400" },
+        { id: "f3", kind: "filter", time },
+      ],
+    });
+    const element = await open(conn);
+    const entry = (id: string): Element => find(element, `li[data-entry="${id}"]`);
+    expect(text(find(entry("f1"), ".name"))).toBe("EFX 400: Clean Black sponge, flow weaker");
+    expect(text(find(entry("f1"), ".detail"))).toBe("Brown water");
+    expect(text(find(entry("f2"), ".name"))).toBe("EFX 400 check");
+    expect(text(find(entry("f3"), ".name"))).toBe("Filter check");
+  });
+
   it("names an event with only water in it", async () => {
     const conn = connection().on("get_log", {
       entries: [{ id: "e4", kind: "event", time: "2026-11-28T09:00:00+00:00", water_litres: 10 }],
