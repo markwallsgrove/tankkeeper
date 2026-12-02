@@ -747,11 +747,23 @@ export class TkOverview extends TkView {
    * record the care twice.
    */
   private async recordCare(args: Values, tasks: readonly Task[]): Promise<boolean> {
-    if (!(await this.run((api) => api.call("record_filter_check", args)))) return false;
-    if (tasks.length > 0) {
-      await this.run(async (api) => {
-        for (const task of tasks) await api.call("complete_task", { task_id: task.id });
-      });
+    const care = { recorded: false };
+    const done = await this.run(async (api) => {
+      await api.call("record_filter_check", args);
+      care.recorded = true;
+      for (const task of tasks) await api.call("complete_task", { task_id: task.id });
+    });
+    if (!care.recorded) return false;
+    if (!done) {
+      // Show the care and the tasks that did complete, with Save off, and keep the task's error.
+      const error = this.error;
+      this.busy = true;
+      try {
+        await this.reload();
+      } finally {
+        this.busy = false;
+      }
+      this.error = error;
     }
     this.changed();
     return true;

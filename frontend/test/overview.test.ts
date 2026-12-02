@@ -590,6 +590,34 @@ describe("tk-overview", () => {
       ).toEqual([{ task_id: "t9" }, { task_id: "t10" }]);
     });
 
+    it("shows the tasks that did complete when a later one fails", async () => {
+      const second = { ...filterTask, id: "t10", text: "Clean the EFX sponge" };
+      let plan = [...tasks, filterTask, second];
+      const conn = withFilterTask()
+        .on("get_plan", () => ({
+          start: "2026-11-26",
+          end: "2026-12-03",
+          tasks: plan,
+          reminders: {},
+        }))
+        .on("complete_task", (message) => {
+          if (JSON.stringify(message.args) === JSON.stringify({ task_id: "t10" })) {
+            throw new Error("No such task");
+          }
+          plan = plan.map((task) => (task.id === "t9" ? { ...task, state: "complete" } : task));
+          return {};
+        });
+      const element = await view(conn);
+      find(element, "#filters [data-filter=efx] button.record-care").click();
+      await settle(element);
+      find(find(element, "#filters tk-filter-care"), "button.save").click();
+      await settle(element);
+
+      expect(findAll(element, "tk-dialog.care")).toEqual([]);
+      expect(find(element, "p.error").textContent).toBe("No such task");
+      expect(findAll(element, "#today li.filter-task button.record-care")).toHaveLength(1);
+    });
+
     it("closes the form without recording", async () => {
       const conn = withFilterTask();
       const element = await view(conn);

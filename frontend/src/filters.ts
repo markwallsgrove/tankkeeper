@@ -320,16 +320,13 @@ function nameWords(name: readonly string[]): string[] {
   );
 }
 
-/** The one filter that has a word of the task no other filter's name has, among the words allowed. */
+/** The filters with a word the task says, that no other filter's name has, among the words allowed. */
 function namedBy(
   names: ReadonlyMap<TankFilter, string[]>,
+  counts: ReadonlyMap<string, number>,
   said: readonly string[],
   allowed: (word: string) => boolean,
 ): TankFilter[] {
-  const counts = new Map<string, number>();
-  for (const name of names.values()) {
-    for (const word of new Set(name)) counts.set(word, (counts.get(word) ?? 0) + 1);
-  }
   return [...names].flatMap(([filter, name]) =>
     name.some((word) => allowed(word) && counts.get(word) === 1 && said.includes(word))
       ? [filter]
@@ -361,8 +358,12 @@ export function filterForTask(
   if (best.length === 1) return best[0]?.filter;
   if (!care) return undefined;
   const names = new Map(active.map((filter) => [filter, nameWords(words(filter.name))]));
+  const counts = new Map<string, number>();
+  for (const name of names.values()) {
+    for (const word of new Set(name)) counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
   for (const allowed of [(word: string) => !CARE_WORDS.has(word), () => true]) {
-    const named = namedBy(names, said, allowed);
+    const named = namedBy(names, counts, said, allowed);
     if (named.length === 1) return named[0];
     if (named.length > 1) return undefined;
   }
