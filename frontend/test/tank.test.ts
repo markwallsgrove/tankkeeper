@@ -794,7 +794,7 @@ describe("tk-tank filters", () => {
     const element = await view(conn);
     await open(element, "filters");
 
-    find(element, "[data-filter=efx] button.record-check").click();
+    find(element, "[data-filter=efx] button.record-care").click();
     await settle(element);
     const care = find(element, "tk-dialog.care tk-filter-care");
     find(care, "button.flow[data-flow=normal]").click();

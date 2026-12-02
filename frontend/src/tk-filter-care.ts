@@ -196,7 +196,9 @@ export class TkFilterCare extends LitElement {
   ];
 
   protected override willUpdate(changed: PropertyValues): void {
-    if (changed.has("filter") && this.filter !== undefined) {
+    // A reload hands in a new copy of the same filter: keep what was ticked unless the filter changed.
+    const before = changed.get("filter") as TankFilter | undefined;
+    if (changed.has("filter") && this.filter !== undefined && before?.id !== this.filter.id) {
       this.ticked = new Set(dueKeys(careJobs(this.filter)));
     }
   }
@@ -276,7 +278,7 @@ export class TkFilterCare extends LitElement {
       <div class="group">
         <span class="heading">Quick pick</span>
         <div class="presets">
-          ${carePresets(filter).map(
+          ${carePresets(filter, jobs).map(
             (preset) =>
               html`<button
                 type="button"

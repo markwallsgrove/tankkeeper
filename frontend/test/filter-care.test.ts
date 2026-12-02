@@ -40,6 +40,21 @@ describe("tk-filter-care", () => {
     expect(find(element, "details.unscheduled").hasAttribute("open")).toBe(false);
   });
 
+  it("keeps the ticks when a reload hands in a new copy of the filter", async () => {
+    const element = await form();
+    const sponge = find(element, "[data-job='clean:sponge'] input") as HTMLInputElement;
+    sponge.checked = false;
+    sponge.dispatchEvent(new Event("change"));
+    await settle(element);
+    element.filter = { ...efx };
+    await settle(element);
+    expect(ticked(element)).toEqual([]);
+
+    element.filter = { ...efx, id: "other" };
+    await settle(element);
+    expect(ticked(element)).toEqual(["clean:sponge"]);
+  });
+
   it("disables a held job and says why", async () => {
     const [sponge, service, carbon] = efx.care as [CareItem, CareItem, CareItem];
     const element = await form({

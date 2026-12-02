@@ -552,6 +552,44 @@ describe("tk-overview", () => {
       expect(conn.sent.filter((message) => message.type.endsWith("complete_task"))).toEqual([]);
     });
 
+    it("closes the form once the care is recorded, even when the task fails to complete", async () => {
+      const conn = withFilterTask().fail("complete_task", "not_found", "No such task");
+      const element = await view(conn);
+      find(element, "#today button.record-care").click();
+      await settle(element);
+      find(find(element, "tk-filter-care"), "button.save").click();
+      await settle(element);
+
+      expect(
+        conn.sent.filter((message) => message.type.endsWith("record_filter_check")),
+      ).toHaveLength(1);
+      expect(findAll(element, "tk-dialog.care")).toEqual([]);
+      expect(find(element, "p.error").textContent).toBe("No such task");
+    });
+
+    it("completes every open task of today for the filter from the Filter card", async () => {
+      const second = { ...filterTask, id: "t10", text: "Clean the EFX sponge" };
+      const conn = withFilterTask().on("get_plan", {
+        start: "2026-11-26",
+        end: "2026-12-03",
+        tasks: [...tasks, filterTask, second],
+        reminders: {},
+      });
+      const element = await view(conn);
+      find(element, "#filters [data-filter=efx] button.record-care").click();
+      await settle(element);
+      const care = find(element, "#filters tk-filter-care");
+      expect(text(care)).toContain('completes "Inspect the EFX 400", "Clean the EFX sponge"');
+      find(care, "button.save").click();
+      await settle(element);
+
+      expect(
+        conn.sent
+          .filter((message) => message.type.endsWith("complete_task"))
+          .map((message) => message.args),
+      ).toEqual([{ task_id: "t9" }, { task_id: "t10" }]);
+    });
+
     it("closes the form without recording", async () => {
       const conn = withFilterTask();
       const element = await view(conn);

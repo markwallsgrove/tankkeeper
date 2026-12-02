@@ -7,6 +7,7 @@ import {
   mdiHelpCircleOutline,
 } from "@mdi/js";
 import { css, html, nothing, type TemplateResult } from "lit";
+import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import { TkView, openChat, shared } from "../base";
@@ -740,93 +741,103 @@ export class TkOverview extends TkView {
     return filterForTask(task.text, this.filters?.filters ?? []);
   }
 
-  /** Record filter care, then complete the task it was for, if any. */
-  private async recordCare(args: Values, taskId: string | undefined): Promise<boolean> {
+  /**
+   * Record filter care, then complete the tasks it was for. Once the care is recorded the form
+   * closes even if a task fails to complete, so a second Save cannot record the care twice.
+   */
+  private async recordCare(args: Values, tasks: readonly Task[]): Promise<boolean> {
+    const care = { recorded: false };
     const done = await this.run(async (api) => {
       await api.call("record_filter_check", args);
-      if (taskId !== undefined) await api.call("complete_task", { task_id: taskId });
+      care.recorded = true;
+      for (const task of tasks) await api.call("complete_task", { task_id: task.id });
     });
-    if (done) this.changed();
-    return done;
+    if (!care.recorded) return false;
+    // Closing the form shows a task's error on the view, under the care that is now recorded.
+    if (!done) {
+      const error = this.error;
+      await this.reload();
+      this.error = error;
+    }
+    this.changed();
+    return true;
   }
 
-  private skipButton(task: Task): TemplateResult {
-    return html`<button
+  /** The open filter tasks of today for a filter. */
+  private filterTasks(filter: TankFilter, todays: readonly Task[]): Task[] {
+    return todays.filter(
+      (task) => task.state === "open" && this.taskFilter(task)?.id === filter.id,
+    );
+  }
+
+  /** The buttons of an open task: Skip, and Done, or Record what you did on a filter task. */
+  private taskActions(task: Task, filter: TankFilter | undefined): TemplateResult {
+    const skip = html`<button
       class="skip"
       ?disabled=${this.busy}
       @click=${() => void this.act((api) => api.call("skip_task", { task_id: task.id }))}
     >
       Skip
     </button>`;
-  }
-
-  /** A filter task: its one main button opens the filter care form, which completes it on save. */
-  private renderFilterTask(task: Task, filter: TankFilter, buttons: boolean): TemplateResult {
-    const open = buttons && task.state === "open";
+    if (filter === undefined) {
+      return html`<div class="actions">
+        ${skip}
+        <button
+          class="complete"
+          ?disabled=${this.busy}
+          @click=${() => void this.act((api) => api.call("complete_task", { task_id: task.id }))}
+        >
+          Done
+        </button>
+      </div>`;
+    }
     const key = `care:task:${task.id}`;
-    return html`<li class="task filter-task ${open ? "open" : ""}" data-filter=${filter.id}>
-      <div class="row">
-        <span class="ico">${icon(mdiAirFilter)}</span>
-        <span class="grow">
-          <div>${task.text}</div>
-          <div class="muted">
-            ${task.time === null ? "Filter care" : `${task.time} · Filter care`}
-          </div>
-        </span>
-        ${open ? nothing : html`<span class="muted">${task.state === "open" ? "" : task.state}</span>`}
+    return html`<div class="actions">
+        ${skip}
+        ${textButton({
+          icon: PLUS,
+          label: "Record what you did",
+          className: "record-care",
+          primary: true,
+          disabled: this.busy,
+          onClick: () => {
+            this.openDialog(key);
+          },
+        })}
       </div>
-      ${
-        open
-          ? html`<div class="actions">
-              ${this.skipButton(task)}
-              ${textButton({
-                icon: PLUS,
-                label: "Record what you did",
-                className: "record-care",
-                primary: true,
-                disabled: this.busy,
-                onClick: () => {
-                  this.openDialog(key);
-                },
-              })}
-            </div>`
-          : nothing
-      }
       ${this.careDialog({
         key,
         filter,
         task: task.text,
-        save: (args) => this.recordCare(args, task.id),
-      })}
-    </li>`;
+        save: (args) => this.recordCare(args, [task]),
+      })}`;
   }
 
+  /** A task of today. A filter task has the filter icon, and its actions on a row of their own. */
   private renderTask(task: Task, buttons: boolean): TemplateResult {
     const filter = this.taskFilter(task);
-    if (filter !== undefined) return this.renderFilterTask(task, filter, buttons);
-    return html`<li class="task">
+    const open = buttons && task.state === "open";
+    const meta =
+      filter === undefined
+        ? task.time
+        : [task.time, "Filter care"].filter((part) => part !== null).join(" · ");
+    const actions = open ? this.taskActions(task, filter) : nothing;
+    return html`<li
+      class="task ${filter === undefined ? "" : "filter-task"} ${open ? "open" : ""}"
+      data-filter=${ifDefined(filter?.id)}
+    >
       <div class="row">
-        <span class="ico">${icon(TASK_ICONS[kindOf(task)])}</span>
+        <span class="ico"
+          >${icon(filter === undefined ? TASK_ICONS[kindOf(task)] : mdiAirFilter)}</span
+        >
         <span class="grow">
           <div>${task.text}</div>
-          ${task.time === null ? nothing : html`<div class="muted">${task.time}</div>`}
+          ${meta === null ? nothing : html`<div class="muted">${meta}</div>`}
         </span>
-        ${
-          buttons && task.state === "open"
-            ? html`<div class="actions">
-                ${this.skipButton(task)}
-                <button
-                  class="complete"
-                  ?disabled=${this.busy}
-                  @click=${() =>
-                    void this.act((api) => api.call("complete_task", { task_id: task.id }))}
-                >
-                  Done
-                </button>
-              </div>`
-            : html`<span class="muted">${task.state === "open" ? "" : task.state}</span>`
-        }
+        ${open ? nothing : html`<span class="muted">${task.state === "open" ? "" : task.state}</span>`}
+        ${filter === undefined ? actions : nothing}
       </div>
+      ${filter === undefined ? nothing : actions}
     </li>`;
   }
 
@@ -944,11 +955,9 @@ export class TkOverview extends TkView {
     </section>`;
   }
 
-  /** The Filter card's button for care done with or without a task. Saving completes today's open task for the filter. */
-  private careButton(filter: TankFilter, todays: Task[]): TemplateResult {
-    const task = todays.find(
-      (item) => item.state === "open" && this.taskFilter(item)?.id === filter.id,
-    );
+  /** The Filter card's button for care done with or without a task. Saving completes today's open tasks for the filter. */
+  private careButton(filter: TankFilter, todays: readonly Task[]): TemplateResult {
+    const tasks = this.filterTasks(filter, todays);
     const key = `care:${filter.id}`;
     return html`${textButton({
       icon: PLUS,
@@ -963,8 +972,8 @@ export class TkOverview extends TkView {
     ${this.careDialog({
       key,
       filter,
-      task: task?.text,
-      save: (args) => this.recordCare(args, task?.id),
+      task: tasks.length === 0 ? undefined : tasks.map((task) => task.text).join('", "'),
+      save: (args) => this.recordCare(args, tasks),
     })}`;
   }
 

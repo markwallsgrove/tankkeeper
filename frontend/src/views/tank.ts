@@ -16,7 +16,7 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import { TkView, shared } from "../base";
-import { BACK, CHECK, CLOSE, DELETE, HISTORY, PENCIL, PLUS, textButton } from "../buttons";
+import { BACK, CLOSE, DELETE, HISTORY, PENCIL, PLUS, textButton } from "../buttons";
 import { lightRows, renderLightChart } from "../charts";
 import {
   FILTER_FIELDS,
@@ -1051,12 +1051,12 @@ export class TkTank extends TkView {
       <div class="row">
         <strong class="grow">${filter.name}</strong>
         ${textButton({
-          icon: CHECK,
+          icon: PLUS,
           label: "Record filter care",
-          className: "record-check",
+          className: "record-care",
           disabled: this.busy,
           onClick: () => {
-            this.openDialog(`check:${filter.id}`);
+            this.openDialog(`care:${filter.id}`);
           },
         })}
         <tk-menu .items=${this.filterMenu(filter)} ?disabled=${this.busy}></tk-menu>
@@ -1098,7 +1098,7 @@ export class TkTank extends TkView {
       }
       ${this.historyPanel("filters", filter.id)}
       ${this.careDialog({
-        key: `check:${filter.id}`,
+        key: `care:${filter.id}`,
         filter,
         save: (args) => this.saveRecord("record_filter_check", args),
       })}

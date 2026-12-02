@@ -245,8 +245,7 @@ export function dueKeys(jobs: CareJobs): string[] {
 }
 
 /** Quick picks for the usual visits, each left out when it ticks nothing new. */
-export function carePresets(filter: TankFilter): CarePreset[] {
-  const jobs = careJobs(filter);
+export function carePresets(filter: TankFilter, jobs: CareJobs): CarePreset[] {
   const open = [...jobs.filter, ...jobs.media].filter((job) => job.due !== "held");
   const inspect = open.filter((job) => job.key === jobKey("inspect", null)).map((job) => job.key);
   const mechanical = new Set(
@@ -292,28 +291,58 @@ const WORD = /[a-z0-9]+/g;
 const LETTER = /[a-z]/;
 /** Shorter name words, like "a" or "2", say too little to tie a task to a filter. */
 const MIN_NAME_WORD = 3;
+/** Words that say a task is filter care, so a word of a filter's name in it is about the filter. */
+const CARE_WORDS = new Set([
+  "filter",
+  "canister",
+  "inspect",
+  "service",
+  "clean",
+  "rinse",
+  "wash",
+  "replace",
+  "media",
+  "sponge",
+  "sponges",
+  "impeller",
+]);
 
 function words(text: string): string[] {
   return text.toLowerCase().match(WORD) ?? [];
 }
 
+function nameWords(filter: TankFilter): Set<string> {
+  return new Set(
+    words(filter.name).filter((word) => word.length >= MIN_NAME_WORD && LETTER.test(word)),
+  );
+}
+
 /**
- * The filter a task is about: the one whose name shares a word with the task ("Inspect the EFX 400"
- * and "AquaManta EFX 400"), or the only filter when the task says "filter". Undefined when unsure.
+ * The filter a task is about, or undefined when unsure: the one whose whole name is in the task,
+ * else the one with a word of its name no other filter has in a task about filter care
+ * ("Inspect the EFX 400"), else the only filter when the task says "filter".
  */
 export function filterForTask(
   text: string,
   filters: readonly TankFilter[],
 ): TankFilter | undefined {
   const active = filters.filter((filter) => filter.removed === null);
-  const said = new Set(words(text));
+  const said = words(text);
+  const spoken = ` ${said.join(" ")} `;
+  const whole = active.filter((filter) => spoken.includes(` ${words(filter.name).join(" ")} `));
+  if (whole.length === 1) return whole[0];
+  if (!said.some((word) => CARE_WORDS.has(word))) return undefined;
+  const counts = new Map<string, number>();
+  for (const filter of active) {
+    for (const word of nameWords(filter)) counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
   const named = active.filter((filter) =>
-    words(filter.name).some(
-      (word) => word.length >= MIN_NAME_WORD && LETTER.test(word) && said.has(word),
+    [...nameWords(filter)].some(
+      (word) => counts.get(word) === 1 && !CARE_WORDS.has(word) && said.includes(word),
     ),
   );
   if (named.length === 1) return named[0];
-  if (named.length === 0 && active.length === 1 && said.has("filter")) return active[0];
+  if (named.length === 0 && active.length === 1 && said.includes("filter")) return active[0];
   return undefined;
 }
 

@@ -146,11 +146,11 @@ describe("filter care form", () => {
   });
 
   it("offers quick picks that leave out held jobs and picks that add nothing", () => {
-    expect(carePresets(efx)).toEqual([
+    expect(carePresets(efx, careJobs(efx))).toEqual([
       { label: "Clean mechanical media", keys: ["clean:sponge"] },
       { label: "Full service", keys: ["service:", "clean:sponge", "replace:carbon"] },
     ]);
-    expect(carePresets(held)).toEqual([
+    expect(carePresets(held, careJobs(held))).toEqual([
       { label: "Inspect only", keys: ["inspect:"] },
       { label: "Clean mechanical media", keys: ["inspect:", "clean:sponge"] },
       { label: "Full service", keys: ["inspect:", "service:", "clean:sponge"] },
@@ -210,6 +210,19 @@ describe("the filter a task is about", () => {
     expect(filterForTask("Dose 400 ml", [efx])).toBeUndefined();
     expect(filterForTask("Trim plants", [efx])).toBeUndefined();
     expect(filterForTask("Check filters", [efx])).toBeUndefined();
+  });
+
+  it("does not take a task about something else for filter care", () => {
+    const shrimp = { ...efx, id: "shrimp", name: "Shrimp sponge" };
+    expect(filterForTask("Feed the shrimp", [shrimp])).toBeUndefined();
+    expect(filterForTask("Rinse the shrimp sponge", [shrimp])?.id).toBe("shrimp");
+  });
+
+  it("tells filters apart by the word only one of them has", () => {
+    const sponge = { ...efx, id: "sponge", name: "Sponge filter" };
+    const canister = { ...efx, id: "canister", name: "Canister filter" };
+    expect(filterForTask("Clean the sponge filter", [sponge, canister])?.id).toBe("sponge");
+    expect(filterForTask("Clean the filter", [sponge, canister])).toBeUndefined();
   });
 
   it("finds a filter by its name in any case, wherever it sits in the task", () => {
