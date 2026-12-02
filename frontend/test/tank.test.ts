@@ -789,22 +789,25 @@ describe("tk-tank filters", () => {
     expect(text(find(element, "#filters [data-filter=efx]"))).toContain("No media yet.");
   });
 
-  it("records a check of what was done and the flow", async () => {
+  it("records the filter care done and the flow", async () => {
     const conn = withFilter();
     const element = await view(conn);
     await open(element, "filters");
 
-    find(element, "[data-filter=efx] button.record-check").click();
+    find(element, "[data-filter=efx] button.record-care").click();
     await settle(element);
-    save(element, "tk-form.check", { "clean:sponge": true, flow: "normal", notes: "Rinsed" });
+    const care = find(element, "tk-dialog.care tk-filter-care");
+    find(care, "button.flow[data-flow=normal]").click();
+    await settle(element);
+    find(care, "button.save").click();
     await settle(element);
 
     expect(conn.last("record_filter_check").args).toEqual({
       filter_id: "efx",
       done: [{ care: "clean", media_id: "sponge" }],
       flow: "normal",
-      notes: "Rinsed",
     });
+    expect(findAll(element, "tk-dialog.care")).toEqual([]);
   });
 
   it("edits a filter's details and days", async () => {

@@ -1,5 +1,6 @@
 import { dayName } from "./format";
 import type {
+  CareDue,
   CareInterval,
   CareItem,
   CareKind,
@@ -48,13 +49,6 @@ export const MEDIA_FIELDS: Field[] = [
   { name: "replace_act", label: "Replace, late after (days)", type: "number", step: "1" },
   { name: "cleaned", label: "Last cleaned", type: "date" },
   { name: "replaced", label: "Last replaced or put in", type: "date" },
-];
-
-const CARE_NAMES: [CareKind, string][] = [
-  ["inspect", "Inspect"],
-  ["service", "Service"],
-  ["clean", "Clean"],
-  ["replace", "Replace"],
 ];
 
 /** "every 14 to 28 days", or "never" without an interval. */
@@ -178,38 +172,203 @@ export function filterArgs(values: Values, current?: TankFilter): Values {
   return args;
 }
 
-/** The check form: a box for each care trigger, the flow and notes. */
-export function checkFields(filter: TankFilter): Field[] {
-  const boxes: Field[] = [];
-  for (const [care, verb] of CARE_NAMES.slice(0, 2)) {
-    if (filter[care as "inspect" | "service"] !== null) {
-      boxes.push({ name: `${care}:`, label: `${verb} ${filter.name}`, type: "checkbox" });
-    }
-  }
-  for (const media of filter.media) {
-    for (const [care, verb] of CARE_NAMES.slice(2)) {
-      boxes.push({ name: `${care}:${media.id}`, label: `${verb} ${media.name}`, type: "checkbox" });
-    }
-  }
-  return [
-    ...boxes,
-    { name: "flow", label: "Flow at the outlet", type: "select", options: FLOWS },
-    { name: "notes", label: "Notes", type: "textarea" },
-  ];
+/** A job in the filter care form, keyed as record_filter_check's care and media id: "clean:sponge", "service:". */
+export interface CareJob {
+  key: string;
+  label: string;
+  /** How far off it is, "In 14 days" or "Due today"; empty for a job with no schedule. */
+  when: string;
+  due: CareDue | "unscheduled";
+  /** Whether it cleans mechanical media, for the "Clean mechanical media" quick pick. */
+  mechanical: boolean;
 }
 
-/** record_filter_check arguments from the check form. */
-export function checkArgs(filter: TankFilter, values: Values): Values {
-  const done = Object.entries(values)
-    .filter(([name, value]) => name.includes(":") && value === true)
-    .map(([name]) => {
-      const [care = "", mediaId = ""] = name.split(":");
-      return mediaId === "" ? { care } : { care, media_id: mediaId };
-    });
+/** The form's jobs: the filter's own, the media's in flow order, then media jobs with no schedule. */
+export interface CareJobs {
+  filter: CareJob[];
+  media: CareJob[];
+  unscheduled: CareJob[];
+}
+
+/** A quick pick: the jobs it ticks. */
+export interface CarePreset {
+  label: string;
+  keys: string[];
+}
+
+const DONE_VERBS: Record<CareKind, string> = {
+  inspect: "Inspected",
+  service: "Serviced",
+  clean: "Cleaned",
+  replace: "Replaced",
+};
+
+function jobKey(care: CareKind, mediaId: string | null): string {
+  return `${care}:${mediaId ?? ""}`;
+}
+
+function scheduled(item: CareItem, label: string, mechanical: boolean): CareJob {
+  return {
+    key: jobKey(item.care, item.media_id),
+    label,
+    when: dueChip(item),
+    due: item.due,
+    mechanical,
+  };
+}
+
+/** Each job the filter care form offers. Filter jobs show only when they have a schedule. */
+export function careJobs(filter: TankFilter): CareJobs {
+  const find = (care: CareKind, mediaId: string | null): CareItem | undefined =>
+    filter.care.find((item) => item.care === care && item.media_id === mediaId);
+  const jobs: CareJobs = { filter: [], media: [], unscheduled: [] };
+  for (const care of ["inspect", "service"] as const) {
+    const item = find(care, null);
+    if (item !== undefined)
+      jobs.filter.push(scheduled(item, `${DONE_VERBS[care]} the filter`, false));
+  }
+  for (const media of filter.media) {
+    for (const care of ["clean", "replace"] as const) {
+      const label = `${DONE_VERBS[care]} ${media.name}`;
+      const mechanical = care === "clean" && media.kind === "mechanical";
+      const item = find(care, media.id);
+      if (item === undefined) {
+        const key = jobKey(care, media.id);
+        jobs.unscheduled.push({ key, label, when: "", due: "unscheduled", mechanical });
+      } else {
+        jobs.media.push(scheduled(item, label, mechanical));
+      }
+    }
+  }
+  return jobs;
+}
+
+/** The jobs to tick when the form opens: the ones due or late. */
+export function dueKeys(jobs: CareJobs): string[] {
+  return [...jobs.filter, ...jobs.media]
+    .filter((job) => job.due === "due" || job.due === "late")
+    .map((job) => job.key);
+}
+
+/** Quick picks for the usual visits, each left out when it ticks nothing new. */
+export function carePresets(jobs: CareJobs): CarePreset[] {
+  const open = [...jobs.filter, ...jobs.media].filter((job) => job.due !== "held");
+  const inspect = open.filter((job) => job.key === jobKey("inspect", null)).map((job) => job.key);
+  const presets: CarePreset[] = [
+    { label: "Inspect only", keys: inspect },
+    {
+      label: "Clean mechanical media",
+      keys: [...inspect, ...open.filter((job) => job.mechanical).map((job) => job.key)],
+    },
+    { label: "Full service", keys: open.map((job) => job.key) },
+  ];
+  const seen = new Set<string>();
+  return presets.filter((preset) => {
+    const id = preset.keys.join(" ");
+    if (preset.keys.length === 0 || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
+/** record_filter_check arguments: the jobs ticked, the flow and the notes. */
+export function careArgs(
+  filter: TankFilter,
+  keys: readonly string[],
+  flow: string | null,
+  notes: string,
+): Values {
+  const done = keys.map((key) => {
+    const [care = "", mediaId = ""] = key.split(":");
+    return mediaId === "" ? { care } : { care, media_id: mediaId };
+  });
   const args: Values = { filter_id: filter.id, done };
-  if (typeof values.flow === "string" && values.flow !== "") args.flow = values.flow;
-  if (typeof values.notes === "string" && values.notes !== "") args.notes = values.notes;
+  if (flow !== null) args.flow = flow;
+  if (notes.trim() !== "") args.notes = notes.trim();
   return args;
+}
+
+const WORD = /[a-z0-9]+/g;
+const LETTER = /[a-z]/;
+/** Shorter name words, like "a" or "2", say too little to tie a task to a filter. */
+const MIN_NAME_WORD = 3;
+/** Words that say a task is filter care. */
+const CARE_WORDS = new Set([
+  "filter",
+  "prefilter",
+  "canister",
+  "inspect",
+  "service",
+  "clean",
+  "rinse",
+  "wash",
+  "replace",
+  "media",
+  "floss",
+  "sponge",
+  "sponges",
+  "impeller",
+]);
+
+function words(text: string): string[] {
+  return text.toLowerCase().match(WORD) ?? [];
+}
+
+function nameWords(name: readonly string[]): string[] {
+  return name.filter(
+    (word) => word.length >= MIN_NAME_WORD && LETTER.test(word) && word !== "filter",
+  );
+}
+
+/** The filters with a word the task says, that no other filter's name has, among the words allowed. */
+function namedBy(
+  names: ReadonlyMap<TankFilter, string[]>,
+  counts: ReadonlyMap<string, number>,
+  said: readonly string[],
+  allowed: (word: string) => boolean,
+): TankFilter[] {
+  return [...names].flatMap(([filter, name]) =>
+    name.some((word) => allowed(word) && counts.get(word) === 1 && said.includes(word))
+      ? [filter]
+      : [],
+  );
+}
+
+/**
+ * The filter a task is about, or undefined when unsure. A task names a filter by its whole name,
+ * taking the longest when one name holds another ("EFX 400" over "EFX"). In a task about filter
+ * care, a word of the name no other filter has also names it ("Rinse the EFX"), a care word in the
+ * name only when no other word does ("Rinse the sponge" for "Sponge filter"). With one filter, a
+ * care task that says "filter" is about it. A one-word name in a task with no care word ("Feed the
+ * shrimp") is not.
+ */
+export function filterForTask(
+  text: string,
+  filters: readonly TankFilter[],
+): TankFilter | undefined {
+  const active = filters.filter((filter) => filter.removed === null);
+  const said = words(text);
+  const care = said.some((word) => CARE_WORDS.has(word));
+  const spoken = ` ${said.join(" ")} `;
+  const whole = active
+    .map((filter) => ({ filter, name: words(filter.name) }))
+    .filter(({ name }) => name.length > (care ? 0 : 1) && spoken.includes(` ${name.join(" ")} `));
+  const longest = Math.max(0, ...whole.map(({ name }) => name.length));
+  const best = whole.filter(({ name }) => name.length === longest);
+  if (best.length === 1) return best[0]?.filter;
+  if (!care) return undefined;
+  const names = new Map(active.map((filter) => [filter, nameWords(words(filter.name))]));
+  const counts = new Map<string, number>();
+  for (const name of names.values()) {
+    for (const word of new Set(name)) counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  for (const allowed of [(word: string) => !CARE_WORDS.has(word), () => true]) {
+    const named = namedBy(names, counts, said, allowed);
+    if (named.length === 1) return named[0];
+    if (named.length > 1) return undefined;
+  }
+  if (active.length === 1 && said.includes("filter")) return active[0];
+  return undefined;
 }
 
 /** The next job: the soonest care item that is not held. */

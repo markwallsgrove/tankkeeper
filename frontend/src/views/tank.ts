@@ -16,13 +16,11 @@ import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import { TkView, shared } from "../base";
-import { BACK, CHECK, CLOSE, DELETE, HISTORY, PENCIL, PLUS, textButton } from "../buttons";
+import { BACK, CLOSE, DELETE, HISTORY, PENCIL, PLUS, textButton } from "../buttons";
 import { lightRows, renderLightChart } from "../charts";
 import {
   FILTER_FIELDS,
   MEDIA_FIELDS,
-  checkArgs,
-  checkFields,
   dueText,
   filterArgs,
   filterValues,
@@ -1053,12 +1051,12 @@ export class TkTank extends TkView {
       <div class="row">
         <strong class="grow">${filter.name}</strong>
         ${textButton({
-          icon: CHECK,
-          label: "Record a check",
-          className: "record-check",
+          icon: PLUS,
+          label: "Record filter care",
+          className: "record-care",
           disabled: this.busy,
           onClick: () => {
-            this.openDialog(`check:${filter.id}`);
+            this.openDialog(`care:${filter.id}`);
           },
         })}
         <tk-menu .items=${this.filterMenu(filter)} ?disabled=${this.busy}></tk-menu>
@@ -1099,14 +1097,11 @@ export class TkTank extends TkView {
             </div>`
       }
       ${this.historyPanel("filters", filter.id)}
-      ${this.formDialog({
-        key: `check:${filter.id}`,
-        className: "check",
-        heading: `Check ${filter.name}`,
-        fields: checkFields(filter),
-        submitLabel: "Log it",
-        submitIcon: CHECK,
-        save: (values) => this.saveRecord("record_filter_check", checkArgs(filter, values)),
+      ${this.careDialog({
+        key: `care:${filter.id}`,
+        filter,
+        tasks: [],
+        save: (args) => this.saveRecord("record_filter_check", args),
       })}
       ${this.formDialog({
         key: `edit-filter:${filter.id}`,

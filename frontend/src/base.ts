@@ -2,8 +2,9 @@ import { LitElement, css, html, nothing, type PropertyValues, type TemplateResul
 import { errorMessage, type TankkeeperApi } from "./api";
 import { HISTORY, SAVE, buttonStyles, iconButton } from "./buttons";
 import "./tk-dialog";
+import "./tk-filter-care";
 import "./tk-form";
-import type { Field, Values } from "./types";
+import type { Field, TankFilter, Values } from "./types";
 
 /** Fired when a record changed, so the views that show it load again. */
 export const CHANGED = "tk-changed";
@@ -269,6 +270,16 @@ export interface FormDialog {
   save: (values: Values) => Promise<boolean>;
 }
 
+/** The filter care form in its dialog: which filter, the task saving completes, and how it saves. */
+export interface CareDialog {
+  key: string;
+  filter: TankFilter;
+  /** The texts of the tasks that saving completes. */
+  tasks: readonly string[];
+  /** Save record_filter_check's arguments. The dialog closes once this returns true. */
+  save: (args: Values) => Promise<boolean>;
+}
+
 /** A view that loads from the API, and loads again when a record it shows changed. */
 export abstract class TkView extends LitElement {
   static override properties = {
@@ -390,6 +401,28 @@ export abstract class TkView extends LitElement {
           if (await form.save(event.detail)) this.dialog = undefined;
         }}
       ></tk-form>
+    </tk-dialog>`;
+  }
+
+  /** The filter care form in its dialog while that dialog is open. */
+  protected careDialog(dialog: CareDialog): TemplateResult | typeof nothing {
+    if (this.dialog !== dialog.key) return nothing;
+    return html`<tk-dialog
+      class="care"
+      heading="What did you do?"
+      @tk-dialog-closed=${() => {
+        this.dialog = undefined;
+      }}
+    >
+      <tk-filter-care
+        .filter=${dialog.filter}
+        .tasks=${dialog.tasks}
+        .busy=${this.busy}
+        .error=${this.error}
+        @tk-save=${async (event: CustomEvent<Values>) => {
+          if (await dialog.save(event.detail)) this.dialog = undefined;
+        }}
+      ></tk-filter-care>
     </tk-dialog>`;
   }
 

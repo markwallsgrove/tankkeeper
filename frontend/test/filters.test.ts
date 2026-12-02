@@ -1,14 +1,19 @@
+import fc from "fast-check";
+import type { TankFilter } from "../src/types";
 import { describe, expect, it } from "vitest";
 import {
   SUGGESTIONS,
+  careArgs,
+  careJobs,
   careLabel,
-  checkArgs,
-  checkFields,
+  carePresets,
   daysLeft,
   dueChip,
   dueText,
   dueWhen,
+  dueKeys,
   filterArgs,
+  filterForTask,
   filterValues,
   intervalFrom,
   intervalText,
@@ -108,32 +113,177 @@ describe("filters", () => {
   });
 });
 
-describe("checks", () => {
-  it("asks about each trigger the filter has, then the flow", () => {
-    expect(checkFields(efx).map((field) => field.name)).toEqual([
-      "service:",
-      "clean:sponge",
-      "replace:sponge",
-      "clean:carbon",
-      "replace:carbon",
-      "flow",
-      "notes",
+describe("filter care form", () => {
+  const [sponge, service, carbon] = efx.care as [CareItem, CareItem, CareItem];
+  const held = {
+    ...efx,
+    inspect: { watch_days: 7, act_days: 14, note: null },
+    care: [
+      { ...service, care: "inspect" as const, text: "Inspect EFX 400", due: "due" as const },
+      sponge,
+      service,
+      { ...carbon, due: "held" as const },
+    ],
+  };
+
+  it("lists the filter's jobs, then the media's in flow order, then jobs with no schedule", () => {
+    const jobs = careJobs(efx);
+    expect(jobs.filter.map((job) => [job.key, job.label, job.due])).toEqual([
+      ["service:", "Serviced the filter", "ok"],
+    ]);
+    expect(jobs.media.map((job) => [job.key, job.label, job.due])).toEqual([
+      ["clean:sponge", "Cleaned Black sponge", "late"],
+      ["replace:carbon", "Replaced Carbon bag", "ok"],
+    ]);
+    expect(jobs.unscheduled.map((job) => [job.key, job.when])).toEqual([
+      ["replace:sponge", ""],
+      ["clean:carbon", ""],
+    ]);
+  });
+
+  it("ticks the jobs that are due or late", () => {
+    expect(dueKeys(careJobs(efx))).toEqual(["clean:sponge"]);
+    expect(dueKeys(careJobs(held))).toEqual(["inspect:", "clean:sponge"]);
+  });
+
+  it("offers quick picks that leave out held jobs and picks that add nothing", () => {
+    expect(carePresets(careJobs(efx))).toEqual([
+      { label: "Clean mechanical media", keys: ["clean:sponge"] },
+      { label: "Full service", keys: ["service:", "clean:sponge", "replace:carbon"] },
+    ]);
+    expect(carePresets(careJobs(held))).toEqual([
+      { label: "Inspect only", keys: ["inspect:"] },
+      { label: "Clean mechanical media", keys: ["inspect:", "clean:sponge"] },
+      { label: "Full service", keys: ["inspect:", "service:", "clean:sponge"] },
     ]);
   });
 
   it("sends what was done, the flow and the notes", () => {
-    expect(
-      checkArgs(efx, { "service:": true, "clean:sponge": true, "replace:sponge": false, flow: "" }),
-    ).toEqual({
+    expect(careArgs(efx, ["service:", "clean:sponge"], null, " ")).toEqual({
       filter_id: "efx",
       done: [{ care: "service" }, { care: "clean", media_id: "sponge" }],
     });
-    expect(checkArgs(efx, { flow: "weak", notes: "Slow" })).toEqual({
+    expect(careArgs(efx, [], "weak", " Slow ")).toEqual({
       filter_id: "efx",
       done: [],
       flow: "weak",
       notes: "Slow",
     });
+  });
+
+  it("sends back each job it lists, with its care and medium", () => {
+    const jobs = careJobs(efx);
+    const all = [...jobs.filter, ...jobs.media, ...jobs.unscheduled];
+    fc.assert(
+      fc.property(fc.subarray(all), (picked) => {
+        const done = careArgs(
+          efx,
+          picked.map((job) => job.key),
+          null,
+          "",
+        ).done as {
+          care: string;
+          media_id?: string;
+        }[];
+        expect(done.map((item) => `${item.care}:${item.media_id ?? ""}`)).toEqual(
+          picked.map((job) => job.key),
+        );
+      }),
+    );
+  });
+});
+
+describe("the filter a task is about", () => {
+  const fluval = { ...efx, id: "fx", name: "Fluval FX4" };
+
+  it("finds the filter a task names by a word of its name", () => {
+    expect(filterForTask("Inspect the EFX 400", [efx, fluval])?.id).toBe("efx");
+    expect(filterForTask("Clean the fluval sponges", [efx, fluval])?.id).toBe("fx");
+  });
+
+  it("takes the only filter when a task says filter", () => {
+    expect(filterForTask("Clean the filter", [efx])?.id).toBe("efx");
+    expect(filterForTask("Clean the filter", [efx, fluval])).toBeUndefined();
+    expect(filterForTask("Clean the filter", [{ ...efx, removed: "2026-11-30" }])).toBeUndefined();
+  });
+
+  it("ignores short or number-only words of a name and tasks that name no filter", () => {
+    expect(filterForTask("Dose 400 ml", [efx])).toBeUndefined();
+    expect(filterForTask("Trim plants", [efx])).toBeUndefined();
+    expect(filterForTask("Check filters", [efx])).toBeUndefined();
+  });
+
+  it("does not take a task about something else for filter care", () => {
+    const shrimp = { ...efx, id: "shrimp", name: "Shrimp sponge" };
+    expect(filterForTask("Feed the shrimp", [shrimp])).toBeUndefined();
+    expect(filterForTask("Feed the shrimp", [{ ...shrimp, name: "Shrimp" }])).toBeUndefined();
+    expect(filterForTask("Rinse the shrimp", [{ ...shrimp, name: "Shrimp" }])?.id).toBe("shrimp");
+    expect(filterForTask("Rinse the shrimp sponge", [shrimp])?.id).toBe("shrimp");
+    expect(filterForTask("", [{ ...shrimp, name: "--" }])).toBeUndefined();
+  });
+
+  it("tells filters apart by the word only one of them has", () => {
+    const sponge = { ...efx, id: "sponge", name: "Sponge filter" };
+    const canister = { ...efx, id: "canister", name: "Canister filter" };
+    expect(filterForTask("Clean the sponge filter", [sponge, canister])?.id).toBe("sponge");
+    expect(filterForTask("Rinse the sponge", [sponge, canister])?.id).toBe("sponge");
+    expect(filterForTask("Clean the filter", [sponge, canister])).toBeUndefined();
+  });
+
+  it("takes the longest name when one name holds another", () => {
+    const short = { ...efx, id: "short", name: "EFX" };
+    const long = { ...efx, id: "long", name: "EFX 400" };
+    expect(filterForTask("Inspect the EFX 400", [short, long])?.id).toBe("long");
+    expect(filterForTask("Inspect the EFX", [short, long])?.id).toBe("short");
+  });
+
+  it("finds a filter a care task names by a word of its name", () => {
+    expect(filterForTask("Wash the EFX floss", [efx])?.id).toBe("efx");
+    expect(filterForTask("EFX prefilter", [efx])?.id).toBe("efx");
+    expect(filterForTask("Check the light", [{ ...efx, name: "Light" }])).toBeUndefined();
+  });
+
+  it("names a filter by its own word before a care word in another filter's name", () => {
+    const sponge = { ...efx, id: "sponge", name: "Sponge filter" };
+    expect(filterForTask("Rinse the EFX sponge", [sponge, efx])?.id).toBe("efx");
+    expect(filterForTask("Rinse the sponge", [sponge, efx])?.id).toBe("sponge");
+  });
+
+  it("finds the filter a care task names among filters with their own names", () => {
+    const word = fc
+      .stringMatching(/^[a-z]{3,6}$/)
+      .filter((text) => !["filter", "the"].includes(text));
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(word, { minLength: 1, maxLength: 4 }),
+        fc.nat(),
+        fc.boolean(),
+        fc.constantFrom("Clean", "Rinse", "Inspect", "Service"),
+        (names, pick, suffix, verb) => {
+          const filters = names.map((name) => ({
+            ...efx,
+            id: name,
+            name: suffix ? `${name} filter` : name,
+          }));
+          const target = filters[pick % filters.length] as TankFilter;
+          expect(filterForTask(`${verb} the ${target.name}`, filters)?.id).toBe(target.id);
+        },
+      ),
+    );
+  });
+
+  it("finds a filter by its name in any case, wherever it sits in the task", () => {
+    fc.assert(
+      fc.property(
+        fc.string({ unit: fc.constantFrom("a", "b", " ", "1", ".") }),
+        fc.string({ unit: fc.constantFrom("a", "b", " ", "1", ".") }),
+        fc.boolean(),
+        (before, after, upper) => {
+          const name = upper ? efx.name.toUpperCase() : efx.name.toLowerCase();
+          expect(filterForTask(`${before} ${name} ${after}`, [efx, fluval])?.id).toBe("efx");
+        },
+      ),
+    );
   });
 });
 
