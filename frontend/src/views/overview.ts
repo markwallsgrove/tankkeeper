@@ -742,26 +742,18 @@ export class TkOverview extends TkView {
   }
 
   /**
-   * Record filter care, then complete the tasks it was for. Once the care is recorded the form
-   * closes even if a task fails to complete, so a second Save cannot record the care twice.
+   * Record filter care, then complete the tasks it was for. The form closes once the care is
+   * recorded, so a task that fails to complete leaves its error on the view, not a Save that would
+   * record the care twice.
    */
   private async recordCare(args: Values, tasks: readonly Task[]): Promise<boolean> {
-    const care = { recorded: false };
-    const done = await this.run(async (api) => {
-      await api.call("record_filter_check", args);
-      care.recorded = true;
-      for (const task of tasks) await api.call("complete_task", { task_id: task.id });
-    });
-    if (!care.recorded) return false;
-    this.changed();
-    if (!done) {
-      // Close the form first so Save cannot record the care again, then show the task's error on the view.
-      this.dialog = undefined;
-      const error = this.error;
-      void this.reload().then(() => {
-        this.error = error;
+    if (!(await this.run((api) => api.call("record_filter_check", args)))) return false;
+    if (tasks.length > 0) {
+      await this.run(async (api) => {
+        for (const task of tasks) await api.call("complete_task", { task_id: task.id });
       });
     }
+    this.changed();
     return true;
   }
 

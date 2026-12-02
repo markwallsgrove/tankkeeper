@@ -238,8 +238,15 @@ describe("the filter a task is about", () => {
   });
 
   it("finds a filter a care task names by a word of its name", () => {
-    expect(filterForTask("Check the EFX flow", [efx])?.id).toBe("efx");
+    expect(filterForTask("Wash the EFX floss", [efx])?.id).toBe("efx");
     expect(filterForTask("EFX prefilter", [efx])?.id).toBe("efx");
+    expect(filterForTask("Check the light", [{ ...efx, name: "Light" }])).toBeUndefined();
+  });
+
+  it("names a filter by its own word before a care word in another filter's name", () => {
+    const sponge = { ...efx, id: "sponge", name: "Sponge filter" };
+    expect(filterForTask("Rinse the EFX sponge", [sponge, efx])?.id).toBe("efx");
+    expect(filterForTask("Rinse the sponge", [sponge, efx])?.id).toBe("sponge");
   });
 
   it("finds the filter a care task names among filters with their own names", () => {

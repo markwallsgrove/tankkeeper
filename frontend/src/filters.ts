@@ -297,18 +297,14 @@ const CARE_WORDS = new Set([
   "filter",
   "prefilter",
   "canister",
-  "check",
   "inspect",
   "service",
   "clean",
   "rinse",
   "wash",
   "replace",
-  "flow",
   "media",
   "floss",
-  "pad",
-  "pads",
   "sponge",
   "sponges",
   "impeller",
@@ -318,17 +314,36 @@ function words(text: string): string[] {
   return text.toLowerCase().match(WORD) ?? [];
 }
 
-function nameWords(filter: TankFilter): string[] {
-  return words(filter.name).filter(
+function nameWords(name: readonly string[]): string[] {
+  return name.filter(
     (word) => word.length >= MIN_NAME_WORD && LETTER.test(word) && word !== "filter",
+  );
+}
+
+/** The one filter that has a word of the task no other filter's name has, among the words allowed. */
+function namedBy(
+  names: ReadonlyMap<TankFilter, string[]>,
+  said: readonly string[],
+  allowed: (word: string) => boolean,
+): TankFilter[] {
+  const counts = new Map<string, number>();
+  for (const name of names.values()) {
+    for (const word of new Set(name)) counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  return [...names].flatMap(([filter, name]) =>
+    name.some((word) => allowed(word) && counts.get(word) === 1 && said.includes(word))
+      ? [filter]
+      : [],
   );
 }
 
 /**
  * The filter a task is about, or undefined when unsure. A task names a filter by its whole name,
- * taking the longest when one name holds another ("EFX 400" over "EFX"), or, in a task about filter
- * care, by a word of the name no other filter has ("Rinse the sponge"). With one filter, a task that
- * says "filter" is about it. A one-word name in a task with no care word ("Feed the shrimp") is not.
+ * taking the longest when one name holds another ("EFX 400" over "EFX"). In a task about filter
+ * care, a word of the name no other filter has also names it ("Rinse the EFX"), a care word in the
+ * name only when no other word does ("Rinse the sponge" for "Sponge filter"). With one filter, a
+ * care task that says "filter" is about it. A one-word name in a task with no care word ("Feed the
+ * shrimp") is not.
  */
 export function filterForTask(
   text: string,
@@ -339,24 +354,19 @@ export function filterForTask(
   const care = said.some((word) => CARE_WORDS.has(word));
   const spoken = ` ${said.join(" ")} `;
   const whole = active
-    .map((filter) => ({ filter, length: words(filter.name).length }))
-    .filter(
-      ({ filter, length }) => length > 0 && spoken.includes(` ${words(filter.name).join(" ")} `),
-    )
-    .filter(({ length }) => care || length > 1);
-  const longest = Math.max(0, ...whole.map(({ length }) => length));
-  const best = whole.filter(({ length }) => length === longest);
+    .map((filter) => ({ filter, name: words(filter.name) }))
+    .filter(({ name }) => name.length > (care ? 0 : 1) && spoken.includes(` ${name.join(" ")} `));
+  const longest = Math.max(0, ...whole.map(({ name }) => name.length));
+  const best = whole.filter(({ name }) => name.length === longest);
   if (best.length === 1) return best[0]?.filter;
   if (!care) return undefined;
-  const counts = new Map<string, number>();
-  for (const filter of active) {
-    for (const word of new Set(nameWords(filter))) counts.set(word, (counts.get(word) ?? 0) + 1);
+  const names = new Map(active.map((filter) => [filter, nameWords(words(filter.name))]));
+  for (const allowed of [(word: string) => !CARE_WORDS.has(word), () => true]) {
+    const named = namedBy(names, said, allowed);
+    if (named.length === 1) return named[0];
+    if (named.length > 1) return undefined;
   }
-  const named = active.filter((filter) =>
-    nameWords(filter).some((word) => counts.get(word) === 1 && said.includes(word)),
-  );
-  if (named.length === 1) return named[0];
-  if (named.length === 0 && active.length === 1 && said.includes("filter")) return active[0];
+  if (active.length === 1 && said.includes("filter")) return active[0];
   return undefined;
 }
 
