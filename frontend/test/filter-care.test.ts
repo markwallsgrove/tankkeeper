@@ -55,6 +55,17 @@ describe("tk-filter-care", () => {
     expect(ticked(element)).toEqual(["clean:sponge"]);
   });
 
+  it("drops the ticks of jobs a reload holds or takes away", async () => {
+    const [sponge, service, carbon] = efx.care as [CareItem, CareItem, CareItem];
+    const element = await form();
+    element.ticked = new Set(["clean:sponge", "service:", "replace:carbon"]);
+    await settle(element);
+    element.filter = { ...efx, care: [sponge, { ...service, due: "held" }, carbon] };
+    await settle(element);
+    expect(ticked(element)).toEqual(["clean:sponge", "replace:carbon"]);
+    expect(text(find(element, ".summary"))).toBe("2 jobs");
+  });
+
   it("disables a held job and says why", async () => {
     const [sponge, service, carbon] = efx.care as [CareItem, CareItem, CareItem];
     const element = await form({
@@ -77,7 +88,7 @@ describe("tk-filter-care", () => {
   });
 
   it("sends the ticked jobs, the flow and the notes, and names the task it completes", async () => {
-    const element = await form({ task: "Inspect the EFX 400" });
+    const element = await form({ tasks: ["Inspect the EFX 400"] });
     const sent = saved(element);
     const box = find(element, "[data-job='clean:carbon'] input") as HTMLInputElement;
     box.checked = true;

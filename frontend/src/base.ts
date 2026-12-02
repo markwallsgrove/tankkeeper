@@ -274,7 +274,8 @@ export interface FormDialog {
 export interface CareDialog {
   key: string;
   filter: TankFilter;
-  task?: string;
+  /** The texts of the tasks that saving completes. */
+  tasks: readonly string[];
   /** Save record_filter_check's arguments. The dialog closes once this returns true. */
   save: (args: Values) => Promise<boolean>;
 }
@@ -415,7 +416,7 @@ export abstract class TkView extends LitElement {
     >
       <tk-filter-care
         .filter=${dialog.filter}
-        .task=${dialog.task}
+        .tasks=${dialog.tasks}
         .busy=${this.busy}
         .error=${this.error}
         @tk-save=${async (event: CustomEvent<Values>) => {

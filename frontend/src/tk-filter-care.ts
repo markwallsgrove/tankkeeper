@@ -29,7 +29,7 @@ function sameKeys(left: readonly string[], right: ReadonlySet<string>): boolean 
 export class TkFilterCare extends LitElement {
   static override properties = {
     filter: { attribute: false },
-    task: { attribute: false },
+    tasks: { attribute: false },
     busy: { type: Boolean },
     error: { attribute: false },
     ticked: { state: true },
@@ -38,8 +38,8 @@ export class TkFilterCare extends LitElement {
   };
 
   declare filter: TankFilter | undefined;
-  /** The text of the task that saving completes, if any. */
-  declare task: string | undefined;
+  /** The texts of the tasks that saving completes. */
+  declare tasks: readonly string[];
   declare busy: boolean;
   declare error: string;
   declare ticked: ReadonlySet<string>;
@@ -49,7 +49,7 @@ export class TkFilterCare extends LitElement {
   constructor() {
     super();
     this.filter = undefined;
-    this.task = undefined;
+    this.tasks = [];
     this.busy = false;
     this.error = "";
     this.ticked = new Set();
@@ -196,11 +196,20 @@ export class TkFilterCare extends LitElement {
   ];
 
   protected override willUpdate(changed: PropertyValues): void {
-    // A reload hands in a new copy of the same filter: keep what was ticked unless the filter changed.
+    if (!changed.has("filter") || this.filter === undefined) return;
+    const jobs = careJobs(this.filter);
     const before = changed.get("filter") as TankFilter | undefined;
-    if (changed.has("filter") && this.filter !== undefined && before?.id !== this.filter.id) {
-      this.ticked = new Set(dueKeys(careJobs(this.filter)));
+    if (before?.id !== this.filter.id) {
+      this.ticked = new Set(dueKeys(jobs));
+      return;
     }
+    // A reload hands in a new copy of the same filter: keep the ticks of the jobs it can still take.
+    const open = new Set(
+      [...jobs.filter, ...jobs.media, ...jobs.unscheduled]
+        .filter((job) => job.due !== "held")
+        .map((job) => job.key),
+    );
+    this.ticked = new Set([...this.ticked].filter((key) => open.has(key)));
   }
 
   private toggle(key: string, on: boolean): void {
@@ -263,7 +272,9 @@ export class TkFilterCare extends LitElement {
     const parts = [
       count === 0 ? "" : `${String(count)} ${count === 1 ? "job" : "jobs"}`,
       this.flow === null ? "" : `flow ${this.flow}`,
-      this.task === undefined ? "" : `completes "${this.task}"`,
+      this.tasks.length === 0
+        ? ""
+        : `completes ${this.tasks.map((task) => `"${task}"`).join(", ")}`,
     ];
     const text = parts.filter((part) => part !== "").join(" · ");
     return text === "" ? "Tick what you did or pick the flow" : text;
@@ -278,7 +289,7 @@ export class TkFilterCare extends LitElement {
       <div class="group">
         <span class="heading">Quick pick</span>
         <div class="presets">
-          ${carePresets(filter, jobs).map(
+          ${carePresets(jobs).map(
             (preset) =>
               html`<button
                 type="button"

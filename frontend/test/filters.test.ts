@@ -1,4 +1,5 @@
 import fc from "fast-check";
+import type { TankFilter } from "../src/types";
 import { describe, expect, it } from "vitest";
 import {
   SUGGESTIONS,
@@ -146,11 +147,11 @@ describe("filter care form", () => {
   });
 
   it("offers quick picks that leave out held jobs and picks that add nothing", () => {
-    expect(carePresets(efx, careJobs(efx))).toEqual([
+    expect(carePresets(careJobs(efx))).toEqual([
       { label: "Clean mechanical media", keys: ["clean:sponge"] },
       { label: "Full service", keys: ["service:", "clean:sponge", "replace:carbon"] },
     ]);
-    expect(carePresets(held, careJobs(held))).toEqual([
+    expect(carePresets(careJobs(held))).toEqual([
       { label: "Inspect only", keys: ["inspect:"] },
       { label: "Clean mechanical media", keys: ["inspect:", "clean:sponge"] },
       { label: "Full service", keys: ["inspect:", "service:", "clean:sponge"] },
@@ -215,14 +216,53 @@ describe("the filter a task is about", () => {
   it("does not take a task about something else for filter care", () => {
     const shrimp = { ...efx, id: "shrimp", name: "Shrimp sponge" };
     expect(filterForTask("Feed the shrimp", [shrimp])).toBeUndefined();
+    expect(filterForTask("Feed the shrimp", [{ ...shrimp, name: "Shrimp" }])).toBeUndefined();
+    expect(filterForTask("Rinse the shrimp", [{ ...shrimp, name: "Shrimp" }])?.id).toBe("shrimp");
     expect(filterForTask("Rinse the shrimp sponge", [shrimp])?.id).toBe("shrimp");
+    expect(filterForTask("", [{ ...shrimp, name: "--" }])).toBeUndefined();
   });
 
   it("tells filters apart by the word only one of them has", () => {
     const sponge = { ...efx, id: "sponge", name: "Sponge filter" };
     const canister = { ...efx, id: "canister", name: "Canister filter" };
     expect(filterForTask("Clean the sponge filter", [sponge, canister])?.id).toBe("sponge");
+    expect(filterForTask("Rinse the sponge", [sponge, canister])?.id).toBe("sponge");
     expect(filterForTask("Clean the filter", [sponge, canister])).toBeUndefined();
+  });
+
+  it("takes the longest name when one name holds another", () => {
+    const short = { ...efx, id: "short", name: "EFX" };
+    const long = { ...efx, id: "long", name: "EFX 400" };
+    expect(filterForTask("Inspect the EFX 400", [short, long])?.id).toBe("long");
+    expect(filterForTask("Inspect the EFX", [short, long])?.id).toBe("short");
+  });
+
+  it("finds a filter a care task names by a word of its name", () => {
+    expect(filterForTask("Check the EFX flow", [efx])?.id).toBe("efx");
+    expect(filterForTask("EFX prefilter", [efx])?.id).toBe("efx");
+  });
+
+  it("finds the filter a care task names among filters with their own names", () => {
+    const word = fc
+      .stringMatching(/^[a-z]{3,6}$/)
+      .filter((text) => !["filter", "the"].includes(text));
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(word, { minLength: 1, maxLength: 4 }),
+        fc.nat(),
+        fc.boolean(),
+        fc.constantFrom("Clean", "Rinse", "Inspect", "Service"),
+        (names, pick, suffix, verb) => {
+          const filters = names.map((name) => ({
+            ...efx,
+            id: name,
+            name: suffix ? `${name} filter` : name,
+          }));
+          const target = filters[pick % filters.length] as TankFilter;
+          expect(filterForTask(`${verb} the ${target.name}`, filters)?.id).toBe(target.id);
+        },
+      ),
+    );
   });
 
   it("finds a filter by its name in any case, wherever it sits in the task", () => {

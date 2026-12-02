@@ -1100,6 +1100,7 @@ export class TkTank extends TkView {
       ${this.careDialog({
         key: `care:${filter.id}`,
         filter,
+        tasks: [],
         save: (args) => this.saveRecord("record_filter_check", args),
       })}
       ${this.formDialog({

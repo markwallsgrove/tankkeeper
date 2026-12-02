@@ -753,13 +753,15 @@ export class TkOverview extends TkView {
       for (const task of tasks) await api.call("complete_task", { task_id: task.id });
     });
     if (!care.recorded) return false;
-    // Closing the form shows a task's error on the view, under the care that is now recorded.
-    if (!done) {
-      const error = this.error;
-      await this.reload();
-      this.error = error;
-    }
     this.changed();
+    if (!done) {
+      // Close the form first so Save cannot record the care again, then show the task's error on the view.
+      this.dialog = undefined;
+      const error = this.error;
+      void this.reload().then(() => {
+        this.error = error;
+      });
+    }
     return true;
   }
 
@@ -808,7 +810,7 @@ export class TkOverview extends TkView {
       ${this.careDialog({
         key,
         filter,
-        task: task.text,
+        tasks: [task.text],
         save: (args) => this.recordCare(args, [task]),
       })}`;
   }
@@ -972,7 +974,7 @@ export class TkOverview extends TkView {
     ${this.careDialog({
       key,
       filter,
-      task: tasks.length === 0 ? undefined : tasks.map((task) => task.text).join('", "'),
+      tasks: tasks.map((task) => task.text),
       save: (args) => this.recordCare(args, tasks),
     })}`;
   }

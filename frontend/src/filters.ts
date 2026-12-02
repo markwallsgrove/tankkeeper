@@ -179,6 +179,8 @@ export interface CareJob {
   /** How far off it is, "In 14 days" or "Due today"; empty for a job with no schedule. */
   when: string;
   due: CareDue | "unscheduled";
+  /** Whether it cleans mechanical media, for the "Clean mechanical media" quick pick. */
+  mechanical: boolean;
 }
 
 /** The form's jobs: the filter's own, the media's in flow order, then media jobs with no schedule. */
@@ -205,12 +207,13 @@ function jobKey(care: CareKind, mediaId: string | null): string {
   return `${care}:${mediaId ?? ""}`;
 }
 
-function scheduled(item: CareItem, label: string): CareJob {
+function scheduled(item: CareItem, label: string, mechanical: boolean): CareJob {
   return {
     key: jobKey(item.care, item.media_id),
     label,
     when: dueChip(item),
     due: item.due,
+    mechanical,
   };
 }
 
@@ -221,16 +224,19 @@ export function careJobs(filter: TankFilter): CareJobs {
   const jobs: CareJobs = { filter: [], media: [], unscheduled: [] };
   for (const care of ["inspect", "service"] as const) {
     const item = find(care, null);
-    if (item !== undefined) jobs.filter.push(scheduled(item, `${DONE_VERBS[care]} the filter`));
+    if (item !== undefined)
+      jobs.filter.push(scheduled(item, `${DONE_VERBS[care]} the filter`, false));
   }
   for (const media of filter.media) {
     for (const care of ["clean", "replace"] as const) {
       const label = `${DONE_VERBS[care]} ${media.name}`;
+      const mechanical = care === "clean" && media.kind === "mechanical";
       const item = find(care, media.id);
       if (item === undefined) {
-        jobs.unscheduled.push({ key: jobKey(care, media.id), label, when: "", due: "unscheduled" });
+        const key = jobKey(care, media.id);
+        jobs.unscheduled.push({ key, label, when: "", due: "unscheduled", mechanical });
       } else {
-        jobs.media.push(scheduled(item, label));
+        jobs.media.push(scheduled(item, label, mechanical));
       }
     }
   }
@@ -245,19 +251,14 @@ export function dueKeys(jobs: CareJobs): string[] {
 }
 
 /** Quick picks for the usual visits, each left out when it ticks nothing new. */
-export function carePresets(filter: TankFilter, jobs: CareJobs): CarePreset[] {
+export function carePresets(jobs: CareJobs): CarePreset[] {
   const open = [...jobs.filter, ...jobs.media].filter((job) => job.due !== "held");
   const inspect = open.filter((job) => job.key === jobKey("inspect", null)).map((job) => job.key);
-  const mechanical = new Set(
-    filter.media
-      .filter((media) => media.kind === "mechanical")
-      .map((media) => jobKey("clean", media.id)),
-  );
   const presets: CarePreset[] = [
     { label: "Inspect only", keys: inspect },
     {
       label: "Clean mechanical media",
-      keys: [...inspect, ...open.filter((job) => mechanical.has(job.key)).map((job) => job.key)],
+      keys: [...inspect, ...open.filter((job) => job.mechanical).map((job) => job.key)],
     },
     { label: "Full service", keys: open.map((job) => job.key) },
   ];
@@ -291,17 +292,23 @@ const WORD = /[a-z0-9]+/g;
 const LETTER = /[a-z]/;
 /** Shorter name words, like "a" or "2", say too little to tie a task to a filter. */
 const MIN_NAME_WORD = 3;
-/** Words that say a task is filter care, so a word of a filter's name in it is about the filter. */
+/** Words that say a task is filter care. */
 const CARE_WORDS = new Set([
   "filter",
+  "prefilter",
   "canister",
+  "check",
   "inspect",
   "service",
   "clean",
   "rinse",
   "wash",
   "replace",
+  "flow",
   "media",
+  "floss",
+  "pad",
+  "pads",
   "sponge",
   "sponges",
   "impeller",
@@ -311,16 +318,17 @@ function words(text: string): string[] {
   return text.toLowerCase().match(WORD) ?? [];
 }
 
-function nameWords(filter: TankFilter): Set<string> {
-  return new Set(
-    words(filter.name).filter((word) => word.length >= MIN_NAME_WORD && LETTER.test(word)),
+function nameWords(filter: TankFilter): string[] {
+  return words(filter.name).filter(
+    (word) => word.length >= MIN_NAME_WORD && LETTER.test(word) && word !== "filter",
   );
 }
 
 /**
- * The filter a task is about, or undefined when unsure: the one whose whole name is in the task,
- * else the one with a word of its name no other filter has in a task about filter care
- * ("Inspect the EFX 400"), else the only filter when the task says "filter".
+ * The filter a task is about, or undefined when unsure. A task names a filter by its whole name,
+ * taking the longest when one name holds another ("EFX 400" over "EFX"), or, in a task about filter
+ * care, by a word of the name no other filter has ("Rinse the sponge"). With one filter, a task that
+ * says "filter" is about it. A one-word name in a task with no care word ("Feed the shrimp") is not.
  */
 export function filterForTask(
   text: string,
@@ -328,18 +336,24 @@ export function filterForTask(
 ): TankFilter | undefined {
   const active = filters.filter((filter) => filter.removed === null);
   const said = words(text);
+  const care = said.some((word) => CARE_WORDS.has(word));
   const spoken = ` ${said.join(" ")} `;
-  const whole = active.filter((filter) => spoken.includes(` ${words(filter.name).join(" ")} `));
-  if (whole.length === 1) return whole[0];
-  if (!said.some((word) => CARE_WORDS.has(word))) return undefined;
+  const whole = active
+    .map((filter) => ({ filter, length: words(filter.name).length }))
+    .filter(
+      ({ filter, length }) => length > 0 && spoken.includes(` ${words(filter.name).join(" ")} `),
+    )
+    .filter(({ length }) => care || length > 1);
+  const longest = Math.max(0, ...whole.map(({ length }) => length));
+  const best = whole.filter(({ length }) => length === longest);
+  if (best.length === 1) return best[0]?.filter;
+  if (!care) return undefined;
   const counts = new Map<string, number>();
   for (const filter of active) {
-    for (const word of nameWords(filter)) counts.set(word, (counts.get(word) ?? 0) + 1);
+    for (const word of new Set(nameWords(filter))) counts.set(word, (counts.get(word) ?? 0) + 1);
   }
   const named = active.filter((filter) =>
-    [...nameWords(filter)].some(
-      (word) => counts.get(word) === 1 && !CARE_WORDS.has(word) && said.includes(word),
-    ),
+    nameWords(filter).some((word) => counts.get(word) === 1 && said.includes(word)),
   );
   if (named.length === 1) return named[0];
   if (named.length === 0 && active.length === 1 && said.includes("filter")) return active[0];
