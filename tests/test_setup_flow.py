@@ -99,7 +99,7 @@ async def test_every_step_is_saved_as_one_panel_change(hass: HomeAssistant, plug
         {"notify": ["mobile_app_phone"], "task_time": "08:00:00", "dose_time": "12:00:00", "resend_time": "21:00:00"},
     )
     assert result["step_id"] == "claude"
-    assert result["menu_options"] == ["set_claude", "finish"]
+    assert result["menu_options"] == ["cloud", "set_claude", "finish"]
     result = await _fill(
         hass, await _pick(hass, result, "set_claude"), {"review_on": ["status"], "comments": True, "daily_cap": 2}
     )

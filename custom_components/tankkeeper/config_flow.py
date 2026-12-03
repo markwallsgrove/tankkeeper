@@ -4,7 +4,10 @@ The options change the tank, the tap water, the products, the contents, the remi
 Claude, the camera and the lights.
 """
 
+import asyncio
 from collections.abc import Mapping
+from dataclasses import replace
+from datetime import date
 from typing import Any, cast
 
 from homeassistant.config_entries import (
@@ -16,6 +19,7 @@ from homeassistant.config_entries import (
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
     ConversationAgentSelector,
@@ -34,11 +38,32 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
     TimeSelector,
 )
+from homeassistant.util import dt as dt_util
 from homeassistant.util.ulid import ulid_now
 import probatio as p
 
-from .claude import AI_TASK_DOMAIN, CLAUDE_ID, EVENT_TRIGGERS, MAX_DAILY_CAP, ClaudeSettings, check_settings, triggers
-from .const import CONF_DOSING_VOLUME, CONF_SETUP, CONF_TANK_NAME, CONF_VOLUME, DOMAIN
+from .claude import (
+    AI_TASK_DOMAIN,
+    CLAUDE_ID,
+    EVENT_TRIGGERS,
+    MAX_DAILY_CAP,
+    ClaudeSettings,
+    Model,
+    check_settings,
+    triggers,
+)
+from .cloud import (
+    CloudError,
+    CloudLink,
+    DeviceCode,
+    Installation,
+    LinkDeniedError,
+    LinkExpiredError,
+    async_revoke,
+    async_start,
+    async_wait,
+)
+from .const import CONF_CLOUD, CONF_DOSING_VOLUME, CONF_SETUP, CONF_TANK_NAME, CONF_VOLUME, DOMAIN
 from .domain import (
     TANK_ID,
     WATER_ID,
@@ -90,6 +115,8 @@ CONF_REVIEW_ON = "review_on"
 CONF_COMMENTS = "comments"
 CONF_DAILY_TIME = "daily_time"
 CONF_DAILY_CAP = "daily_cap"
+CONF_CHAT_MODEL = "chat_model"
+CONF_REVIEW_MODEL = "review_model"
 CONF_CONTROL = "control"
 CONF_ON = "on"
 CONF_OFF = "off"
@@ -118,6 +145,7 @@ PRODUCT_VALUES = ("name", "purpose", "label_dose", "your_dose", "notes", "links"
 CONF_PRODUCT_ID = "product_id"
 CONF_CONTENT_ID = "content_id"
 NONE_ADDED = "-"
+LINK_FAILED_OPTIONS = ["cloud", "claude"]
 
 VOLUME = NumberSelector(
     NumberSelectorConfig(min=1, max=100000, step=1, unit_of_measurement="L", mode=NumberSelectorMode.BOX)
@@ -253,6 +281,7 @@ class TankkeeperConfigFlow(ConfigFlow, domain=DOMAIN):
         self._targets: list[list[Any]] = []
         self._products: list[str] = []
         self._contents: list[str] = []
+        self._link = _Link()
 
     @staticmethod
     @callback
@@ -367,14 +396,46 @@ class TankkeeperConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_claude(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Offer to choose the agent TankKeeper chats through, and when Claude reviews the tank."""
-        return self.async_show_menu(step_id="claude", menu_options=["set_claude", "finish"])
+        """Offer TankKeeper Cloud, or the agent of the owner's own Anthropic integration."""
+        return self.async_show_menu(step_id="claude", menu_options=["cloud", "set_claude", "finish"])
+
+    async def async_step_cloud(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Get a new code for the owner to approve on tank-keeper.com."""
+        self._link = _Link()
+        return await self.async_step_link()
+
+    async def async_step_link(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Show the code while waiting for the owner to approve it."""
+        return await self._link.async_step(self, self._tank[CONF_TANK_NAME])
+
+    async def async_step_link_expired(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The code ran out."""
+        return self.async_show_menu(step_id="link_expired", menu_options=LINK_FAILED_OPTIONS)
+
+    async def async_step_link_denied(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The owner turned the link down."""
+        return self.async_show_menu(step_id="link_denied", menu_options=LINK_FAILED_OPTIONS)
+
+    async def async_step_link_failed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """TankKeeper Cloud could not be reached."""
+        return self.async_show_menu(step_id="link_failed", menu_options=LINK_FAILED_OPTIONS)
+
+    async def async_step_cloud_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The models and the reviews, once the tank is linked."""
+        if user_input is not None:
+            try:
+                settings = _cloud_from(user_input, ClaudeSettings())
+            except TankkeeperError as err:
+                return _cloud_form(self, user_input, err)
+            self._add(Collection.SETTINGS, CLAUDE_ID, settings.to_json())
+            return await self.async_step_finish()
+        return _cloud_form(self, _claude_values(ClaudeSettings()))
 
     async def async_step_set_claude(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """The agent, the AI task entity and the reviews."""
         if user_input is not None:
             try:
-                settings = _claude_from(user_input)
+                settings = _claude_from(user_input, ClaudeSettings())
                 check_settings(self.hass, settings)
             except TankkeeperError as err:
                 return _claude_form(self, "set_claude", user_input, err)
@@ -387,6 +448,8 @@ class TankkeeperConfigFlow(ConfigFlow, domain=DOMAIN):
         data = dict(self._tank)
         if self._targets:
             data[CONF_SETUP] = self._targets
+        if self._link.installation is not None:
+            data[CONF_CLOUD] = _linked_today(self._link.installation).to_json()
         return self.async_create_entry(title=self._tank[CONF_TANK_NAME], data=data)
 
     def _name_required(self, step_id: str, schema: p.Schema, user_input: dict[str, Any]) -> ConfigFlowResult:
@@ -448,6 +511,7 @@ class TankkeeperOptionsFlow(OptionsFlow):
         """No light, product or contents item is picked yet."""
         self._light_id: str | None = None
         self._record_id: str | None = None
+        self._link = _Link()
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show what can be changed. The light steps show only when a light is set."""
@@ -760,19 +824,108 @@ class TankkeeperOptionsFlow(OptionsFlow):
         return self.async_show_form(step_id="remove_light", data_schema=self._pick_light())
 
     async def async_step_claude(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
-        """Show the Claude settings, and store them through the service layer."""
+        """With a link, what can change about it. Without, TankKeeper Cloud or the owner's Anthropic integration."""
+        link = self._cloud_link()
+        if link is None:
+            return self.async_show_menu(step_id="claude", menu_options=["set_claude", "cloud"])
+        return self.async_show_menu(
+            step_id="cloud_linked",
+            menu_options=["cloud_settings", "use_integration", "unlink"],
+            description_placeholders={"since": _day(link.linked_on)},
+        )
+
+    # HA needs a step for each menu shown; the linked menu is the claude step with a link.
+    async_step_cloud_linked = async_step_claude
+
+    async def async_step_set_claude(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Show the agent and review settings, and store them through the service layer."""
         service = self._service()
         if user_input is None:
-            return _claude_form(self, "claude", _claude_values(service.claude()))
+            return _claude_form(self, "set_claude", _claude_values(service.claude()))
         try:
             await service.async_set(
-                service.claude_targets(_claude_from(user_input)), _panel(), "Change the Claude settings"
+                service.claude_targets(_claude_from(user_input, service.claude())),
+                _panel(),
+                "Change the Claude settings",
             )
         except NothingToChangeError:
             return self.async_abort(reason="nothing_changed")
         except TankkeeperError as err:
-            return _claude_form(self, "claude", user_input, err)
+            return _claude_form(self, "set_claude", user_input, err)
         return self.async_create_entry(data={})
+
+    async def async_step_cloud(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Get a new code for the owner to approve on tank-keeper.com."""
+        self._link = _Link()
+        return await self.async_step_link()
+
+    async def async_step_link(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Show the code while waiting for the owner to approve it."""
+        return await self._link.async_step(self, self.config_entry.title)
+
+    async def async_step_link_expired(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The code ran out."""
+        return self.async_show_menu(step_id="link_expired", menu_options=LINK_FAILED_OPTIONS)
+
+    async def async_step_link_denied(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The owner turned the link down."""
+        return self.async_show_menu(step_id="link_denied", menu_options=LINK_FAILED_OPTIONS)
+
+    async def async_step_link_failed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """TankKeeper Cloud could not be reached."""
+        return self.async_show_menu(step_id="link_failed", menu_options=LINK_FAILED_OPTIONS)
+
+    async def async_step_cloud_settings(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The models and the reviews. A new link is kept even when they stay the same."""
+        service = self._service()
+        if user_input is None:
+            return _cloud_form(self, _claude_values(service.claude()))
+        installation = self._link.installation
+        try:
+            targets = service.claude_targets(_cloud_from(user_input, service.claude()))
+        except NothingToChangeError:
+            if installation is None:
+                return self.async_abort(reason="nothing_changed")
+            targets = []
+        except TankkeeperError as err:
+            return _cloud_form(self, user_input, err)
+        if targets:
+            await service.async_set(targets, _panel(), "Change the Claude settings")
+        if installation is not None:
+            self._set_link(_linked_today(installation).to_json())
+        return self.async_create_entry(data={})
+
+    async def async_step_use_integration(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Unlink TankKeeper Cloud, then choose the agent of the owner's Anthropic integration."""
+        if (error := await self._async_unlink()) is not None:
+            return self.async_abort(reason="cloud_error", description_placeholders={"error": error})
+        return await self.async_step_set_claude()
+
+    async def async_step_unlink(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Revoke this tank's key and forget it. Chat and reviews stop until the tank is linked again."""
+        if (error := await self._async_unlink()) is not None:
+            return self.async_abort(reason="cloud_error", description_placeholders={"error": error})
+        return self.async_create_entry(data={})
+
+    def _cloud_link(self) -> CloudLink | None:
+        return CloudLink.from_json(self.config_entry.data.get(CONF_CLOUD))
+
+    def _set_link(self, link: dict[str, str] | None) -> None:
+        data = {key: value for key, value in self.config_entry.data.items() if key != CONF_CLOUD}
+        if link is not None:
+            data[CONF_CLOUD] = link
+        self.hass.config_entries.async_update_entry(self.config_entry, data=data)
+
+    async def _async_unlink(self) -> str | None:
+        """Revoke the key, then forget it. The reason it can't be revoked, when it can't."""
+        link = self._cloud_link()
+        if link is not None:
+            try:
+                await async_revoke(async_get_clientsession(self.hass), link.installation.key)
+            except CloudError as err:
+                return str(err)
+        self._set_link(None)
+        return None
 
     async def async_step_camera(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Show the camera settings, and store them through the service layer."""
@@ -869,25 +1022,84 @@ def _reminders_from(user_input: dict[str, Any]) -> Reminders:
     )
 
 
+REVIEW_FIELDS = {
+    p.Required(CONF_REVIEW_ON): SelectSelector(
+        SelectSelectorConfig(
+            options=[trigger.value for trigger in EVENT_TRIGGERS],
+            multiple=True,
+            mode=SelectSelectorMode.LIST,
+            translation_key=CONF_REVIEW_ON,
+        )
+    ),
+    p.Required(CONF_COMMENTS): BooleanSelector(),
+    p.Optional(CONF_DAILY_TIME): TimeSelector(),
+    p.Required(CONF_DAILY_CAP): NumberSelector(
+        NumberSelectorConfig(min=0, max=MAX_DAILY_CAP, step=1, mode=NumberSelectorMode.BOX)
+    ),
+}
 CLAUDE_SCHEMA = p.Schema(
     {
         p.Optional(CONF_AGENT): ConversationAgentSelector(),
         p.Optional(CONF_AI_TASK): EntitySelector(EntitySelectorConfig(domain=AI_TASK_DOMAIN)),
-        p.Required(CONF_REVIEW_ON): SelectSelector(
-            SelectSelectorConfig(
-                options=[trigger.value for trigger in EVENT_TRIGGERS],
-                multiple=True,
-                mode=SelectSelectorMode.LIST,
-                translation_key=CONF_REVIEW_ON,
-            )
-        ),
-        p.Required(CONF_COMMENTS): BooleanSelector(),
-        p.Optional(CONF_DAILY_TIME): TimeSelector(),
-        p.Required(CONF_DAILY_CAP): NumberSelector(
-            NumberSelectorConfig(min=0, max=MAX_DAILY_CAP, step=1, mode=NumberSelectorMode.BOX)
-        ),
+        **REVIEW_FIELDS,
     }
 )
+MODEL_SELECTOR = SelectSelector(
+    SelectSelectorConfig(
+        options=[model.value for model in Model], mode=SelectSelectorMode.DROPDOWN, translation_key="model"
+    )
+)
+CLOUD_SCHEMA = p.Schema(
+    {p.Required(CONF_CHAT_MODEL): MODEL_SELECTOR, p.Required(CONF_REVIEW_MODEL): MODEL_SELECTOR, **REVIEW_FIELDS}
+)
+
+
+class _Link:
+    """A device sign-in in progress: the code shown, the poll for its answer, and the installation it gave."""
+
+    def __init__(self) -> None:
+        """No code yet."""
+        self.code: DeviceCode | None = None
+        self.task: asyncio.Task[Installation] | None = None
+        self.installation: Installation | None = None
+
+    async def async_step(self, flow: ConfigFlow | OptionsFlow, tank_name: str) -> ConfigFlowResult:
+        """Show the code until the owner answers, then the next step: the settings, or why there is no link."""
+        if self.code is None or self.task is None:
+            session = async_get_clientsession(flow.hass)
+            try:
+                self.code = await async_start(session, f"Home Assistant ({tank_name})")
+            except CloudError:
+                return flow.async_show_menu(step_id="link_failed", menu_options=LINK_FAILED_OPTIONS)
+            self.task = flow.hass.async_create_task(async_wait(session, self.code))
+            # HA expects the progress first, even when the answer came at once.
+            return self._progress(flow, self.code, self.task)
+        if not self.task.done():
+            return self._progress(flow, self.code, self.task)
+        return flow.async_show_progress_done(next_step_id=self._answer(self.task))
+
+    @staticmethod
+    def _progress(
+        flow: ConfigFlow | OptionsFlow, code: DeviceCode, task: asyncio.Task[Installation]
+    ) -> ConfigFlowResult:
+        return flow.async_show_progress(
+            step_id="link",
+            progress_action="link",
+            progress_task=task,
+            description_placeholders={"code": code.user_code, "url": code.verification_uri_complete},
+        )
+
+    def _answer(self, task: asyncio.Task[Installation]) -> str:
+        self.task, self.code = None, None
+        try:
+            self.installation = task.result()
+        except LinkDeniedError:
+            return "link_denied"
+        except LinkExpiredError:
+            return "link_expired"
+        except CloudError:
+            return "link_failed"
+        return "cloud_settings"
 
 
 def _claude_form(
@@ -907,14 +1119,44 @@ def _claude_values(settings: ClaudeSettings) -> dict[str, Any]:
     return {key: value for key, value in settings.to_json().items() if value is not None}
 
 
-def _claude_from(user_input: dict[str, Any]) -> ClaudeSettings:
-    """The settings in the form. Raises InvalidInputError for a time that is not in HH:MM."""
+def _cloud_form(
+    flow: ConfigFlow | OptionsFlow, values: dict[str, Any], error: TankkeeperError | None = None
+) -> ConfigFlowResult:
+    """The models and reviews form for a linked tank, with the reason they can't be stored when there is one."""
+    return flow.async_show_form(
+        step_id="cloud_settings",
+        data_schema=flow.add_suggested_values_to_schema(CLOUD_SCHEMA, values),
+        errors=None if error is None else {"base": "invalid_claude"},
+        description_placeholders=None if error is None else {"error": error.message},
+    )
+
+
+def _cloud_from(user_input: dict[str, Any], current: ClaudeSettings) -> ClaudeSettings:
+    """The settings in the cloud form. Cloud calls need no agent or AI task entity, so both are cleared."""
+    return replace(
+        _claude_from(user_input, current),
+        chat_model=Model(user_input[CONF_CHAT_MODEL]),
+        review_model=Model(user_input[CONF_REVIEW_MODEL]),
+    )
+
+
+def _linked_today(installation: Installation) -> CloudLink:
+    return CloudLink(installation=installation, linked_on=dt_util.now().date())
+
+
+def _day(day: date) -> str:
+    return f"{day.day} {day:%b %Y}"
+
+
+def _claude_from(user_input: dict[str, Any], current: ClaudeSettings) -> ClaudeSettings:
+    """The settings in the form over the current ones. Raises InvalidInputError for a time that is not in HH:MM."""
     daily_time = user_input.get(CONF_DAILY_TIME)
     try:
         when = parse_time(daily_time) if daily_time else None
     except ValueError as err:
         raise InvalidInputError(str(err)) from None
-    return ClaudeSettings(
+    return replace(
+        current,
         agent=user_input.get(CONF_AGENT) or None,
         ai_task=user_input.get(CONF_AI_TASK) or None,
         review_on=triggers(user_input[CONF_REVIEW_ON]),

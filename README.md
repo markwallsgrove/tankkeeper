@@ -95,7 +95,7 @@ Saved. TankKeeper is live.
 ## 📋 Requirements
 
 - Home Assistant with the [Model Context Protocol](https://www.home-assistant.io/integrations/mcp_server/) integration, for Claude Code and Claude Desktop.
-- An [Anthropic API key](https://console.anthropic.com/), for Assist chat, review comments and photo checks. Optional: the panel, reminders and rules work without it.
+- An [Anthropic API key](https://console.anthropic.com/) or a [TankKeeper Cloud](https://tank-keeper.com) account, for Assist chat, review comments and photo checks. Optional: the panel, reminders and rules work without them.
 - [Tailscale](https://tailscale.com/), or another private way to reach Home Assistant, if you want to talk to it away from home.
 
 ## 📦 Installation

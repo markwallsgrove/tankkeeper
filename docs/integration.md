@@ -334,7 +334,9 @@ Open the integration and choose **Configure**. Changes made here apply straight 
 
 **Rules and status.** The stage (cycling or cycled) and the Watch and Act limit of each rule. Act must be at least as strict as Watch. Claude can propose the same with `set_rules` and `set_tank`.
 
-**Claude.** Claude can propose the same with `set_claude`. The models are set in the Anthropic integration: the chat model on its conversation agent, the review model on its AI task entity. The API key stays in the Anthropic integration.
+**Claude.** Choose how TankKeeper reaches Claude: your own Anthropic integration, or TankKeeper Cloud. With your own integration, Claude can propose the same with `set_claude`. The models are set in the Anthropic integration: the chat model on its conversation agent, the review model on its AI task entity. The API key stays in the Anthropic integration.
+
+**TankKeeper Cloud.** Choose **Use TankKeeper Cloud**, open the link shown, sign in on tank-keeper.com and enter the code. Home Assistant gets its key by itself; the code works for 15 minutes. The key stays in the config entry, never in the history or diagnostics. Once linked, **Configure > Claude** shows the chat and review models (Claude Haiku, Sonnet or Opus) and the review settings, and calls use your credits. **Switch to my Anthropic integration** or **Unlink TankKeeper Cloud** revokes the key; your credits stay on your account.
 
 | Option | Description |
 |---|---|

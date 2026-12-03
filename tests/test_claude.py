@@ -9,9 +9,9 @@ from homeassistant.helpers import entity_registry as er
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.tankkeeper.claude import CLAUDE_ID, MODEL_NOTE, ClaudeSettings, Trigger
+from custom_components.tankkeeper.claude import CLAUDE_ID, MODEL_NOTE, ClaudeSettings, Model, Trigger
 from custom_components.tankkeeper.domain import Collection, Source
-from custom_components.tankkeeper.service import TankkeeperService
+from custom_components.tankkeeper.service import Actor, TankkeeperService
 
 from .agents import AI_TASK, CLAUDE, SIMPLE, FakeClaude, add_simple_agent
 from .common import Caller, apply
@@ -23,6 +23,8 @@ DEFAULTS = {
     "comments": False,
     "daily_time": None,
     "daily_cap": 5,
+    "chat_model": "sonnet",
+    "review_model": "haiku",
 }
 
 
@@ -93,6 +95,8 @@ async def test_set_claude_is_a_proposal(call: Caller, claude: FakeClaude) -> Non
         "comments": True,
         "daily_time": "20:00",
         "daily_cap": 3,
+        "chat_model": "sonnet",
+        "review_model": "haiku",
         "chat_agent": CLAUDE,
         "model_note": MODEL_NOTE,
     }
@@ -109,6 +113,20 @@ async def test_set_claude_keeps_what_it_is_not_given_and_clears_what_is_empty(ca
     assert settings["comments"] is True
     await apply(call, await call.ok("set_claude", agent=None, reason="No agent"))
     assert (await call.ok("get_claude"))["agent"] is None
+
+
+async def test_set_claude_keeps_the_cloud_models(call: Caller, loaded_entry: MockConfigEntry) -> None:
+    service: TankkeeperService = loaded_entry.runtime_data
+    await service.async_set(
+        service.claude_targets(ClaudeSettings(chat_model=Model.OPUS, review_model=Model.SONNET)),
+        Actor(source=Source.PANEL, user_id=None, conversation_id=None),
+        "Choose the models",
+    )
+
+    await apply(call, await call.ok("set_claude", comments=True, reason="Comments on"))
+
+    settings = await call.ok("get_claude")
+    assert (settings["chat_model"], settings["review_model"], settings["comments"]) == ("opus", "sonnet", True)
 
 
 @pytest.mark.parametrize(
@@ -147,7 +165,8 @@ def test_stored_settings_fill_in_defaults() -> None:
 
 async def _options_form(hass: HomeAssistant, entry: MockConfigEntry) -> ConfigFlowResult:
     menu = await hass.config_entries.options.async_init(entry.entry_id)
-    return await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": "claude"})
+    menu = await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": "claude"})
+    return await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": "set_claude"})
 
 
 def _suggested(form: ConfigFlowResult) -> dict[str, object]:
@@ -159,7 +178,7 @@ def _suggested(form: ConfigFlowResult) -> dict[str, object]:
 async def test_options_suggest_the_claude_settings(hass: HomeAssistant, loaded_entry: MockConfigEntry) -> None:
     form = await _options_form(hass, loaded_entry)
 
-    assert form["step_id"] == "claude"
+    assert form["step_id"] == "set_claude"
     assert _suggested(form) == {"review_on": ["test", "task", "status"], "comments": False, "daily_cap": 5}
 
 

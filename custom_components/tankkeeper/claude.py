@@ -48,9 +48,17 @@ class Trigger(StrEnum):
 EVENT_TRIGGERS = (Trigger.TEST, Trigger.TASK, Trigger.STATUS)
 
 
+class Model(StrEnum):
+    """A Claude model TankKeeper Cloud calls."""
+
+    HAIKU = "haiku"
+    SONNET = "sonnet"
+    OPUS = "opus"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ClaudeSettings:
-    """Which agent chats, which AI task entity comments on reviews, and when reviews run."""
+    """Which agent chats, which AI task entity comments on reviews, when reviews run, and the Cloud models."""
 
     agent: str | None = None
     ai_task: str | None = None
@@ -58,6 +66,8 @@ class ClaudeSettings:
     comments: bool = False
     daily_time: time | None = None
     daily_cap: int = 5
+    chat_model: Model = Model.SONNET
+    review_model: Model = Model.HAIKU
 
     def to_json(self) -> Record:
         """Serialise for storage and tools."""
@@ -68,6 +78,8 @@ class ClaudeSettings:
             "comments": self.comments,
             "daily_time": None if self.daily_time is None else format_time(self.daily_time),
             "daily_cap": self.daily_cap,
+            "chat_model": self.chat_model.value,
+            "review_model": self.review_model.value,
         }
 
     @classmethod
@@ -85,6 +97,8 @@ class ClaudeSettings:
             comments=stored.get("comments") is True,
             daily_time=None if not isinstance(daily_time, str) else parse_time(daily_time),
             daily_cap=default.daily_cap if not isinstance(cap, int) else cap,
+            chat_model=_model(stored.get("chat_model"), default.chat_model),
+            review_model=_model(stored.get("review_model"), default.review_model),
         )
 
 
@@ -135,3 +149,7 @@ def chat_agent(hass: HomeAssistant, settings: ClaudeSettings) -> AgentInfo | Non
 
 def _optional_str(value: JsonValue) -> str | None:
     return value if isinstance(value, str) and value else None
+
+
+def _model(value: JsonValue, default: Model) -> Model:
+    return Model(value) if isinstance(value, str) and value in Model else default

@@ -182,8 +182,13 @@
         "title": "Claude",
         "description": "Step 7 of 7. Talk to your tank in Assist through Claude, and have Claude review it. Claude records what you tell it. Other changes need your yes, in the conversation or the panel.",
         "menu_options": {
-          "set_claude": "Choose the agent and reviews",
+          "cloud": "Use TankKeeper Cloud",
+          "set_claude": "Use my Anthropic integration",
           "finish": "Skip and finish"
+        },
+        "menu_option_descriptions": {
+          "cloud": "Sign in on tank-keeper.com and pay with credits. No Anthropic account.",
+          "set_claude": "Choose the agent and AI task. Your own API key, billed by Anthropic."
         }
       },
       "set_claude": {
@@ -205,6 +210,54 @@
           "daily_time": "Also review once a day at this time. Leave empty for no daily review.",
           "daily_cap": "The most Claude comments in a day. Reviews past it have only the rules result."
         }
+      },
+      "link": {
+        "title": "Link to TankKeeper Cloud",
+        "description": "Open [tank-keeper.com/link]({url}), sign in and enter this code: **{code}**"
+      },
+      "link_expired": {
+        "title": "The code ran out",
+        "description": "Codes work for 15 minutes. Get a new one and try again.",
+        "menu_options": {
+          "cloud": "Get a new code",
+          "claude": "Back to the Claude choices"
+        }
+      },
+      "link_denied": {
+        "title": "Link turned down",
+        "description": "You turned this link down on tank-keeper.com.",
+        "menu_options": {
+          "cloud": "Get a new code",
+          "claude": "Back to the Claude choices"
+        }
+      },
+      "link_failed": {
+        "title": "TankKeeper Cloud did not answer",
+        "description": "TankKeeper Cloud could not be reached. Try again in a few minutes.",
+        "menu_options": {
+          "cloud": "Get a new code",
+          "claude": "Back to the Claude choices"
+        }
+      },
+      "cloud_settings": {
+        "title": "Claude",
+        "description": "Linked to TankKeeper Cloud. Calls use your credits. Balance, spending cap and top-ups live on tank-keeper.com/account.",
+        "data": {
+          "chat_model": "Chat model",
+          "review_model": "Review model",
+          "review_on": "Review after",
+          "comments": "Add Claude's comments to reviews",
+          "daily_time": "Daily review time",
+          "daily_cap": "Comments a day"
+        },
+        "data_description": {
+          "chat_model": "The model you chat with in Assist.",
+          "review_model": "The model that writes Claude's comments on reviews. A cheaper one than the chat model is an option.",
+          "review_on": "The events that start a review. Events close together give one review.",
+          "comments": "Each comment is one call, paid from your credits.",
+          "daily_time": "Also review once a day at this time. Leave empty for no daily review.",
+          "daily_cap": "The most Claude comments in a day. Reviews past it have only the rules result."
+        }
       }
     },
     "error": {
@@ -219,6 +272,9 @@
       "reconfigure_successful": "Re-configuration was successful",
       "not_loaded": "TankKeeper isn't running. Fix the problem shown on the integration, then try again.",
       "nothing_changed": "Nothing was changed."
+    },
+    "progress": {
+      "link": "Open [tank-keeper.com/link]({url}), sign in and enter this code: **{code}**. Home Assistant gets its key by itself. Nothing to copy back. The code works for 15 minutes."
     }
   },
   "entity": {
@@ -497,22 +553,14 @@
       },
       "claude": {
         "title": "Claude",
-        "description": "The agent TankKeeper chats through, and when Claude reviews the tank. The old settings stay in the history.",
-        "data": {
-          "agent": "Conversation agent",
-          "ai_task": "AI task entity",
-          "review_on": "Review after",
-          "comments": "Add Claude's comments to reviews",
-          "daily_time": "Daily review time",
-          "daily_cap": "Comments a day"
+        "description": "How TankKeeper reaches Claude.",
+        "menu_options": {
+          "set_claude": "Use my Anthropic integration",
+          "cloud": "Use TankKeeper Cloud"
         },
-        "data_description": {
-          "agent": "The agent TankKeeper's Assist agent passes chat to, for example Claude from the Anthropic integration. Its chat model is set in that integration.",
-          "ai_task": "Writes Claude's comments on reviews. Its model is set in the Anthropic integration; a cheaper one than the chat model is an option.",
-          "review_on": "The events that start a review. Events close together give one review.",
-          "comments": "Each comment is one call to the AI task entity, which uses Anthropic credits.",
-          "daily_time": "Also review once a day at this time. Leave empty for no daily review.",
-          "daily_cap": "The most Claude comments in a day. Reviews past it have only the rules result."
+        "menu_option_descriptions": {
+          "set_claude": "Choose the agent and AI task. Your own API key, billed by Anthropic.",
+          "cloud": "Sign in on tank-keeper.com and pay with credits. No Anthropic account."
         }
       },
       "camera": {
@@ -627,11 +675,94 @@
         "data": {
           "light_id": "Light"
         }
+      },
+      "set_claude": {
+        "title": "Claude",
+        "description": "The agent TankKeeper chats through, and when Claude reviews the tank. The old settings stay in the history.",
+        "data": {
+          "agent": "Conversation agent",
+          "ai_task": "AI task entity",
+          "review_on": "Review after",
+          "comments": "Add Claude's comments to reviews",
+          "daily_time": "Daily review time",
+          "daily_cap": "Comments a day"
+        },
+        "data_description": {
+          "agent": "The agent TankKeeper's Assist agent passes chat to, for example Claude from the Anthropic integration. Its chat model is set in that integration.",
+          "ai_task": "Writes Claude's comments on reviews. Its model is set in the Anthropic integration; a cheaper one than the chat model is an option.",
+          "review_on": "The events that start a review. Events close together give one review.",
+          "comments": "Each comment is one call to the AI task entity, which uses Anthropic credits.",
+          "daily_time": "Also review once a day at this time. Leave empty for no daily review.",
+          "daily_cap": "The most Claude comments in a day. Reviews past it have only the rules result."
+        }
+      },
+      "cloud_linked": {
+        "title": "Claude",
+        "description": "TankKeeper reaches Claude through TankKeeper Cloud. The old settings stay in the history. Linked since {since}.",
+        "menu_options": {
+          "cloud_settings": "Models and reviews",
+          "use_integration": "Switch to my Anthropic integration",
+          "unlink": "Unlink TankKeeper Cloud"
+        },
+        "menu_option_descriptions": {
+          "cloud_settings": "Chat and review models, when Claude reviews, comments a day.",
+          "use_integration": "Unlinks Cloud. Your credits stay on your account.",
+          "unlink": "Revokes this Home Assistant's key. Chat and reviews stop until you link again."
+        }
+      },
+      "link": {
+        "title": "Link to TankKeeper Cloud",
+        "description": "Open [tank-keeper.com/link]({url}), sign in and enter this code: **{code}**"
+      },
+      "link_expired": {
+        "title": "The code ran out",
+        "description": "Codes work for 15 minutes. Get a new one and try again.",
+        "menu_options": {
+          "cloud": "Get a new code",
+          "claude": "Back to the Claude choices"
+        }
+      },
+      "link_denied": {
+        "title": "Link turned down",
+        "description": "You turned this link down on tank-keeper.com.",
+        "menu_options": {
+          "cloud": "Get a new code",
+          "claude": "Back to the Claude choices"
+        }
+      },
+      "link_failed": {
+        "title": "TankKeeper Cloud did not answer",
+        "description": "TankKeeper Cloud could not be reached. Try again in a few minutes.",
+        "menu_options": {
+          "cloud": "Get a new code",
+          "claude": "Back to the Claude choices"
+        }
+      },
+      "cloud_settings": {
+        "title": "Claude",
+        "description": "Linked to TankKeeper Cloud. Calls use your credits. Balance, spending cap and top-ups live on tank-keeper.com/account.",
+        "data": {
+          "chat_model": "Chat model",
+          "review_model": "Review model",
+          "review_on": "Review after",
+          "comments": "Add Claude's comments to reviews",
+          "daily_time": "Daily review time",
+          "daily_cap": "Comments a day"
+        },
+        "data_description": {
+          "chat_model": "The model you chat with in Assist.",
+          "review_model": "The model that writes Claude's comments on reviews. A cheaper one than the chat model is an option.",
+          "review_on": "The events that start a review. Events close together give one review.",
+          "comments": "Each comment is one call, paid from your credits.",
+          "daily_time": "Also review once a day at this time. Leave empty for no daily review.",
+          "daily_cap": "The most Claude comments in a day. Reviews past it have only the rules result."
+        }
       }
     },
     "abort": {
       "not_loaded": "TankKeeper isn't running. Fix the problem shown on the integration, then try again.",
-      "nothing_changed": "Nothing was changed."
+      "nothing_changed": "Nothing was changed.",
+      "cloud_error": "{error}"
     },
     "error": {
       "dosing_above_volume": "The volume of water can't be larger than the volume of the tank.",
@@ -641,6 +772,9 @@
       "invalid_rules": "{error}",
       "invalid_claude": "{error}",
       "invalid_camera": "{error}"
+    },
+    "progress": {
+      "link": "Open [tank-keeper.com/link]({url}), sign in and enter this code: **{code}**. Home Assistant gets its key by itself. Nothing to copy back. The code works for 15 minutes."
     }
   },
   "exceptions": {
@@ -714,6 +848,13 @@
         "front_left": "Front left",
         "front_middle": "Front middle",
         "front_right": "Front right"
+      }
+    },
+    "model": {
+      "options": {
+        "haiku": "Claude Haiku",
+        "sonnet": "Claude Sonnet",
+        "opus": "Claude Opus"
       }
     }
   }
