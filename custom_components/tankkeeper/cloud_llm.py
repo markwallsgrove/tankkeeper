@@ -26,6 +26,8 @@ from .service import TankkeeperService
 
 MAX_TOKENS = 3000
 MAX_TOOL_ITERATIONS = 20
+# The longest tank name TankKeeper Cloud takes.
+MAX_TANK_NAME = 80
 # Why Claude stopped, when it stopped without an answer.
 STOPPED = {
     "max_tokens": "Claude's answer was too long",
@@ -43,6 +45,7 @@ class CloudLLMEntity(Entity):
     def __init__(self, entry: ConfigEntry[TankkeeperService], link: CloudLink, key: str) -> None:
         """Bind the entity to the tank and its link. A new link reloads the entry, so the link never goes stale."""
         self._link = link
+        self._entry = entry
         self._service = entry.runtime_data
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_device_info = tank_device(entry.entry_id, entry.title)
@@ -61,6 +64,9 @@ class CloudLLMEntity(Entity):
             "max_tokens": MAX_TOKENS,
             "system": system.content,
         }
+        # Read on each call: renaming the entry doesn't reload it. The site shows it in the owner's history.
+        if tank_name := self._entry.title.strip()[:MAX_TANK_NAME]:
+            body["tank_name"] = tank_name
         if chat_log.llm_api is not None and chat_log.llm_api.tools:
             body["tools"] = [_tool(tool, chat_log.llm_api.custom_serializer) for tool in chat_log.llm_api.tools]
         if structure is not None:
