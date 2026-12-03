@@ -14,7 +14,7 @@ from homeassistant.util.ulid import ulid_now
 import probatio as p
 
 from . import decisions as dec
-from .claude import ASSIST_CONVERSATION, EVENT_TRIGGERS, MAX_DAILY_CAP, MODEL_NOTE, ClaudeSettings, triggers
+from .claude import ASSIST_CONVERSATION, EVENT_TRIGGERS, MAX_DAILY_CAP, MODEL_NOTE, triggers
 from .const import DOMAIN
 from .decisions import Decision, DecisionStatus
 from .domain import (
@@ -970,7 +970,8 @@ async def set_claude(service: TankkeeperService, data: Record, actor: Actor) -> 
     """Propose new Claude settings. An empty agent, AI task entity or daily time clears it."""
     current = service.claude()
     daily_time = current.daily_time if "daily_time" not in data else _time_or_none(_cleared(data, "daily_time"))
-    settings = ClaudeSettings(
+    settings = replace(
+        current,
         agent=_cleared(data, "agent") if "agent" in data else current.agent,
         ai_task=_cleared(data, "ai_task") if "ai_task" in data else current.ai_task,
         review_on=triggers(cast(list[JsonValue], data["review_on"])) if "review_on" in data else current.review_on,

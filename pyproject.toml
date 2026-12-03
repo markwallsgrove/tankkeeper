@@ -1,6 +1,6 @@
 [project]
 name = "tankkeeper"
-version = "0.26.0"
+version = "0.27.0"
 requires-python = ">=3.14"
 
 [tool.pytest.ini_options]
@@ -17,6 +17,8 @@ strict = true
 python_version = "3.14"
 mypy_path = "."
 explicit_package_bases = true
+# The test harness's aiohttp mocker (aioclient_mock) has untyped methods.
+untyped_calls_exclude = ["pytest_homeassistant_custom_component.test_util.aiohttp"]
 
 # The test harness ships typed code without a py.typed marker; check it as it is.
 [[tool.mypy.overrides]]
