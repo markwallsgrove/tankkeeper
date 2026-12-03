@@ -6,13 +6,13 @@ from typing import cast
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.llm import async_register_api
 from homeassistant.helpers.typing import ConfigType
 
 from . import panel, websocket
 from .camera_runner import CameraRunner
-from .const import CONF_DOSING_VOLUME, CONF_SETUP, CONF_TANK_NAME, CONF_VOLUME, DOMAIN
+from .const import CONF_CLOUD, CONF_DOSING_VOLUME, CONF_SETUP, CONF_TANK_NAME, CONF_VOLUME, DOMAIN
 from .domain import Collection, NothingToChangeError, Record, Source
 from .light_control import LightRunner
 from .llm import TankkeeperAPI
@@ -24,6 +24,7 @@ from .service import Actor, TankkeeperService, Target
 from .status import StatusRunner
 
 PLATFORMS: list[Platform] = [
+    Platform.AI_TASK,
     Platform.BINARY_SENSOR,
     Platform.CALENDAR,
     Platform.CONVERSATION,
@@ -56,6 +57,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: TankkeeperConfigEntry) -
         }
     )
     await _async_finish_setup(hass, entry, service)
+    link = entry.data.get(CONF_CLOUD)
+    if link is None:
+        _async_remove_cloud_entities(hass, entry)
     entry.runtime_data = service
     entry.async_on_unload(async_register_api(hass, TankkeeperAPI(hass, service)))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -66,7 +70,22 @@ async def async_setup_entry(hass: HomeAssistant, entry: TankkeeperConfigEntry) -
     entry.async_on_unload(ProposalNotifier(hass, service).start())
     entry.async_on_unload(CameraRunner(hass, service).start())
     entry.async_on_unload(await panel.async_register(hass, entry.entry_id))
+
+    async def _async_reload_on_link(hass: HomeAssistant, entry: TankkeeperConfigEntry) -> None:
+        """Reload when the tank's link to TankKeeper Cloud changes, to add, rebind or remove the Cloud entities."""
+        if entry.data.get(CONF_CLOUD) != link:
+            hass.config_entries.async_schedule_reload(entry.entry_id)
+
+    entry.async_on_unload(entry.add_update_listener(_async_reload_on_link))
     return True
+
+
+def _async_remove_cloud_entities(hass: HomeAssistant, entry: TankkeeperConfigEntry) -> None:
+    """Drop the Cloud entities a link left behind, so they don't stay as unavailable."""
+    registry = er.async_get(hass)
+    for domain, key in ((Platform.CONVERSATION, "cloud_agent"), (Platform.AI_TASK, "cloud_task")):
+        if entity_id := registry.async_get_entity_id(domain, DOMAIN, f"{entry.entry_id}_{key}"):
+            registry.async_remove(entity_id)
 
 
 async def _async_finish_setup(hass: HomeAssistant, entry: TankkeeperConfigEntry, service: TankkeeperService) -> None:

@@ -32,6 +32,8 @@ CODE = {
     "interval": 0,
 }
 LINKED = {"installation_id": "inst_1", "installation_key": "tk_live_key"}
+CLOUD_AGENT = "conversation.nano_claude_tankkeeper_cloud"
+CLOUD_TASK = "ai_task.nano_claude_tankkeeper_cloud"
 LINK = {"installation_id": "inst_1", "key": "tk_live_key", "linked_on": "2026-12-03"}
 PANEL = Actor(source=Source.PANEL, user_id=None, conversation_id=None)
 REVIEWS = {"review_on": ["test"], "comments": True, "daily_time": "19:00:00", "daily_cap": 5}
@@ -184,8 +186,12 @@ async def _options(hass: HomeAssistant, entry: MockConfigEntry) -> ConfigFlowRes
     return await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": "claude"})
 
 
-def _linked(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+async def _linked(hass: HomeAssistant, entry: MockConfigEntry) -> None:
+    """Link the tank, then wait for the reload that adds the Cloud entities."""
     hass.config_entries.async_update_entry(entry, data={**entry.data, CONF_CLOUD: LINK})
+    await hass.async_block_till_done()
+    assert hass.states.get(CLOUD_AGENT) is not None
+    assert hass.states.get(CLOUD_TASK) is not None
 
 
 async def test_options_offer_the_integration_or_the_cloud_without_a_link(
@@ -247,6 +253,8 @@ async def test_options_link_the_tank_even_when_the_settings_stay_the_same(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert loaded_entry.data[CONF_CLOUD] == LINK
     assert _service(loaded_entry).history(Collection.SETTINGS, CLAUDE_ID, 1) == []
+    await hass.async_block_till_done()
+    assert hass.states.get(CLOUD_AGENT) is not None
 
 
 async def test_options_say_why_the_link_was_not_made(
@@ -273,7 +281,7 @@ async def test_options_offer_a_new_code_when_the_link_fails(
 
 
 async def test_options_show_the_link_and_what_can_change(hass: HomeAssistant, loaded_entry: MockConfigEntry) -> None:
-    _linked(hass, loaded_entry)
+    await _linked(hass, loaded_entry)
 
     menu = await _options(hass, loaded_entry)
 
@@ -283,7 +291,7 @@ async def test_options_show_the_link_and_what_can_change(hass: HomeAssistant, lo
 
 
 async def test_options_change_the_models(hass: HomeAssistant, loaded_entry: MockConfigEntry) -> None:
-    _linked(hass, loaded_entry)
+    await _linked(hass, loaded_entry)
     menu = await _options(hass, loaded_entry)
     form = await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": "cloud_settings"})
     assert _suggested(form)["chat_model"] == "sonnet"
@@ -299,7 +307,7 @@ async def test_options_change_the_models(hass: HomeAssistant, loaded_entry: Mock
 
 
 async def test_options_with_the_same_models_change_nothing(hass: HomeAssistant, loaded_entry: MockConfigEntry) -> None:
-    _linked(hass, loaded_entry)
+    await _linked(hass, loaded_entry)
     menu = await _options(hass, loaded_entry)
     form = await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": "cloud_settings"})
 
@@ -314,7 +322,7 @@ async def test_options_with_the_same_models_change_nothing(hass: HomeAssistant, 
 async def test_options_say_why_the_cloud_settings_cannot_be_stored(
     hass: HomeAssistant, loaded_entry: MockConfigEntry
 ) -> None:
-    _linked(hass, loaded_entry)
+    await _linked(hass, loaded_entry)
     menu = await _options(hass, loaded_entry)
     form = await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": "cloud_settings"})
 
@@ -330,7 +338,7 @@ async def test_options_say_why_the_cloud_settings_cannot_be_stored(
 async def test_unlink_revokes_the_key_and_forgets_it(
     hass: HomeAssistant, loaded_entry: MockConfigEntry, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    _linked(hass, loaded_entry)
+    await _linked(hass, loaded_entry)
     aioclient_mock.delete(f"{CLOUD_URL}/installation", status=204)
     menu = await _options(hass, loaded_entry)
 
@@ -339,12 +347,15 @@ async def test_unlink_revokes_the_key_and_forgets_it(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert CONF_CLOUD not in loaded_entry.data
     assert aioclient_mock.mock_calls[0][3] == {"Authorization": "Bearer tk_live_key"}
+    await hass.async_block_till_done()
+    assert hass.states.get(CLOUD_AGENT) is None
+    assert hass.states.get(CLOUD_TASK) is None
 
 
 async def test_switching_to_the_integration_unlinks_and_shows_its_settings(
     hass: HomeAssistant, loaded_entry: MockConfigEntry, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    _linked(hass, loaded_entry)
+    await _linked(hass, loaded_entry)
     aioclient_mock.delete(f"{CLOUD_URL}/installation", status=204)
     menu = await _options(hass, loaded_entry)
 
@@ -353,12 +364,13 @@ async def test_switching_to_the_integration_unlinks_and_shows_its_settings(
     assert form["type"] is FlowResultType.FORM
     assert form["step_id"] == "set_claude"
     assert CONF_CLOUD not in loaded_entry.data
+    await hass.async_block_till_done()
 
 
 async def test_unlink_keeps_the_key_when_the_cloud_cannot_revoke_it(
     hass: HomeAssistant, loaded_entry: MockConfigEntry, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    _linked(hass, loaded_entry)
+    await _linked(hass, loaded_entry)
     aioclient_mock.delete(f"{CLOUD_URL}/installation", status=500)
     menu = await _options(hass, loaded_entry)
 
@@ -373,7 +385,7 @@ async def test_unlink_keeps_the_key_when_the_cloud_cannot_revoke_it(
 async def test_switching_to_the_integration_keeps_the_key_when_the_cloud_cannot_revoke_it(
     hass: HomeAssistant, loaded_entry: MockConfigEntry, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    _linked(hass, loaded_entry)
+    await _linked(hass, loaded_entry)
     aioclient_mock.delete(f"{CLOUD_URL}/installation", status=500)
     menu = await _options(hass, loaded_entry)
 
@@ -387,7 +399,7 @@ async def test_switching_to_the_integration_keeps_the_key_when_the_cloud_cannot_
 async def test_unlink_after_another_window_unlinked_changes_nothing_more(
     hass: HomeAssistant, loaded_entry: MockConfigEntry, aioclient_mock: AiohttpClientMocker
 ) -> None:
-    _linked(hass, loaded_entry)
+    await _linked(hass, loaded_entry)
     aioclient_mock.delete(f"{CLOUD_URL}/installation", status=204)
     first = await _options(hass, loaded_entry)
     second = await _options(hass, loaded_entry)
@@ -397,6 +409,7 @@ async def test_unlink_after_another_window_unlinked_changes_nothing_more(
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert len(aioclient_mock.mock_calls) == 1
+    await hass.async_block_till_done()
 
 
 def _values(settings: ClaudeSettings) -> dict[str, object]:

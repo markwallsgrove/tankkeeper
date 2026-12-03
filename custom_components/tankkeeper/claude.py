@@ -30,6 +30,10 @@ MODEL_NOTE = (
     "The models are set in the Anthropic integration: the chat model on the conversation agent, the review model on "
     "the AI task entity. TankKeeper never holds an API key."
 )
+CLOUD_MODEL_NOTE = (
+    "TankKeeper Cloud answers chat and reviews while this tank is linked. The chat model and review model above choose "
+    "which Claude model it calls."
+)
 
 ASSIST_CONVERSATION: ContextVar[tuple[str, str] | None] = ContextVar("tankkeeper_assist_conversation", default=None)
 """The conversation TankKeeper's Assist agent is recording and the id of the request's context, while the chosen

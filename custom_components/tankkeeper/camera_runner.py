@@ -365,7 +365,8 @@ class CameraRunner:
     async def _async_look(self, check: PhotoCheck, settings: CameraSettings) -> PhotoCheck:
         """Ask the AI task entity to look at the stored photo, under the daily cap and the time limit."""
         claude = self._service.claude()
-        if claude.ai_task is None:
+        entity_id = self._service.ai_task()
+        if entity_id is None:
             return replace(check, note=NO_AI_TASK_NOTE)
         with self._service.reserve_ask(claude.daily_cap) as allowed:
             if not allowed:
@@ -379,7 +380,7 @@ class CameraRunner:
                 result = await ai_task.async_generate_data(
                     self._hass,
                     task_name=f"{DOMAIN} photo check",
-                    entity_id=claude.ai_task,
+                    entity_id=entity_id,
                     instructions=self._instructions(check, settings, history),
                     structure=_photo_schema(settings, trend=bool(history)),
                     attachments=[
@@ -398,11 +399,11 @@ class CameraRunner:
                     llm_api=ReviewAPI(self._hass, self._service, actor=CAMERA_ACTOR, prompt=CHECK_PROMPT),
                 )
         except TimeoutError:
-            _LOGGER.warning("The AI task entity %s took too long to look at the photo", claude.ai_task)
+            _LOGGER.warning("The AI task entity %s took too long to look at the photo", entity_id)
             return replace(asked, note=TIMEOUT_NOTE)
         except Exception as err:
             # Any failure of the AI task entity is noted, so the photo and the check are still stored.
-            _LOGGER.warning("The AI task entity %s could not look at the photo: %s", claude.ai_task, err)
+            _LOGGER.warning("The AI task entity %s could not look at the photo: %s", entity_id, err)
             return replace(asked, note=FAILED_NOTE.format(error=err))
         proposal_ids = tuple(
             proposal_id

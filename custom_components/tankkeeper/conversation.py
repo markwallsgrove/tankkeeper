@@ -19,7 +19,9 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.json import json_dumps
 
 from .claude import ASSIST_CONVERSATION
-from .const import DOMAIN
+from .cloud import CloudLink
+from .cloud_llm import CloudLLMEntity
+from .const import API_ID, CONF_CLOUD, DOMAIN
 from .domain import Message, Source, without_codes
 from .entity import tank_device
 from .service import Actor, TankkeeperService
@@ -62,8 +64,11 @@ async def async_setup_entry(
     entry: ConfigEntry[TankkeeperService],
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """Add the tank's Assist agent."""
-    async_add_entities([TankkeeperAgent(entry)])
+    """Add the tank's Assist agent, and the Cloud agent while TankKeeper Cloud is linked."""
+    agents: list[conversation.ConversationEntity] = [TankkeeperAgent(entry)]
+    if (link := CloudLink.from_json(entry.data.get(CONF_CLOUD))) is not None:
+        agents.append(CloudAgent(entry, link))
+    async_add_entities(agents)
 
 
 class TankkeeperAgent(conversation.ConversationEntity):
@@ -177,6 +182,33 @@ class TankkeeperAgent(conversation.ConversationEntity):
         if extra:
             parts.append(extra)
         return "\n".join(parts)
+
+
+class CloudAgent(conversation.ConversationEntity, CloudLLMEntity):
+    """Chats through TankKeeper Cloud with TankKeeper's tools, on the chat model."""
+
+    _attr_translation_key = "cloud_agent"
+
+    def __init__(self, entry: ConfigEntry[TankkeeperService], link: CloudLink) -> None:
+        """Bind the agent to the tank and its link."""
+        CloudLLMEntity.__init__(self, entry, link, "cloud_agent")
+
+    @property
+    @override
+    def supported_languages(self) -> list[str] | Literal["*"]:
+        """Every language Claude speaks."""
+        return MATCH_ALL
+
+    @override
+    async def _async_handle_message(
+        self, user_input: conversation.ConversationInput, chat_log: conversation.ChatLog
+    ) -> conversation.ConversationResult:
+        """Answer with Claude, running TankKeeper's tools."""
+        await chat_log.async_provide_llm_data(
+            user_input.as_llm_context(DOMAIN), API_ID, None, user_input.extra_system_prompt
+        )
+        await self._async_answer(chat_log, "chat", self._service.claude().chat_model)
+        return conversation.async_get_result_from_chat_log(user_input, chat_log)
 
 
 def messages_of(content: Iterable[conversation.Content]) -> list[Message]:

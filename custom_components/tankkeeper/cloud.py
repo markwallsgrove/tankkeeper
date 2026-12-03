@@ -1,4 +1,4 @@
-"""TankKeeper Cloud: link this Home Assistant with a device code, and revoke its key.
+"""TankKeeper Cloud: link this Home Assistant with a device code, call Claude with its key, and revoke the key.
 
 The owner approves the code on tank-keeper.com. Home Assistant polls until then, and gets a key that pays for Claude
 calls from the owner's credits. The key lives in the config entry, never in the store or the history.
@@ -131,9 +131,23 @@ async def async_revoke(session: ClientSession, key: InstallationKey) -> None:
         raise CloudError(f"TankKeeper Cloud answered {status}")
 
 
-async def _post(session: ClientSession, path: str, data: dict[str, str]) -> tuple[int, dict[str, Any]]:
+async def async_message(session: ClientSession, key: InstallationKey, body: dict[str, Any]) -> dict[str, Any]:
+    """Send one Messages API request through the cloud. Claude's reply, or CloudError with the cloud's reason."""
+    status, answer = await _post(session, "messages", body, headers={"Authorization": f"Bearer {key}"})
+    if status != HTTPStatus.OK:
+        reason = answer.get("message")
+        raise CloudError(reason if isinstance(reason, str) and reason else f"TankKeeper Cloud answered {status}")
+    message = answer.get("message")
+    if not isinstance(message, dict):
+        raise CloudError("TankKeeper Cloud answered without a message")
+    return message
+
+
+async def _post(
+    session: ClientSession, path: str, data: dict[str, Any], headers: dict[str, str] | None = None
+) -> tuple[int, dict[str, Any]]:
     try:
-        async with session.post(f"{CLOUD_URL}/{path}", json=data) as answer:
+        async with session.post(f"{CLOUD_URL}/{path}", json=data, headers=headers) as answer:
             body = await answer.json(content_type=None)
             return answer.status, body if isinstance(body, dict) else {}
     except (ClientError, ValueError) as err:
