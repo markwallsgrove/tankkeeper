@@ -243,7 +243,8 @@ class ReviewRunner:
         Asking counts toward the daily cap until the stack closes, after the review is stored.
         """
         settings = self._service.claude()
-        if not settings.comments or settings.ai_task is None:
+        entity_id = self._service.ai_task()
+        if not settings.comments or entity_id is None:
             return False, None, None
         if not stack.enter_context(self._service.reserve_ask(settings.daily_cap)):
             return False, None, CAP_NOTE.format(cap=settings.daily_cap)
@@ -257,17 +258,17 @@ class ReviewRunner:
                 result = await ai_task.async_generate_data(
                     self._hass,
                     task_name=f"{DOMAIN} review",
-                    entity_id=settings.ai_task,
+                    entity_id=entity_id,
                     instructions=instructions,
                     structure=COMMENT,
                     llm_api=ReviewAPI(self._hass, self._service),
                 )
         except TimeoutError:
-            _LOGGER.warning("The AI task entity %s took too long to comment", settings.ai_task)
+            _LOGGER.warning("The AI task entity %s took too long to comment", entity_id)
             return True, None, TIMEOUT_NOTE
         except Exception as err:
             # Any failure of the AI task entity is noted, so the review and the rules' result are still stored.
-            _LOGGER.warning("The AI task entity %s could not comment: %s", settings.ai_task, err)
+            _LOGGER.warning("The AI task entity %s could not comment: %s", entity_id, err)
             return True, None, FAILED_NOTE.format(error=err)
         comment = _comment(result.data)
         if comment is None:

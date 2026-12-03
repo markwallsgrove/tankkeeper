@@ -10,17 +10,20 @@ from pathlib import Path
 import secrets
 import shutil
 
+from homeassistant.components.conversation import DOMAIN as CONVERSATION_DOMAIN, async_get_agent_info
 from homeassistant.components.conversation.models import AgentInfo
 from homeassistant.components.recorder import history
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.recorder import get_instance
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.ulid import ulid_now
 
-from .claude import CLAUDE_ID, ClaudeSettings, chat_agent, check_settings
-from .const import DOMAIN, STORAGE_VERSION
+from .claude import AI_TASK_DOMAIN, CLAUDE_ID, ClaudeSettings, chat_agent, check_settings
+from .cloud import CloudLink
+from .const import CONF_CLOUD, DOMAIN, STORAGE_VERSION
 from .domain import (
     CODE_ALPHABET,
     CODE_LENGTH,
@@ -491,9 +494,29 @@ class TankkeeperService:
         """The Claude settings."""
         return ClaudeSettings.from_json(self.state.get(Collection.SETTINGS, CLAUDE_ID))
 
+    def cloud_link(self) -> CloudLink | None:
+        """The link to TankKeeper Cloud, or None when Claude runs through the Anthropic integration."""
+        entry = self.hass.config_entries.async_get_known_entry(self.entry_id)
+        return CloudLink.from_json(entry.data.get(CONF_CLOUD))
+
     def chat_agent(self) -> AgentInfo | None:
-        """The conversation agent TankKeeper's Assist agent passes chat to, or None when there is none to use."""
-        return chat_agent(self.hass, self.claude())
+        """The conversation agent TankKeeper's Assist agent passes chat to, or None when there is none to use.
+
+        While TankKeeper Cloud is linked, it is the Cloud agent.
+        """
+        if self.cloud_link() is None:
+            return chat_agent(self.hass, self.claude())
+        agent_id = self._cloud_entity(CONVERSATION_DOMAIN, "cloud_agent")
+        return None if agent_id is None else async_get_agent_info(self.hass, agent_id)
+
+    def ai_task(self) -> str | None:
+        """The AI task entity for review comments and photo checks. While TankKeeper Cloud is linked, the Cloud one."""
+        if self.cloud_link() is None:
+            return self.claude().ai_task
+        return self._cloud_entity(AI_TASK_DOMAIN, "cloud_task")
+
+    def _cloud_entity(self, domain: str, key: str) -> str | None:
+        return er.async_get(self.hass).async_get_entity_id(domain, DOMAIN, f"{self.entry_id}_{key}")
 
     def claude_targets(self, settings: ClaudeSettings) -> list[Target]:
         """The change that stores new Claude settings. Raises InvalidInputError or NothingToChangeError."""

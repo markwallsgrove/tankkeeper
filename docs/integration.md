@@ -338,6 +338,8 @@ Open the integration and choose **Configure**. Changes made here apply straight 
 
 **TankKeeper Cloud.** Choose **Use TankKeeper Cloud**, open the link shown, sign in on tank-keeper.com and enter the code. Home Assistant gets its key by itself; the code works for 15 minutes. The key stays in the config entry, never in the history or diagnostics. Once linked, **Configure > Claude** shows the chat and review models (Claude Haiku, Sonnet or Opus) and the review settings, and calls use your credits. **Switch to my Anthropic integration** or **Unlink TankKeeper Cloud** revokes the key; your credits stay on your account.
 
+While linked, the tank's device gets a **Claude (TankKeeper Cloud)** conversation agent and AI task entity. Chat, review comments and photo checks go through them, in place of the agents chosen under **Claude**. Pick the conversation agent in an Assist pipeline to talk to it. Unlinking removes both entities.
+
 | Option | Description |
 |---|---|
 | Conversation agent | The agent the Assist agent passes chat to, such as `conversation.claude_conversation`. It can't be TankKeeper's own agent. |

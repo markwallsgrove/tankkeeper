@@ -305,6 +305,9 @@
     "conversation": {
       "agent": {
         "name": "Assist agent"
+      },
+      "cloud_agent": {
+        "name": "Claude (TankKeeper Cloud)"
       }
     },
     "todo": {
@@ -315,6 +318,11 @@
     "binary_sensor": {
       "light_problem": {
         "name": "Light problem"
+      }
+    },
+    "ai_task": {
+      "cloud_task": {
+        "name": "Claude (TankKeeper Cloud)"
       }
     }
   },
@@ -783,6 +791,9 @@
     },
     "repeat_not_supported": {
       "message": "The calendar can't make a repeating task. Add it in the TankKeeper panel or ask TankKeeper"
+    },
+    "cloud_failed": {
+      "message": "TankKeeper Cloud couldn't answer: {message}"
     }
   },
   "issues": {

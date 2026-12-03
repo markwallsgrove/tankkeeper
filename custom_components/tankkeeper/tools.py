@@ -14,7 +14,7 @@ from homeassistant.util.ulid import ulid_now
 import probatio as p
 
 from . import decisions as dec
-from .claude import ASSIST_CONVERSATION, EVENT_TRIGGERS, MAX_DAILY_CAP, MODEL_NOTE, triggers
+from .claude import ASSIST_CONVERSATION, CLOUD_MODEL_NOTE, EVENT_TRIGGERS, MAX_DAILY_CAP, MODEL_NOTE, triggers
 from .const import DOMAIN
 from .decisions import Decision, DecisionStatus
 from .domain import (
@@ -958,7 +958,8 @@ async def set_rules(service: TankkeeperService, data: Record, actor: Actor) -> J
 async def get_claude(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
     """The Claude settings, and where the models are set."""
     agent = service.chat_agent()
-    return {**service.claude().to_json(), "chat_agent": None if agent is None else agent.id, "model_note": MODEL_NOTE}
+    note = MODEL_NOTE if service.cloud_link() is None else CLOUD_MODEL_NOTE
+    return {**service.claude().to_json(), "chat_agent": None if agent is None else agent.id, "model_note": note}
 
 
 async def get_reviews(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:

@@ -12,7 +12,7 @@ from PIL import Image
 from custom_components.tankkeeper import binary_sensor, calendar, conversation, light_control, sensor, todo
 from custom_components.tankkeeper.config_flow import TankkeeperConfigFlow
 
-EXCEPTION_KEYS = {"change_failed", "repeat_not_supported"}
+EXCEPTION_KEYS = {"change_failed", "cloud_failed", "repeat_not_supported"}
 ROOT = Path(__file__).parent.parent
 INTEGRATION = ROOT / "custom_components" / "tankkeeper"
 
