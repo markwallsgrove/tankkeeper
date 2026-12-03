@@ -13,7 +13,7 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Tankkee
     state = service.state
     tank = service.records(Collection.TANK).get(TANK_ID, {})
     return {
-        "entry": {"version": entry.version, "volume_litres": tank.get("volume_litres")},
+        "entry": {"version": entry.version, "tank_id": service.tank_id, "volume_litres": tank.get("volume_litres")},
         "records": {collection.value: len(service.records(collection)) for collection in Collection},
         "history_entries": len(state.history),
         "proposals": {

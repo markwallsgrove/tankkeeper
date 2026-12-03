@@ -5,7 +5,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import llm
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.tankkeeper.const import API_ID, DOMAIN
+from custom_components.tankkeeper.const import API_ID, CONF_DOSING_VOLUME, CONF_TANK_NAME, CONF_VOLUME, DOMAIN
 
 from .common import Caller, dict_of, list_of, str_of
 
@@ -39,6 +39,22 @@ async def test_reload_keeps_the_records(hass: HomeAssistant, loaded_entry: MockC
 
     notes = await Caller(hass).ok("list_notes")
     assert [dict_of(note)["id"] for note in list_of(notes["notes"])] == [record_id]
+
+
+async def test_the_tank_id_is_the_entry_id_and_survives_a_reload(hass: HomeAssistant) -> None:
+    entry = MockConfigEntry(
+        domain=DOMAIN, title="Nano", data={CONF_TANK_NAME: "Nano", CONF_VOLUME: 60, CONF_DOSING_VOLUME: 54}
+    )
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    tank_id = entry.runtime_data.tank_id
+
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert tank_id == entry.entry_id
+    assert entry.runtime_data.tank_id == tank_id
 
 
 async def test_removing_the_tank_deletes_its_records(

@@ -36,6 +36,7 @@ from custom_components.tankkeeper.domain import (
     check_code,
     dose_for_volume,
     dosing_within_tank,
+    parse_tank_id,
     plan_changes,
     propose,
     reject_proposal,
@@ -423,3 +424,18 @@ def test_a_match_shows_the_query_in_its_snippet(tc: hegel.TestCase) -> None:
     assert (found is not None) == conversation.text_contains(query)
     if found is not None:
         assert found.snippet[found.start : found.end].lower() == query.lower()
+
+
+TANK_ID_CHARACTERS = "aZ09_-"
+tank_id_candidates = gs.text(alphabet=TANK_ID_CHARACTERS + " .é/", max_size=70)
+
+
+@hegel.test
+def test_a_tank_id_is_1_to_64_letters_digits_underscores_or_hyphens(tc: hegel.TestCase) -> None:
+    value = tc.draw(tank_id_candidates)
+    valid = 1 <= len(value) <= 64 and all(character in TANK_ID_CHARACTERS for character in value)
+    if valid:
+        assert parse_tank_id(value) == value
+    else:
+        with pytest.raises(ValueError, match="Not a tank id"):
+            parse_tank_id(value)

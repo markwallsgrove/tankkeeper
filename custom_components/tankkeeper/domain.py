@@ -13,6 +13,7 @@ from enum import StrEnum
 import hmac
 from itertools import count
 import re
+from typing import NewType
 
 type JsonValue = str | int | float | bool | list[JsonValue] | dict[str, JsonValue] | None
 type Record = dict[str, JsonValue]
@@ -33,7 +34,19 @@ UNTITLED = "Untitled conversation"
 DELETED_CONVERSATION = "deleted conversation"
 NO_DELETE = "No delete of this conversation is waiting for you. Ask to delete it again"
 TANK_ID = "tank"
+_TANK_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}")
 WATER_ID = "water"
+
+
+TankId = NewType("TankId", str)
+"""The id TankKeeper Cloud bills a tank's calls to. It is the config entry's id, so it lasts as long as the tank."""
+
+
+def parse_tank_id(value: str) -> TankId:
+    """The value as a tank id: 1 to 64 letters, digits, underscores or hyphens, as TankKeeper Cloud accepts."""
+    if _TANK_ID_PATTERN.fullmatch(value) is None:
+        raise ValueError(f"Not a tank id: {value!r}")
+    return TankId(value)
 
 
 class Collection(StrEnum):
