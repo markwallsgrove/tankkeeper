@@ -23,6 +23,8 @@ from custom_components.tankkeeper.cloud import (
     LinkDeniedError,
     LinkExpiredError,
     async_revoke,
+    async_set_settings,
+    async_settings,
     async_start,
     async_wait,
 )
@@ -168,3 +170,62 @@ async def test_revoke_fails_when_the_cloud_cannot_be_reached(
 
     with pytest.raises(CloudError):
         await async_revoke(async_get_clientsession(hass), InstallationKey("tk_live_key"))
+
+
+SETTINGS = {
+    "credits": 840,
+    "spent_today": 160,
+    "daily_cap": 1000,
+    "has_card": True,
+    "top_up": {"on": False, "below": 1000, "pack": 10, "declined_at": None},
+    "choices": {"daily_cap": [500, 1000], "top_up_below": [500, 1000], "packs": [{"dollars": 10, "credits": 9180}]},
+}
+
+
+async def test_settings_are_read_with_the_key(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    aioclient_mock.get(f"{CLOUD_URL}/settings", json=SETTINGS)
+
+    assert await async_settings(async_get_clientsession(hass), InstallationKey("tk_live_key")) == SETTINGS
+    [(_, _, _, headers)] = aioclient_mock.mock_calls
+    assert headers == {"Authorization": "Bearer tk_live_key"}
+
+
+async def test_settings_change_and_come_back(hass: HomeAssistant, aioclient_mock: AiohttpClientMocker) -> None:
+    changed = {**SETTINGS, "daily_cap": 500}
+    aioclient_mock.put(f"{CLOUD_URL}/settings", json=changed)
+
+    change = {"daily_cap": 500}
+    assert await async_set_settings(async_get_clientsession(hass), InstallationKey("tk_live_key"), change) == changed
+    [(method, _, sent, headers)] = aioclient_mock.mock_calls
+    assert (method, sent, headers) == ("PUT", change, {"Authorization": "Bearer tk_live_key"})
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "message"),
+    [
+        (
+            409,
+            {"error": "no_card", "message": "Save a card on tank-keeper.com first."},
+            "Save a card on tank-keeper.com first.",
+        ),
+        (401, {"error": "unauthorized", "message": "Unknown or revoked key."}, "Unknown or revoked key."),
+        (500, {}, "TankKeeper Cloud answered 500"),
+        (200, {"credits": "840"}, "TankKeeper Cloud sent settings without credits"),
+    ],
+)
+async def test_settings_fail_with_the_clouds_reason(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, status: int, body: dict[str, Any], message: str
+) -> None:
+    aioclient_mock.put(f"{CLOUD_URL}/settings", status=status, json=body)
+
+    with pytest.raises(CloudError, match=message):
+        await async_set_settings(async_get_clientsession(hass), InstallationKey("tk_live_key"), {"daily_cap": 500})
+
+
+async def test_settings_fail_when_the_cloud_cannot_be_reached(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.get(f"{CLOUD_URL}/settings", exc=ClientError())
+
+    with pytest.raises(CloudError):
+        await async_settings(async_get_clientsession(hass), InstallationKey("tk_live_key"))

@@ -1,5 +1,7 @@
 """TankKeeper Cloud: link this Home Assistant with a device code, call Claude with its key, and revoke the key.
 
+With the key, Home Assistant also reads and changes the account's daily credit limit and auto top-up.
+
 The owner approves the code on tank-keeper.com. Home Assistant polls until then, and gets a key that pays for Claude
 calls from the owner's credits. The key lives in the config entry, never in the store or the history.
 """
@@ -143,11 +145,44 @@ async def async_message(session: ClientSession, key: InstallationKey, body: dict
     return message
 
 
+async def async_settings(session: ClientSession, key: InstallationKey) -> dict[str, Any]:
+    """The account's credits, daily credit limit and auto top-up, with the choices the cloud offers."""
+    return await _settings(session, "GET", key, None)
+
+
+async def async_set_settings(session: ClientSession, key: InstallationKey, change: dict[str, Any]) -> dict[str, Any]:
+    """Change the daily credit limit or auto top-up, and return the settings as saved.
+
+    Auto top-up needs a card saved on tank-keeper.com: without one, CloudError says so and nothing changes.
+    """
+    return await _settings(session, "PUT", key, change)
+
+
+async def _settings(
+    session: ClientSession, method: str, key: InstallationKey, change: dict[str, Any] | None
+) -> dict[str, Any]:
+    status, body = await _request(session, method, "settings", change, headers={"Authorization": f"Bearer {key}"})
+    if status != HTTPStatus.OK:
+        reason = body.get("message")
+        raise CloudError(reason if isinstance(reason, str) and reason else f"TankKeeper Cloud answered {status}")
+    try:
+        _int(body, "credits")
+    except KeyError, TypeError:
+        raise CloudError("TankKeeper Cloud sent settings without credits") from None
+    return body
+
+
 async def _post(
     session: ClientSession, path: str, data: dict[str, Any], headers: dict[str, str] | None = None
 ) -> tuple[int, dict[str, Any]]:
+    return await _request(session, "POST", path, data, headers)
+
+
+async def _request(
+    session: ClientSession, method: str, path: str, data: dict[str, Any] | None, headers: dict[str, str] | None = None
+) -> tuple[int, dict[str, Any]]:
     try:
-        async with session.post(f"{CLOUD_URL}/{path}", json=data, headers=headers) as answer:
+        async with session.request(method, f"{CLOUD_URL}/{path}", json=data, headers=headers) as answer:
             body = await answer.json(content_type=None)
             return answer.status, body if isinstance(body, dict) else {}
     except (ClientError, ValueError) as err:
