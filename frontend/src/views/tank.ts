@@ -34,6 +34,7 @@ import { facts } from "../settings";
 import { LIGHT_DAYS } from "./overview";
 import "../tank-map";
 import { type MoveDetail, ZONES, zoneLabel } from "../tank-map";
+import "../tk-cloud";
 import "../tk-form";
 import "../tk-history";
 import "../tk-menu";
@@ -758,6 +759,8 @@ export class TkTank extends TkView {
         return this.renderLights(data);
       case "filters":
         return this.renderFilters(data);
+      case "claude":
+        return html`${this.renderCard(this.card(id, data))} <tk-cloud .api=${this.api}></tk-cloud>`;
       default:
         return this.renderCard(this.card(id, data));
     }

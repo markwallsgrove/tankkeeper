@@ -117,6 +117,7 @@ function connection(lights: Light[] = [light]): FakeConnection {
     .on("get_light", { today: "2026-11-26", lights, next_change: null })
     .on("get_camera", camera)
     .on("get_claude", claude)
+    .fail("cloud_settings", "not_linked", "This tank is not linked to TankKeeper Cloud")
     .on("list_contents", (message) =>
       (message.args as { include_removed?: boolean }).include_removed === true
         ? { contents: [fern, rock, { ...rock, id: "c3", name: "Old wood", removed: "2026-11-01" }] }
@@ -639,6 +640,24 @@ describe("tk-tank settings", () => {
     await settle(element);
     const form = find(element, "#claude tk-form") as unknown as { fields: { name: string }[] };
     expect(form.fields.map((field) => field.name)).not.toContain("chat_agent");
+  });
+
+  it("shows the TankKeeper Cloud card under Claude only while the tank is linked", async () => {
+    const unlinked = await view();
+    await open(unlinked, "claude");
+    expect(text(find(unlinked, "tk-cloud"))).toBe("");
+
+    const settings = {
+      credits: 500,
+      spent_today: 0,
+      daily_cap: 1000,
+      has_card: false,
+      top_up: { on: false, below: 1000, pack: 10, declined_at: null },
+      choices: { daily_cap: [1000], top_up_below: [1000], packs: [] },
+    };
+    const linked = await view(connection().on("cloud_settings", settings));
+    await open(linked, "claude");
+    expect(text(find(linked, "tk-cloud"))).toContain("500 credits left");
   });
 });
 

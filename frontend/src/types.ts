@@ -160,6 +160,34 @@ export interface ClaudeSettings {
   model_note: string;
 }
 
+/** Auto top-up on TankKeeper Cloud: buy a pack of credits when they drop below a threshold. */
+export interface CloudTopUp {
+  on: boolean;
+  below: number;
+  /** The pack's price in dollars. */
+  pack: number;
+}
+
+/** The TankKeeper Cloud account, as the tank's key reads it, with the choices the cloud offers. */
+export interface CloudSettings {
+  credits: number;
+  spent_today: number;
+  daily_cap: number;
+  has_card: boolean;
+  top_up: CloudTopUp & { declined_at: string | null };
+  choices: {
+    daily_cap: number[];
+    top_up_below: number[];
+    packs: { dollars: number; credits: number }[];
+  };
+}
+
+/** A change to the daily credit limit or auto top-up. */
+export interface CloudChange {
+  daily_cap?: number;
+  top_up?: CloudTopUp;
+}
+
 export interface Plan {
   start: string;
   end: string;
