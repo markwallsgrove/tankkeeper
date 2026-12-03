@@ -1,4 +1,11 @@
-import type { ChatAgent, ConverseResult, HassConnection, Message } from "./types";
+import type {
+  ChatAgent,
+  CloudChange,
+  CloudSettings,
+  ConverseResult,
+  HassConnection,
+  Message,
+} from "./types";
 
 /** Calls TankKeeper's websocket commands, which use the same service layer as the tools. */
 export class TankkeeperApi {
@@ -34,6 +41,15 @@ export class TankkeeperApi {
 
   chatAgent(): Promise<ChatAgent> {
     return this.send<ChatAgent>({ type: "tankkeeper/chat_agent" });
+  }
+
+  /** The TankKeeper Cloud credits, daily credit limit and auto top-up. Fails with not_linked while unlinked. */
+  cloudSettings(): Promise<CloudSettings> {
+    return this.send<CloudSettings>({ type: "tankkeeper/cloud_settings" });
+  }
+
+  setCloudSettings(change: CloudChange): Promise<CloudSettings> {
+    return this.send<CloudSettings>({ type: "tankkeeper/set_cloud_settings", ...change });
   }
 
   /** Send one chat message to the agent through Home Assistant's conversation API. */

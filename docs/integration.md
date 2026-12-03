@@ -340,6 +340,8 @@ Open the integration and choose **Configure**. Changes made here apply straight 
 
 While linked, the tank's device gets a **Claude (TankKeeper Cloud)** conversation agent and AI task entity. Chat, review comments and photo checks go through them, in place of the agents chosen under **Claude**. Pick the conversation agent in an Assist pipeline to talk to it. Unlinking removes both entities.
 
+While linked, the panel's **Claude** section also shows a **TankKeeper Cloud** card: the credits left, today's spend, the daily credit limit and auto top-up. Change the limit or auto top-up there or on tank-keeper.com; both save to your account. Auto top-up needs a card saved on tank-keeper.com. Once today's spend reaches the limit, Claude stops until midnight UTC.
+
 | Option | Description |
 |---|---|
 | Conversation agent | The agent the Assist agent passes chat to, such as `conversation.claude_conversation`. It can't be TankKeeper's own agent. |

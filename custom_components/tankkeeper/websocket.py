@@ -1,6 +1,7 @@
 """Websocket commands for the TankKeeper panel: every tool it can use, plus the actions only the owner takes.
 
 A tool command takes the tool's arguments under args, as some are called id or type.
+While the tank is linked to TankKeeper Cloud, the panel also reads and changes the daily credit limit and auto top-up.
 """
 
 from collections.abc import Awaitable, Callable
@@ -13,9 +14,11 @@ from homeassistant.components.websocket_api.decorators import async_response, re
 from homeassistant.components.websocket_api.messages import BASE_COMMAND_MESSAGE_SCHEMA
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util.json import JsonObjectType
 import probatio as p
 
+from .cloud import CloudError, InstallationKey, async_set_settings, async_settings
 from .const import DOMAIN
 from .domain import Record, Source, TankkeeperError
 from .service import Actor, TankkeeperService
@@ -34,11 +37,25 @@ PANEL_ONLY = (
     "accept_finding",
     "reject_finding",
     "chat_agent",
+    "cloud_settings",
+    "set_cloud_settings",
 )
 PANEL_COMMANDS = frozenset(
     f"{DOMAIN}/{name}" for name in (*(spec.name for spec in SPECS if spec.name not in CONVERSATION_ONLY), *PANEL_ONLY)
 )
 NOT_LOADED = "not_loaded"
+
+
+class NotLinkedError(TankkeeperError):
+    """The tank is not linked to TankKeeper Cloud."""
+
+    key = "not_linked"
+
+
+class CloudRequestError(TankkeeperError):
+    """TankKeeper Cloud could not be reached, or turned the request down."""
+
+    key = "cloud"
 
 
 @callback
@@ -52,6 +69,8 @@ def async_register(hass: HomeAssistant) -> None:
     async_register_command(hass, accept_finding)
     async_register_command(hass, reject_finding)
     async_register_command(hass, chat_agent)
+    async_register_command(hass, cloud_settings)
+    async_register_command(hass, set_cloud_settings)
 
 
 def panel_args(spec: Spec) -> dict[p.Marker, object]:
@@ -112,6 +131,32 @@ async def _chat_agent(service: TankkeeperService, msg: Message, actor: Actor) ->
     }
 
 
+async def _cloud_settings(service: TankkeeperService, msg: Message, actor: Actor) -> JsonObjectType:
+    """The account's credits, daily credit limit and auto top-up, with the choices the cloud offers."""
+    key = _cloud_key(service)
+    try:
+        return cast(JsonObjectType, await async_settings(async_get_clientsession(service.hass), key))
+    except CloudError as err:
+        raise CloudRequestError(str(err)) from None
+
+
+async def _set_cloud_settings(service: TankkeeperService, msg: Message, actor: Actor) -> JsonObjectType:
+    """Change the daily credit limit or auto top-up on TankKeeper Cloud, and return the settings as saved."""
+    key = _cloud_key(service)
+    change: dict[str, Any] = {name: msg[name] for name in ("daily_cap", "top_up") if name in msg}
+    try:
+        return cast(JsonObjectType, await async_set_settings(async_get_clientsession(service.hass), key, change))
+    except CloudError as err:
+        raise CloudRequestError(str(err)) from None
+
+
+def _cloud_key(service: TankkeeperService) -> InstallationKey:
+    link = service.cloud_link()
+    if link is None:
+        raise NotLinkedError("This tank is not linked to TankKeeper Cloud")
+    return link.installation.key
+
+
 async def _accept(service: TankkeeperService, msg: Message, actor: Actor) -> JsonObjectType:
     await service.async_accept(msg["proposal_id"], actor.user_id, Source.PANEL)
     return proposal_json(service.state.proposal(msg["proposal_id"]))
@@ -142,3 +187,11 @@ chat_agent = websocket_command({p.Required("type"): f"{DOMAIN}/chat_agent"})(_co
 reject_finding = websocket_command({p.Required("type"): f"{DOMAIN}/reject_finding", p.Required("check_id"): NON_EMPTY})(
     _command(_reject_finding)
 )
+cloud_settings = websocket_command({p.Required("type"): f"{DOMAIN}/cloud_settings"})(_command(_cloud_settings))
+set_cloud_settings = websocket_command(
+    {
+        p.Required("type"): f"{DOMAIN}/set_cloud_settings",
+        p.Optional("daily_cap"): int,
+        p.Optional("top_up"): {p.Required("on"): bool, p.Required("below"): int, p.Required("pack"): int},
+    }
+)(_command(_set_cloud_settings))
