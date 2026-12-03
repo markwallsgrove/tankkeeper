@@ -81,6 +81,32 @@ async def _task(hass: HomeAssistant, **args: Any) -> ai_task.GenDataTaskResult:
     return await ai_task.async_generate_data(hass, task_name="Tidy", entity_id=CLOUD_TASK, instructions="Tidy", **args)
 
 
+async def test_a_renamed_tank_sends_its_new_name(
+    hass: HomeAssistant, linked: MockConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.post(MESSAGES, side_effect=_replies(_said(_text("Hello."))))
+    hass.config_entries.async_update_entry(linked, title="Lounge")
+
+    await _say(hass, "Hi")
+
+    [sent] = _sent(aioclient_mock)
+    assert sent["tank_name"] == "Lounge"
+
+
+async def test_a_long_tank_name_is_cut_and_a_blank_one_left_out(
+    hass: HomeAssistant, linked: MockConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.post(MESSAGES, side_effect=_replies(_said(_text("Hello.")), _said(_text("Hello."))))
+    hass.config_entries.async_update_entry(linked, title=" " + "x" * 100)
+    await _say(hass, "Hi")
+    hass.config_entries.async_update_entry(linked, title="  ")
+    await _say(hass, "Hi")
+
+    long, blank = _sent(aioclient_mock)
+    assert long["tank_name"] == "x" * 80
+    assert "tank_name" not in blank
+
+
 async def test_chat_runs_the_tools_claude_asks_for_then_answers(
     hass: HomeAssistant, linked: MockConfigEntry, aioclient_mock: AiohttpClientMocker
 ) -> None:
@@ -93,8 +119,9 @@ async def test_chat_runs_the_tools_claude_asks_for_then_answers(
 
     assert result.response.speech["plain"]["speech"] == "60 L."
     first, second = _sent(aioclient_mock)
-    assert {key: first[key] for key in ("tank_id", "feature", "model", "max_tokens")} == {
+    assert {key: first[key] for key in ("tank_id", "tank_name", "feature", "model", "max_tokens")} == {
         "tank_id": linked.runtime_data.tank_id,
+        "tank_name": "Nano",
         "feature": "chat",
         "model": MODEL_IDS[ClaudeSettings().chat_model],
         "max_tokens": MAX_TOKENS,
