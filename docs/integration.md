@@ -29,7 +29,7 @@ TankKeeper keeps a fish tank's records in Home Assistant and gives Claude tools 
   - **Light problem** (binary sensor, only with a light): on when a light's entity is unavailable, its automation is off or missing, a helper is wrong or missing, or the light did not follow the helper times. The `problems` attribute lists each light with what is wrong.
 - **Reminders**, **status alerts** and **proposals still waiting** to the notify services you choose (see [options](#options)).
 - **A repair issue** for each light with a problem. It clears by itself.
-- **Diagnostics:** record counts and settings, without notes, messages or reasons.
+- **Diagnostics:** the tank id, record counts and settings, without notes, messages or reasons.
 - **Photos** in Home Assistant's media browser, under **TankKeeper photos**, only while the tank is loaded.
 
 ### Tools

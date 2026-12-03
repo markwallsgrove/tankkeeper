@@ -20,7 +20,7 @@ async def test_diagnostics_count_records_without_their_text(
     diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, loaded_entry)
 
     assert diagnostics == {
-        "entry": {"version": 1, "volume_litres": 60},
+        "entry": {"version": 1, "tank_id": "entry1", "volume_litres": 60},
         "records": {
             "tank": 1,
             "water": 0,

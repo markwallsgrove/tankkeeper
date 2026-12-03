@@ -56,6 +56,7 @@ from .domain import (
     check_delete,
     delete_conversation,
     find_batch,
+    parse_tank_id,
     plan_changes,
     propose,
     record_turn,
@@ -140,6 +141,7 @@ class TankkeeperService:
         """Set up storage for the config entry."""
         self.hass = hass
         self.entry_id = entry_id
+        self.tank_id = parse_tank_id(entry_id)
         self._store: Store[Record] = Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
         self._clock = clock
         self._code_factory = code_factory
