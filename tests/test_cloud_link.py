@@ -6,7 +6,7 @@ from datetime import time
 from typing import Any
 
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.config_entries import SOURCE_USER, ConfigFlowContext, ConfigFlowResult
+from homeassistant.config_entries import SOURCE_USER, ConfigEntry, ConfigFlowContext, ConfigFlowResult
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 import pytest
@@ -68,7 +68,7 @@ async def _link(hass: HomeAssistant, menu: ConfigFlowResult, options: bool = Fal
     return await flow.async_configure(progress["flow_id"])
 
 
-def _service(entry: MockConfigEntry) -> TankkeeperService:
+def _service(entry: ConfigEntry) -> TankkeeperService:
     service: TankkeeperService = entry.runtime_data
     return service
 
