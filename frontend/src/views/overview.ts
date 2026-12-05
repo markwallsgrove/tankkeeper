@@ -38,6 +38,7 @@ import { addDays, changeText, dayName, isoDate, shortTime, sourceText } from "..
 import "../tk-history";
 import { kindOf } from "../tk-week";
 import "./camera";
+import "./feeding";
 import type {
   CameraInfo,
   CareItem,
@@ -1218,6 +1219,7 @@ export class TkOverview extends TkView {
       </div>
       ${this.renderTrends(status)}
       <div class="pair">${this.renderFilters(todays)} ${this.renderWeek(week)}</div>
+      <tk-feeding .api=${this.api} .stamp=${this.version}></tk-feeding>
       ${this.renderCycle(status)} ${this.renderParameters(status, tank)}
       <tk-camera .api=${this.api} .stamp=${this.version}></tk-camera>
     `;
