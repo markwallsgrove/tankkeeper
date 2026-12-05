@@ -212,7 +212,7 @@ describe("tk-overview", () => {
 
     const statusText = text(find(element, "#status"));
     expect(statusText).toContain("Watch");
-    expect(text(find(element, ".page-head"))).toContain("Cycling");
+    expect(text(find(element, "#status .day"))).toContain("Cycling");
     expect(statusText).toContain("Change 30% of the water");
     expect(findAll(element, "#today li").length).toBe(2);
     expect(icons(find(element, "#today"))).toEqual([]);
@@ -243,12 +243,13 @@ describe("tk-overview", () => {
     expect(findAll(element, "tk-camera").length).toBe(1);
   });
 
-  it("leads with the day, then the status card tinted by its level", async () => {
+  it("leads with the status card, tinted by its level, with the day in its head", async () => {
     const element = await view(connection());
 
-    expect(text(find(element, ".page-head h2"))).toBe("Today");
-    expect(text(find(element, ".page-head .muted"))).toBe("Thursday 26 Nov · Cycling");
-    const card = find(element, ".now #status");
+    expect(findAll(element, "section")[0]?.id).toBe("status");
+    expect(findAll(element, ".page-head")).toEqual([]);
+    const card = find(element, "#status");
+    expect(text(find(card, ".head .day"))).toBe("Thursday 26 Nov · Cycling");
     expect(card.classList.contains("watch")).toBe(true);
     expect(text(find(card, ".level"))).toBe("Watch");
     expect(text(find(card, ".checked"))).toMatch(/^Checked /);
@@ -318,6 +319,25 @@ describe("tk-overview", () => {
     expect(findAll(element, "#status .why li").length).toBe(1);
   });
 
+  it("lists the first on-course reasons, and the rest on asking", async () => {
+    const reasons = ["Ammonia ok", "Nitrite ok", "pH ok", "Cycle ok", "Tests ok", "Doses ok"];
+    const element = await view(
+      connection().on("get_status", {
+        ...status,
+        status: "on_course",
+        rules: reasons.map((reason) => ({ rule: "ph", level: "on_course", reason, action: null })),
+      }),
+    );
+
+    expect(findAll(element, "#status .why li").map(text)).toEqual([
+      ...reasons.slice(0, 4),
+      "+ 2 more on course",
+    ]);
+    find(element, "#status .why button.more").click();
+    await settle(element);
+    expect(findAll(element, "#status .why li").map(text)).toEqual(reasons);
+  });
+
   it("shows a status that was never checked without a tint", async () => {
     const element = await view(
       connection().on("get_status", { ...status, status: null, checked: null, stage: null }),
@@ -327,7 +347,7 @@ describe("tk-overview", () => {
     expect([...card.classList]).toEqual(["status"]);
     expect(text(find(card, ".level"))).toBe("Not checked yet");
     expect(findAll(card, ".checked")).toEqual([]);
-    expect(text(find(element, ".page-head .muted"))).toBe("Thursday 26 Nov");
+    expect(text(find(element, "#status .day"))).toBe("Thursday 26 Nov");
   });
 
   it("gives each task an icon for its kind and counts today's tasks", async () => {
@@ -393,14 +413,10 @@ describe("tk-overview", () => {
     expect(findAll(element, "tk-camera")).toHaveLength(1);
   });
 
-  it("puts the status, today's tasks and what is waiting side by side, then the filter beside the next 7 days", async () => {
+  it("puts today's tasks beside what is waiting under the status, then the filter beside the next 7 days", async () => {
     const element = await view(connection().on("get_filter", filterInfo));
 
-    expect(findAll(element, ".now > section").map((item) => item.id)).toEqual([
-      "status",
-      "today",
-      "waiting",
-    ]);
+    expect(findAll(element, ".now > section").map((item) => item.id)).toEqual(["today", "waiting"]);
     expect(findAll(element, ".pair > section").map((item) => item.id)).toEqual(["filters", "week"]);
   });
 
@@ -817,7 +833,7 @@ describe("tk-overview", () => {
     expect(text(find(element, "#today"))).toContain("Test water skip");
     expect(text(find(element, "#week"))).toBe("Next 7 days Sat 28 Trim plants");
     expect(text(find(element, "#status"))).toContain("Act No test for 4 days");
-    expect(text(find(element, ".page-head"))).toContain("Cycled");
+    expect(text(find(element, "#status .day"))).toContain("Cycled");
   });
 
   it("shows why it cannot load", async () => {
@@ -854,7 +870,7 @@ describe("tk-overview", () => {
       expect(button.disabled).toBe(false);
       expect(button.textContent.trim()).toBe("Analyse tank now");
       expect(button.querySelector("svg.icon path")?.getAttribute("d")).toBe(CAMERA);
-      expect(findAll(element, ".page-head #analyse button.analyse")).toHaveLength(1);
+      expect(findAll(element, "#status .head #analyse button.analyse")).toHaveLength(1);
       expect(text(element)).not.toContain("paid Anthropic API");
       expect(findAll(element, "#analyse .reason, #analyse .no-ai-task")).toEqual([]);
     });
