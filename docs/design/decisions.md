@@ -48,3 +48,10 @@ Settled while defining the design philosophy. Review notes: [current/README.md](
 25. **Triggers**: every trigger has a due-after and a late-after day count, and each can be changed. Empty days take a general suggestion for the kind of media, marked as one; the maker's manual wins.
 26. **Checks**: "Record filter care" ticks what was done, the flow at the outlet (normal, weaker, weak) and notes. It moves the dates and goes in the log.
 27. **Today**: one card per filter with a date tile for the next job and a chip saying how far off it is, a summary beside it (jobs this week, next service, media, last flow), and a bar per other job with its due day, held jobs last. No plan tasks: the filter rule and this card are the reminders.
+
+## Round 6: feeding
+
+28. **Off until fish**: feeding reminders start off and turn on and off from the Feeding card. Off sends nothing and skips the feeding rule; the meals are kept.
+29. **Timed from the light**: each meal is minutes after or before the light turns on or off, so changing the light moves the meals. Default: two meals, 30 minutes inside the light, Sunday a fast day.
+30. **Each reminder asks what happened**: Fed, Food left or Skip, from the phone or the card. A meal recorded again replaces the answer.
+31. **Too much food**: Watch only, from the nitrate slope since its last drop (not the raw value, as the tap water holds nitrate) and the meals with food left in 7 days. It suggests feeding less and never changes the amounts.

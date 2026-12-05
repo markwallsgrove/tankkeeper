@@ -91,6 +91,9 @@ Every tool name starts with `tankkeeper__`.
 | `get_filter` | The filters with their media in flow order, the days of each care trigger, when each was last done, the care items soonest due first, and the latest changes. Listed only when a filter is set. |
 | `set_filter` | Propose adding, changing or removing a filter. `media` replaces the whole list; give a medium's `id` to keep it. Each trigger has a due-after (`watch_days`) and a late-after (`act_days`) day count. |
 | `record_filter_check` | Record a filter check: what was done (inspect, service, or clean or replace a medium), the flow at the outlet (normal, weaker or weak) and notes. It moves the dates and adds a filter entry to the log. Listed only when a filter is set. |
+| `get_feeding` | Whether feeding reminders are on, the meals, fast days and limits, today's meals with what happened at each, and the signs of too much food. |
+| `set_feeding` | Propose turning feeding reminders on or off, or changing the meals (each timed in minutes from the light turning on or off), the fast days or the limits. `meals` replaces the whole list. |
+| `record_feed` | Record a meal today (or on `date`): eaten, food left or skipped, with notes. Recording a meal again replaces the answer. |
 | `get_claude` | The Claude settings: the agent, the AI task entity, what starts a review, comments, the daily review time and the daily cap, with a note on where the models are set. |
 | `get_reviews` | The latest reviews, newest first: what started each, the rules' result, Claude's comment or why there is none, and the plan changes it proposed. 20 by default. |
 | `set_claude` | Propose new Claude settings. An empty value clears the agent, the AI task entity or the daily review time. |
@@ -264,6 +267,7 @@ The rules run after every change to the records and once an hour. The status is 
 | Plan runs out | 14 days of tasks left | 7 days |
 | Filter care | filter care due, the flow weaker, or ammonia higher than before within 7 days of a service or a biological clean or replace | filter care late, or the flow weak |
 | Light problem | a light did not follow its helper times | its entity is unavailable, it needs helpers, or its automation or a helper is wrong |
+| Feeding, while on | tank nitrate rising faster than 2 ppm a day since its last drop, or food left at 2 meals in 7 days | never |
 
 The filter care days belong to each filter: change them in the panel or with `set_filter`. Biological media is not due for cleaning while the tank cycles.
 
@@ -276,6 +280,16 @@ When a rule gets worse, the status alert devices get the status, the reasons and
 At the task time, each open task for today in the task slot is sent, and open tasks from the last 7 days are sent as *not confirmed*. At the dose time, each open dose is sent. At the resend time (21:00 by default), each of today's tasks still open is sent again as *not complete yet*.
 
 A reminder has **Complete** and **Skip** actions (Home Assistant Companion app). Press one on any device and TankKeeper records it and clears the reminder on every device. A task done another way (Claude, the calendar, the to-do list) clears its reminders too.
+
+### Feeding
+
+Feeding reminders start off: turn them on in the panel's Feeding card once the tank has fish, and off again when it has none. While off, nothing is sent and the feeding rule does not run.
+
+Each meal is timed from the light: by default 30 minutes after it turns on and 30 minutes before it turns off, with Sunday as a fast day. With more than one light, the window runs from the earliest on time to the latest off time. With no light, no meal is due.
+
+At each meal time the reminder devices get the food and amount, with **Fed**, **Food left** and **Skip** actions. When the feeding rule says Watch, the reminder says to feed less, with the reason.
+
+The rule reads two signs. Nitrate climbing fast since its last drop (a water change resets it, so tap water nitrate does not count) needs two tank tests at least 2 days apart, the newest within 14 days. Food left counts the meals marked so in the last 7 days. Both limits are feeding settings. TankKeeper never changes the amounts itself.
 
 ## Installation
 
