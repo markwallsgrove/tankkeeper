@@ -7,6 +7,7 @@ from enum import StrEnum
 import re
 
 from .domain import InvalidInputError, Record
+from .feeding import FEED_LESS_ACTION, Feed, Feeding, overfeeding
 from .filters import Due, Filter, Flow, care_items, disturbed
 from .lights import LightStatus
 from .plan import Series, Slot, Task, TaskStatus
@@ -45,6 +46,7 @@ class Rule(StrEnum):
     PLAN_ENDS = "plan_ends"
     LIGHT = "light"
     FILTER = "filter"
+    FEEDING = "feeding"
 
 
 class Stage(StrEnum):
@@ -144,6 +146,8 @@ class Facts:
     lights: tuple[LightCheck, ...]
     series: tuple[Series, ...] = ()
     filters: tuple[Filter, ...] = ()
+    feeding: Feeding | None = None
+    feeds: tuple[Feed, ...] = ()
 
     @property
     def today(self) -> date:
@@ -572,6 +576,17 @@ def _ammonia_after(facts: Facts, filter_: Filter) -> str | None:
     )
 
 
+def _feeding(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
+    if facts.feeding is None or not facts.feeding.enabled:
+        return
+    nitrate = [(moment.astimezone(facts.tz).date(), value) for moment, value in facts.tank_readings("nitrate")]
+    signs = overfeeding(facts.feeding, nitrate, facts.feeds, facts.today)
+    if not signs.too_much:
+        yield _on_course(Rule.FEEDING, "No sign of too much food.")
+        return
+    yield RuleResult(rule=Rule.FEEDING, level=Level.WATCH, reason=" ".join(signs.reasons), action=FEED_LESS_ACTION)
+
+
 _RULES: tuple[Callable[[Facts, RuleSettings], Iterable[RuleResult]], ...] = (
     _nitrogen,
     _ph,
@@ -581,6 +596,7 @@ _RULES: tuple[Callable[[Facts, RuleSettings], Iterable[RuleResult]], ...] = (
     _plan_ends,
     _light,
     _filter,
+    _feeding,
 )
 
 

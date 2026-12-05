@@ -477,3 +477,41 @@ export interface CameraInfo {
   latest: PhotoCheck | null;
   open: PhotoCheck[];
 }
+
+export type MealAnchor = "light_on" | "light_off";
+export type MealOutcome = "eaten" | "food_left" | "skipped";
+
+export interface Meal {
+  anchor: MealAnchor;
+  offset_minutes: number;
+  food: string;
+  amount: string;
+}
+
+export interface MealToday {
+  meal: number;
+  time: string;
+  food: string;
+  amount: string;
+  outcome: MealOutcome | null;
+}
+
+export interface FeedingSigns {
+  too_much: boolean;
+  nitrate_per_day: number | null;
+  nitrate_since: string | null;
+  food_left: number;
+  reasons: string[];
+  action: string | null;
+}
+
+export interface FeedingInfo {
+  enabled: boolean;
+  meals: Meal[];
+  fast_days: string[];
+  rise_watch: number;
+  food_left_watch: number;
+  today: string;
+  meals_today: MealToday[];
+  signs: FeedingSigns;
+}

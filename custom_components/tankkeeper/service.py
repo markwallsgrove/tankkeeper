@@ -71,6 +71,20 @@ from .domain import (
     tank_is_empty,
     undo_changes,
 )
+from .feeding import (
+    FEEDING_ID,
+    DueMeal,
+    Feed,
+    Feeding,
+    Outcome,
+    Signs,
+    feed_entry,
+    feed_id,
+    feed_summary,
+    meals_on,
+    overfeeding,
+    parse_feed,
+)
 from .filters import Filter
 from .lights import InvalidLightError, Light, LightEvent, LightStatus, dose_time, history_periods, on_periods, prune_log
 from .photos import (
@@ -440,6 +454,42 @@ class TankkeeperService:
             raise NothingToChangeError("The rule limits already look like that")
         return [(Collection.SETTINGS, RULES_ID, settings.to_json())]
 
+    def feeding(self) -> Feeding:
+        """The feeding settings."""
+        return Feeding.from_json(self.state.get(Collection.SETTINGS, FEEDING_ID))
+
+    def feeding_targets(self, feeding: Feeding) -> list[Target]:
+        """The change that stores new feeding settings, after checking them."""
+        feeding.check()
+        if feeding == self.feeding():
+            raise NothingToChangeError("Feeding already looks like that")
+        return [(Collection.SETTINGS, FEEDING_ID, feeding.to_json())]
+
+    def meals_on(self, day: date) -> list[DueMeal]:
+        """The meals due on a day, from the first light on to the last light off."""
+        schedules = [light.schedule_on(day) for light in self.active_lights()]
+        window = (min(item.on for item in schedules), max(item.off for item in schedules)) if schedules else None
+        return meals_on(self.feeding(), day, window)
+
+    def feeds(self) -> list[Feed]:
+        """Every meal recorded in the log, oldest first."""
+        feeds = []
+        for entry in self.state.records[Collection.LOG].values():
+            moment = dt_util.parse_datetime(str(entry.get("time")))
+            feed = None if moment is None else parse_feed(entry, moment)
+            if feed is not None:
+                feeds.append(feed)
+        return sorted(feeds, key=lambda feed: feed.time)
+
+    def feeding_signs(self) -> Signs:
+        """The signs of too much food now, from the tank's nitrate tests and the meals with food left."""
+        nitrate = [
+            (dt_util.as_local(reading.time).date(), reading.values["nitrate"])
+            for reading in self.readings()
+            if reading.source == "tank" and "nitrate" in reading.values
+        ]
+        return overfeeding(self.feeding(), nitrate, self.feeds(), self.today())
+
     def readings(self) -> list[Reading]:
         """Every water test in the log."""
         readings = []
@@ -483,6 +533,8 @@ class TankkeeperService:
                 for light in self.active_lights()
             ),
             filters=tuple(self.active_filters()),
+            feeding=self.feeding(),
+            feeds=tuple(self.feeds()),
         )
 
     def product_names(self) -> list[str]:
@@ -619,6 +671,16 @@ class TankkeeperService:
         except NotFoundError:
             return None
         return task if task.is_test and task.status is TaskStatus.OPEN else None
+
+    async def async_feed(
+        self, day: date, meal: int, outcome: Outcome, actor: Actor, note: str | None = None
+    ) -> HistoryEntry:
+        """Record what happened at a meal. Recording the same meal again replaces it."""
+        due = next((item for item in self.meals_on(day) if item.index == meal), None)
+        if due is None:
+            raise NotFoundError(f"No meal {meal} is due on {day.isoformat()}")
+        entry = feed_entry(due, outcome, self._clock(), note)
+        return await self.async_set(((Collection.LOG, feed_id(day, meal), entry),), actor, feed_summary(due, outcome))
 
     async def async_set(self, targets: Iterable[Target], actor: Actor, summary: str) -> HistoryEntry:
         """Set records straight away, keeping the old versions in the history. A completed task goes in the log."""

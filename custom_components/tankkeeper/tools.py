@@ -43,6 +43,7 @@ from .domain import (
     merge_record,
     next_content_number,
 )
+from .feeding import FEED_LESS_ACTION, MAX_MEALS, MAX_OFFSET_MINUTES, Anchor, Feeding, Outcome
 from .filters import (
     Care,
     Done,
@@ -126,6 +127,10 @@ one-day change, are proposals made with tankkeeper__set_light. No tool switches 
 and replace triggers, all in days since it was last done. Adding and changing a filter are proposals made \
 with tankkeeper__set_filter. When the owner says what they did to a filter, call \
 tankkeeper__record_filter_check straight away. Never clean biological media while the tank cycles.
+- Feeding reminders are off until the tank has fish. Turning them on or off and changing the meals are \
+proposals made with tankkeeper__set_feeding. Each meal counts from the light turning on or off. When the owner \
+says how a meal went, call tankkeeper__record_feed straight away. The feeding rule says to feed less when \
+nitrate rises fast between water changes or food is often left.
 - The status is the worst rule result: on course, watch or act. Each rule gives its reason and what to \
 do. Read it with tankkeeper__get_status; tankkeeper__record_test returns it too. Change the limits with \
 tankkeeper__set_rules and whether the tank is cycling with tankkeeper__set_tank.
@@ -219,6 +224,29 @@ SCOPE: dict[p.Marker, object] = {
 }
 DECISION_NUMBER = p.All(int, p.Range(min=1, max=9999))
 PPM = p.All(p.Coerce(float), p.Range(min=0, min_included=False))
+FEEDING_FIELDS: dict[p.Marker, object] = {
+    p.Optional("enabled", description="Send feeding reminders and run the feeding check. Off without fish"): bool,
+    p.Optional("meals", description="The meals each day, in order. Meal numbers count from 0"): p.All(
+        [
+            {
+                p.Required("anchor", description="Count from the light turning on or off"): p.In(list(Anchor)),
+                p.Required(
+                    "offset_minutes", description="Minutes after the anchor, negative for before. 30 after on is usual"
+                ): p.All(int, p.Range(min=-MAX_OFFSET_MINUTES, max=MAX_OFFSET_MINUTES)),
+                p.Required("food"): NON_EMPTY,
+                p.Optional("amount", description="How much, such as what they eat in 2 minutes"): str,
+            }
+        ],
+        p.Length(min=1, max=MAX_MEALS),
+    ),
+    p.Optional("fast_days", description="Days with no food. One a week is usual"): [p.In(list(Weekday))],
+    p.Optional("rise_watch", description="Nitrate rising faster than this, in ppm a day, says feed less"): p.All(
+        p.Coerce(float), p.Range(min=0.1, max=50)
+    ),
+    p.Optional("food_left_watch", description="Meals with food left in 7 days that say feed less"): p.All(
+        int, p.Range(min=1, max=42)
+    ),
+}
 RULE_FIELDS: dict[p.Marker, object] = {
     p.Optional("nitrogen_watch", description="Ammonia or nitrite above this, in ppm, is Watch"): PPM,
     p.Optional("nitrogen_act", description="Ammonia or nitrite above this, in ppm, is Act"): PPM,
@@ -1921,6 +1949,57 @@ def _date_or_today(data: Record, key: str) -> str:
     return date.isoformat(day)
 
 
+async def get_feeding(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
+    """The feeding settings, today's meals and the signs of too much food."""
+    today = service.today()
+    outcomes = {(feed.day, feed.meal): feed.outcome.value for feed in service.feeds()}
+    signs = service.feeding_signs()
+    rise = signs.rise
+    return {
+        **service.feeding().to_json(),
+        "today": today.isoformat(),
+        "meals_today": [
+            {
+                "meal": due.index,
+                "time": format_time(due.at),
+                "food": due.meal.food,
+                "amount": due.meal.amount,
+                "outcome": outcomes.get((today, due.index)),
+            }
+            for due in service.meals_on(today)
+        ],
+        "signs": {
+            "too_much": signs.too_much,
+            "nitrate_per_day": None if rise is None else round(rise.per_day, 2),
+            "nitrate_since": None if rise is None else rise.since.isoformat(),
+            "food_left": signs.food_left,
+            "reasons": list(signs.reasons),
+            "action": FEED_LESS_ACTION if signs.too_much else None,
+        },
+    }
+
+
+async def set_feeding(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
+    """Propose new feeding settings."""
+    feeding = Feeding.from_json(merge_record(service.feeding().to_json(), _fields(data, FEEDING_FIELDS)))
+    summary = (
+        "Change feeding"
+        if feeding.enabled == service.feeding().enabled
+        else ("Turn feeding reminders on" if feeding.enabled else "Turn feeding reminders off")
+    )
+    return await _propose(
+        service, data, actor, tool="set_feeding", summary=summary, targets=service.feeding_targets(feeding)
+    )
+
+
+async def record_feed(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
+    """Record what happened at a meal straight away."""
+    day = date.fromisoformat(_date_or_today(data, "date"))
+    meal = cast(int, data["meal"])
+    recorded = await service.async_feed(day, meal, Outcome(_str(data, "outcome")), actor, _optional_str(data, "notes"))
+    return _recorded(recorded)
+
+
 SPECS: tuple[Spec, ...] = (
     Spec(
         name="get_tank",
@@ -2795,6 +2874,41 @@ SPECS: tuple[Spec, ...] = (
             ],
             p.Optional("flow"): p.In(list(Flow)),
             p.Optional("time", description="ISO time of the check. Defaults to now"): NON_EMPTY,
+            p.Optional("notes"): str,
+            **CONVERSATION,
+        },
+    ),
+    Spec(
+        name="get_feeding",
+        title="Get feeding",
+        annotations=READ,
+        handler=get_feeding,
+        description="Whether feeding reminders are on, the meals (each a number of minutes from the light turning "
+        "on or off), the fast days, today's meals with what was recorded, and the signs of too much food: how fast "
+        "nitrate rose since the last water change and how many meals had food left in 7 days.",
+        schema={},
+    ),
+    Spec(
+        name="set_feeding",
+        title="Propose feeding settings",
+        annotations=PROPOSE,
+        handler=set_feeding,
+        description="Propose feeding settings: turn the reminders on when fish arrive and off when there are none, "
+        "change the meals, fast days or the limits that say to feed less. Meals replace the list. Returns a confirm "
+        "code; nothing changes until tankkeeper__apply_change.",
+        schema={**FEEDING_FIELDS, **REASON, **CONVERSATION},
+    ),
+    Spec(
+        name="record_feed",
+        title="Record a meal",
+        annotations=RECORD,
+        handler=record_feed,
+        description="Record straight away whether the fish ate a meal, left food, or the meal was skipped. Meal "
+        "numbers come from tankkeeper__get_feeding. Recording a meal again replaces the answer.",
+        schema={
+            p.Required("meal"): p.All(int, p.Range(min=0, max=MAX_MEALS - 1)),
+            p.Required("outcome"): p.In(list(Outcome)),
+            p.Optional("date", description="ISO date of the meal. Defaults to today"): NON_EMPTY,
             p.Optional("notes"): str,
             **CONVERSATION,
         },

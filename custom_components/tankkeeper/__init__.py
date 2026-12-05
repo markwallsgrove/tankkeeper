@@ -14,6 +14,7 @@ from . import panel, websocket
 from .camera_runner import CameraRunner
 from .const import CONF_CLOUD, CONF_DOSING_VOLUME, CONF_SETUP, CONF_TANK_NAME, CONF_VOLUME, DOMAIN
 from .domain import Collection, NothingToChangeError, Record, Source
+from .feeding_reminders import FeedingSender
 from .light_control import LightRunner
 from .llm import TankkeeperAPI
 from .photo_view import PhotoView
@@ -64,6 +65,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TankkeeperConfigEntry) -
     entry.async_on_unload(async_register_api(hass, TankkeeperAPI(hass, service)))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(ReminderSender(hass, service).start())
+    entry.async_on_unload(FeedingSender(hass, service).start())
     entry.async_on_unload(LightRunner(hass, service).start())
     entry.async_on_unload(StatusRunner(hass, service).start())
     entry.async_on_unload(ReviewRunner(hass, service).start())

@@ -98,7 +98,7 @@ class ReminderSender:
             (reminders.dose_time, self._async_dose_time),
             (reminders.resend_time, self._async_resend_time),
         ):
-            self._timers.append(_track(self._hass, at, handler))
+            self._timers.append(track_time(self._hass, at, handler))
 
     @callback
     def _cancel_timers(self) -> None:
@@ -182,7 +182,9 @@ class ReminderSender:
             await self._async_clear(task_id)
 
 
-def _track(hass: HomeAssistant, at: time, handler: Callable[[datetime], Awaitable[None]]) -> CALLBACK_TYPE:
+def track_time(hass: HomeAssistant, at: time, handler: Callable[[datetime], Awaitable[None]]) -> CALLBACK_TYPE:
+    """Run the handler every day at a local time."""
+
     async def run(now: datetime) -> None:
         await handler(now)
 
