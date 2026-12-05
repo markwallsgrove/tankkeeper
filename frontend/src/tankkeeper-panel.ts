@@ -21,6 +21,7 @@ import "./views/conversations";
 import "./views/decisions";
 import "./views/gallery";
 import "./views/log";
+import type { RecordRequest } from "./views/log";
 import "./views/overview";
 import "./views/plan";
 import "./views/records";
@@ -272,7 +273,7 @@ export class TankkeeperPanel extends LitElement {
   declare route: Route | undefined;
   declare page: string;
   /** The test task the Log's test form completes, while the Log is open. */
-  declare recordTask: string | undefined;
+  declare recordTask: RecordRequest | undefined;
   declare api: TankkeeperApi | undefined;
   declare dark: boolean;
 
@@ -321,7 +322,7 @@ export class TankkeeperPanel extends LitElement {
     }
     if (start !== undefined) this.openChat(start);
     if (task !== undefined) {
-      this.recordTask = task;
+      this.recordTask = { taskId: task };
       this.page = "log";
     }
   }

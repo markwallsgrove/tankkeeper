@@ -128,6 +128,11 @@ function readings(entry: LogEntry): string[] {
   });
 }
 
+/** A request to record a test task's results. A new object for each request, so the same task can open the form again. */
+export interface RecordRequest {
+  readonly taskId: string;
+}
+
 /**
  * The log and the camera's photos on a rail of days, newest first, filtered by kind.
  * Trends shows the same entries as tables: dose totals per product, test readings and events.
@@ -314,8 +319,8 @@ export class TkLog extends TkView {
   declare kind: Kind;
   declare view: View;
   declare products: string[];
-  /** The test task the test form completes, as when a reminder's Record opens the log. It opens the form. */
-  declare recordTask: string | undefined;
+  /** The test task the test form completes, as when a reminder's Record opens the log. Each new request opens the form. */
+  declare recordTask: RecordRequest | undefined;
 
   constructor() {
     super();
@@ -376,7 +381,7 @@ export class TkLog extends TkView {
     const args: Values = { values: readings };
     if (source !== undefined) args.source = source;
     if (notes !== undefined) args.notes = notes;
-    if (this.recordTask !== undefined) args.task_id = this.recordTask;
+    if (this.recordTask !== undefined) args.task_id = this.recordTask.taskId;
     return this.record("record_test", args);
   }
 

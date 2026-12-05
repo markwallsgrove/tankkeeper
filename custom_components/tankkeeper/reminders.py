@@ -41,6 +41,11 @@ def record_url(task_id: str) -> str:
     return f"/{PANEL_PATH}?{RECORD_PARAMETER}={task_id}"
 
 
+def url_for(task: Task) -> str:
+    """Where tapping the reminder goes: a test's form, or the to-do list."""
+    return record_url(task.id) if task.is_test else TODO_URL
+
+
 def actions_for(task: Task) -> list[dict[str, str]]:
     """A test opens the test form in place of Complete, so its results are recorded with it."""
     finish = (
@@ -126,7 +131,7 @@ class ReminderSender:
                     "title": title,
                     "data": {
                         "tag": tag_for(task.id),
-                        "url": TODO_URL,
+                        "url": url_for(task),
                         "actions": actions_for(task),
                     },
                 }

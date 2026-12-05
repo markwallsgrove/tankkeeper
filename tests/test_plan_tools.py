@@ -241,7 +241,10 @@ async def test_record_test_with_a_task_completes_it_in_the_same_change(call: Cal
     [test] = [entry for entry in log if entry["kind"] == "test"]
     assert (test["id"], test["values"]) == (result["record_id"], {"nitrate": 40})
     [entry] = list_of((await call.ok("get_history", limit=1))["history"])
-    assert dict_of(entry)["id"] == result["history_id"]
+    assert (dict_of(entry)["id"], dict_of(entry)["summary"]) == (
+        result["history_id"],
+        "Test (tank); Complete: Full test",
+    )
 
 
 async def test_undoing_a_test_with_a_task_reopens_the_task(call: Caller) -> None:
@@ -255,13 +258,27 @@ async def test_undoing_a_test_with_a_task_reopens_the_task(call: Caller) -> None
     assert await _log(call) == []
 
 
-async def test_record_test_with_a_done_or_missing_task_records_nothing(call: Caller) -> None:
+async def test_record_test_with_a_done_or_missing_task_still_records_the_test(call: Caller) -> None:
     task_id = await _task(call, "Full test")
     await call.ok("skip_task", task_id=task_id)
 
-    assert await call.error("record_test", values={"nitrate": 40}, task_id=task_id) == "task_not_open"
-    assert await call.error("record_test", values={"nitrate": 40}, task_id="missing") == "not_found"
+    await call.ok("record_test", values={"nitrate": 40}, task_id=task_id)
+    await call.ok("record_test", values={"nitrate": 20}, task_id="missing")
+
+    [task] = await _plan(call)
+    assert task["state"] == "skip"
+    tests = [entry["values"] for entry in await _log(call) if entry["kind"] == "test"]
+    assert sorted(tests, key=str) == [{"nitrate": 20}, {"nitrate": 40}]
+
+
+async def test_record_test_only_completes_a_test_task_with_a_tank_test(call: Caller) -> None:
+    water_change = await _task(call, "Water change 25%")
+    test = await _task(call, "Full test")
+
+    assert await call.error("record_test", values={"nitrate": 40}, task_id=water_change) == "invalid_input"
+    assert await call.error("record_test", values={"nitrate": 5}, source="tap", task_id=test) == "invalid_input"
     assert await _log(call) == []
+    assert {task["state"] for task in await _plan(call)} == {"open"}
 
 
 async def test_reopening_a_completed_task_takes_it_out_of_the_log(call: Caller) -> None:

@@ -68,7 +68,7 @@ def _test_reminder(task_id: str, text: str) -> dict[str, object]:
         "title": "Nano",
         "data": {
             "tag": f"tankkeeper-{task_id}",
-            "url": "/todo?entity_id=todo.tankkeeper_today",
+            "url": f"/tankkeeper?record={task_id}",
             "actions": [
                 {"action": "URI", "title": "Record", "uri": f"/tankkeeper?record={task_id}"},
                 {"action": f"TANKKEEPER_SKIP|{task_id}", "title": "Skip"},

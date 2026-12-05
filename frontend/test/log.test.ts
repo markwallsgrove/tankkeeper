@@ -455,7 +455,7 @@ describe("tk-log", () => {
     const conn = connection();
     const element = mount<TkLog>("tk-log", {
       api: new TankkeeperApi(conn, "UTC"),
-      recordTask: "s1@2026-12-05",
+      recordTask: { taskId: "s1@2026-12-05" },
     });
     await settle(element);
 
@@ -479,7 +479,7 @@ describe("tk-log", () => {
     const conn = connection();
     const element = mount<TkLog>("tk-log", {
       api: new TankkeeperApi(conn, "UTC"),
-      recordTask: "t9",
+      recordTask: { taskId: "t9" },
     });
     await settle(element);
 

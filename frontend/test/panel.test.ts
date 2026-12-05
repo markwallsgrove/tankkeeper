@@ -292,7 +292,7 @@ describe("tankkeeper-panel", () => {
 
       expect(area(element)).toBe("log");
       expect(selected(element)).toBe("log");
-      expect((find(element, "tk-log") as TkLog).recordTask).toBe(task);
+      expect((find(element, "tk-log") as TkLog).recordTask).toEqual({ taskId: task });
       expect(window.location.search).toBe("");
     },
   );
@@ -331,6 +331,20 @@ describe("tankkeeper-panel", () => {
 
     expect(selected(element)).toBe("chat");
     expect(chatStart(element)).toEqual({ kind: "review", id: "r1" });
+  });
+
+  it("opens the test form again when a second reminder names the same task", async () => {
+    const element = await panelAt("/tankkeeper?record=t1");
+    const log = find(element, "tk-log") as TkLog;
+    find(log, "tk-dialog.test").dispatchEvent(new CustomEvent("tk-dialog-closed"));
+    await settle(log);
+    history.replaceState(null, "", "/tankkeeper?record=t1");
+
+    element.route = { prefix: "/tankkeeper", path: "" };
+    await settle(element);
+    await settle(log);
+
+    expect(findAll(log, "tk-dialog.test").length).toBe(1);
   });
 
   it("opens the chat when a view asks, and keeps the chat while other tabs are open", async () => {
