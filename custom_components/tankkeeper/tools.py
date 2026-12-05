@@ -2378,8 +2378,9 @@ SPECS: tuple[Spec, ...] = (
         annotations=READ,
         handler=get_status,
         description="The status, the worst rule result: on_course, watch or act. Each rule that has the data it "
-        "needs gives its level, its reason and what to do. Also the rule limits and whether the tank is cycling. "
-        "Tap tests never count.",
+        "needs gives its level, its reason and what to do. check_in says what the newest water test changed: the "
+        "status before and after, each value before and after, and each rule whose level moved, with its reason. "
+        "Also the rule limits and whether the tank is cycling. Tap tests never count.",
         schema={},
     ),
     Spec(
