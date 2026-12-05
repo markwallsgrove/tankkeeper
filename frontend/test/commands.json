@@ -370,5 +370,25 @@
   "record_filter_check": {
     "required": ["filter_id"],
     "optional": ["done", "flow", "notes", "time"]
+  },
+  "get_feeding": {
+    "required": [],
+    "optional": []
+  },
+  "set_feeding": {
+    "required": [],
+    "optional": [
+      "enabled",
+      "evidence",
+      "fast_days",
+      "food_left_watch",
+      "meals",
+      "reason",
+      "rise_watch"
+    ]
+  },
+  "record_feed": {
+    "required": ["meal", "outcome"],
+    "optional": ["date", "notes"]
   }
 }
