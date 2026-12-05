@@ -9,15 +9,19 @@ from custom_components.tankkeeper.domain import InvalidInputError, Record
 from custom_components.tankkeeper.lights import AutomationProblem, LightEvent, LightEventKind, LightStatus
 from custom_components.tankkeeper.plan import Series, Slot, Task, TaskStatus
 from custom_components.tankkeeper.rules import (
+    CheckIn,
     Facts,
     Level,
     LightCheck,
     Reading,
     Rule,
+    RuleChange,
     RuleResult,
     RuleSettings,
     Stage,
     Status,
+    ValueChange,
+    check_in,
     evaluate,
 )
 
@@ -514,3 +518,57 @@ def test_act_must_be_at_least_as_strict_as_watch(changes: Record) -> None:
 
 def test_default_settings_pass_the_check() -> None:
     RuleSettings().check()
+
+
+def test_no_tank_test_gives_no_check_in() -> None:
+    assert check_in(_facts(), RuleSettings()) is None
+    assert check_in(_facts(_test(0, source="tap", ph=7)), RuleSettings()) is None
+
+
+def test_check_in_shows_what_the_newest_test_changed() -> None:
+    found = check_in(
+        _facts(_test(2, ph=6.5, ammonia=0.5), _test(0, ph=7, ammonia=0.25, nitrate=10), stage=Stage.CYCLING),
+        RuleSettings(),
+    )
+
+    assert found == CheckIn(
+        time=NOW,
+        before=Level.WATCH,
+        after=Level.ON_COURSE,
+        values=(
+            ValueChange(name="ph", before=6.5, after=7),
+            ValueChange(name="ammonia", before=0.5, after=0.25),
+            ValueChange(name="nitrate", before=None, after=10),
+        ),
+        rules=(
+            RuleChange(
+                rule=Rule.PH, before=Level.WATCH, after=Level.ON_COURSE, reason="pH 7 on 26 Nov is at or above 7."
+            ),
+        ),
+    )
+
+
+def test_check_in_shows_a_rule_the_first_test_starts() -> None:
+    found = check_in(_facts(_test(0, nitrite=3)), RuleSettings())
+
+    assert found is not None
+    assert found.before is Level.ON_COURSE
+    assert found.after is Level.WATCH
+    assert [(change.rule, change.before, change.after) for change in found.rules] == [(Rule.NITRITE, None, Level.WATCH)]
+
+
+def test_check_in_uses_the_newest_test_whatever_the_order() -> None:
+    found = check_in(_facts(_test(0, ammonia=1), _test(3, ammonia=5)), RuleSettings())
+
+    assert found is not None
+    assert found.time == NOW
+    assert found.values == (ValueChange(name="ammonia", before=5, after=1),)
+
+
+def test_check_in_shows_a_rule_the_test_ends() -> None:
+    found = check_in(_facts(_test(1, ammonia=1, nitrite=0), _test(0, ammonia=0.5), stage=Stage.CYCLING), RuleSettings())
+
+    assert found is not None
+    assert [(change.rule, change.before, change.after) for change in found.rules] == [
+        (Rule.CYCLE_STALLED, Level.ON_COURSE, None)
+    ]

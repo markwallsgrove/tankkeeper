@@ -18,6 +18,7 @@ from custom_components.tankkeeper.rules import (
     Rule,
     RuleSettings,
     Stage,
+    check_in,
     evaluate,
 )
 
@@ -172,3 +173,25 @@ def test_stricter_settings_never_lower_the_level(tc: hegel.TestCase) -> None:
     default = LEVEL_ORDER.index(evaluate(drawn, RuleSettings()).level)
 
     assert LEVEL_ORDER.index(evaluate(drawn, stricter).level) >= default
+
+
+@hegel.test
+def test_check_in_ends_at_the_status_and_lists_only_changed_rules(tc: hegel.TestCase) -> None:
+    drawn = tc.draw(facts())
+    found = check_in(drawn, RuleSettings())
+
+    if not any(reading.source == "tank" for reading in drawn.readings):
+        assert found is None
+        return
+    assert found is not None
+    assert found.after is evaluate(drawn, RuleSettings()).level
+    assert all(change.before is not change.after for change in found.rules)
+    assert len({change.rule for change in found.rules}) == len(found.rules)
+
+
+@hegel.test
+def test_tap_readings_never_change_the_check_in(tc: hegel.TestCase) -> None:
+    base = tc.draw(facts())
+    tap = tc.draw(readings(source="tap"))
+
+    assert check_in(replace(base, readings=base.readings + tap), RuleSettings()) == check_in(base, RuleSettings())

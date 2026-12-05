@@ -932,10 +932,12 @@ async def set_reminders(service: TankkeeperService, data: Record, actor: Actor) 
 
 
 async def get_status(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
-    """The status, each rule's result, the rule limits and whether the tank is cycling."""
+    """The status, each rule's result, what the newest water test changed, the limits and the stage."""
     stage = service.stage()
+    found = service.check_in()
     return {
         **service.status().to_json(),
+        "check_in": None if found is None else found.to_json(),
         "stage": None if stage is None else stage.value,
         "settings": service.rule_settings().to_json(),
     }

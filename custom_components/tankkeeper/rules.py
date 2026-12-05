@@ -1,7 +1,7 @@
 """The rules that turn the records into a status, with no Home Assistant imports."""
 
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from datetime import date, datetime, timedelta, tzinfo
 from enum import StrEnum
 import re
@@ -225,6 +225,96 @@ def alert(before: Status, after: Status) -> tuple[Level, str] | None:
     if after.level is Level.ON_COURSE and before.level is not Level.ON_COURSE:
         return Level.ON_COURSE, BACK_ON_COURSE
     return None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ValueChange:
+    """One value of the newest water test, and the tank's value of it before. None: never tested before."""
+
+    name: str
+    before: float | None
+    after: float
+
+    def to_json(self) -> Record:
+        """Serialise for tools."""
+        return {"name": self.name, "before": self.before, "after": self.after}
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RuleChange:
+    """A rule whose level the newest water test changed. None: the rule had no result."""
+
+    rule: Rule
+    before: Level | None
+    after: Level | None
+    reason: str
+
+    def to_json(self) -> Record:
+        """Serialise for tools."""
+        return {
+            "rule": self.rule.value,
+            "before": None if self.before is None else self.before.value,
+            "after": None if self.after is None else self.after.value,
+            "reason": self.reason,
+        }
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CheckIn:
+    """What the newest water test changed: the status, its values and the rules."""
+
+    time: datetime
+    before: Level
+    after: Level
+    values: tuple[ValueChange, ...]
+    rules: tuple[RuleChange, ...]
+
+    def to_json(self) -> Record:
+        """Serialise for tools."""
+        return {
+            "time": self.time.isoformat(),
+            "before": self.before.value,
+            "after": self.after.value,
+            "values": [value.to_json() for value in self.values],
+            "rules": [rule.to_json() for rule in self.rules],
+        }
+
+
+def check_in(facts: Facts, settings: RuleSettings) -> CheckIn | None:
+    """Compare the status with and without the newest tank test. None when the tank has no test."""
+    tank = sorted(
+        (index for index, reading in enumerate(facts.readings) if reading.source == "tank"),
+        key=lambda index: facts.readings[index].time,
+    )
+    if not tank:
+        return None
+    newest = facts.readings[tank[-1]]
+    before_facts = replace(facts, readings=facts.readings[: tank[-1]] + facts.readings[tank[-1] + 1 :])
+    before, after = evaluate(before_facts, settings), evaluate(facts, settings)
+    was = {result.rule: result for result in before.results}
+    now = {result.rule: result for result in after.results}
+    rules = tuple(change for rule in Rule if (change := _rule_change(rule, was.get(rule), now.get(rule))) is not None)
+    values = tuple(
+        ValueChange(name=name, before=_last_value(before_facts, name), after=value)
+        for name, value in newest.values.items()
+    )
+    return CheckIn(time=newest.time, before=before.level, after=after.level, values=values, rules=rules)
+
+
+def _rule_change(rule: Rule, old: RuleResult | None, new: RuleResult | None) -> RuleChange | None:
+    """The change of one rule, or None when its level stayed the same."""
+    if new is not None:
+        if old is not None and old.level is new.level:
+            return None
+        return RuleChange(rule=rule, before=None if old is None else old.level, after=new.level, reason=new.reason)
+    if old is None:
+        return None
+    return RuleChange(rule=rule, before=old.level, after=None, reason=old.reason)
+
+
+def _last_value(facts: Facts, name: str) -> float | None:
+    readings = facts.tank_readings(name)
+    return readings[-1][1] if readings else None
 
 
 def _nitrogen(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
