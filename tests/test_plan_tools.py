@@ -275,10 +275,11 @@ async def test_record_test_only_completes_a_test_task_with_a_tank_test(call: Cal
     water_change = await _task(call, "Water change 25%")
     test = await _task(call, "Full test")
 
-    assert await call.error("record_test", values={"nitrate": 40}, task_id=water_change) == "invalid_input"
-    assert await call.error("record_test", values={"nitrate": 5}, source="tap", task_id=test) == "invalid_input"
-    assert await _log(call) == []
+    await call.ok("record_test", values={"nitrate": 40}, task_id=water_change)
+    await call.ok("record_test", values={"nitrate": 5}, source="tap", task_id=test)
+
     assert {task["state"] for task in await _plan(call)} == {"open"}
+    assert [entry["kind"] for entry in await _log(call)] == ["test", "test"]
 
 
 async def test_reopening_a_completed_task_takes_it_out_of_the_log(call: Caller) -> None:

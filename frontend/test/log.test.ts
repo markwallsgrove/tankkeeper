@@ -475,6 +475,25 @@ describe("tk-log", () => {
     expect(conn.last("record_test").args).toEqual({ values: { nitrate: 20 } });
   });
 
+  it("saves a tap test from a reminder, leaving the server to decide it completes nothing", async () => {
+    const conn = connection();
+    const element = mount<TkLog>("tk-log", {
+      api: new TankkeeperApi(conn, "UTC"),
+      recordTask: { taskId: "t9" },
+    });
+    await settle(element);
+
+    save(element, "tk-form.test", { source: "tap", nitrate: 5 });
+    await settle(element);
+
+    expect(conn.last("record_test").args).toEqual({
+      source: "tap",
+      values: { nitrate: 5 },
+      task_id: "t9",
+    });
+    expect(findAll(element, "tk-dialog")).toEqual([]);
+  });
+
   it("forgets the reminder's task when its test form is closed without saving", async () => {
     const conn = connection();
     const element = mount<TkLog>("tk-log", {

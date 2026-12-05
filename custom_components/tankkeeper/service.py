@@ -534,13 +534,13 @@ class TankkeeperService:
 
     async def async_finish_task(self, task_id: str, status: TaskStatus, note: str | None, actor: Actor) -> HistoryEntry:
         """Complete or skip a task straight away."""
-        finished, target = self._finish_target(task_id, status, note)
+        finished, target = self._finish_target(self.task(task_id), status, note)
         return await self.async_set([target], actor, summary_for(finished))
 
-    def _finish_target(self, task_id: str, status: TaskStatus, note: str | None) -> tuple[Task, Target]:
-        """The task finished now, and the change that stores it. Raises NotFoundError or TaskNotOpenError."""
-        finished = self.task(task_id).finish(status, note, self._clock())
-        return finished, (Collection.TASKS, task_id, finished.to_record())
+    def _finish_target(self, task: Task, status: TaskStatus, note: str | None) -> tuple[Task, Target]:
+        """The task finished now, and the change that stores it. Raises TaskNotOpenError."""
+        finished = task.finish(status, note, self._clock())
+        return finished, (Collection.TASKS, task.id, finished.to_record())
 
     def tank_is_empty(self) -> bool:
         """Whether the tank has nothing that setup fills in yet."""
@@ -602,21 +602,23 @@ class TankkeeperService:
     async def async_record_test(self, record: Record, task_id: str, actor: Actor, summary: str) -> HistoryEntry:
         """Add a test and complete the test task it was for, as one change that undoes together.
 
-        A task that is gone or already done is left alone, so the results are still kept.
-        Raises InvalidInputError for a task that is not a test.
+        The results are always kept: a tap test, or a task that is gone, done or not a test, completes nothing.
         """
         targets: list[Target] = [(Collection.LOG, ulid_now(), record)]
-        try:
-            task = self.task(task_id)
-        except NotFoundError:
-            return await self.async_set(targets, actor, summary)
-        if not task.is_test:
-            raise InvalidInputError(f"{task.text} is not a water test")
-        if task.status is TaskStatus.OPEN:
-            finished, target = self._finish_target(task_id, TaskStatus.COMPLETE, None)
+        task = self._open_test(task_id) if record["source"] == "tank" else None
+        if task is not None:
+            finished, target = self._finish_target(task, TaskStatus.COMPLETE, None)
             targets.append(target)
             summary = f"{summary}; {summary_for(finished)}"
         return await self.async_set(targets, actor, summary)
+
+    def _open_test(self, task_id: str) -> Task | None:
+        """The open test task, if the id still names one."""
+        try:
+            task = self.task(task_id)
+        except NotFoundError:
+            return None
+        return task if task.is_test and task.status is TaskStatus.OPEN else None
 
     async def async_set(self, targets: Iterable[Target], actor: Actor, summary: str) -> HistoryEntry:
         """Set records straight away, keeping the old versions in the history. A completed task goes in the log."""

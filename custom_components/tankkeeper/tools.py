@@ -559,8 +559,6 @@ async def record_test(service: TankkeeperService, data: Record, actor: Actor) ->
     }
     summary = f"Test ({data['source']})"
     task_id = _optional_str(data, "task_id")
-    if task_id is not None and data["source"] != "tank":
-        raise InvalidInputError("Only a tank test completes a test task")
     recorded = (
         await service.async_record(Collection.LOG, entry, actor, summary)
         if task_id is None
@@ -2057,7 +2055,10 @@ SPECS: tuple[Spec, ...] = (
             p.Optional("source", default="tank"): p.In(["tank", "tap"]),
             p.Optional("time", description="ISO time of the test. Defaults to now"): NON_EMPTY,
             p.Optional("notes"): str,
-            p.Optional("task_id", description="The test task a tank test completes, if still open"): NON_EMPTY,
+            p.Optional(
+                "task_id",
+                description="The test task these results are for. A tank test completes it if it is still open",
+            ): NON_EMPTY,
             **CONVERSATION,
         },
     ),
