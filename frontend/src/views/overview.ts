@@ -50,6 +50,7 @@ import type {
   LogEntry,
   Plan,
   Proposal,
+  RuleResult,
   Stage,
   Status,
   Task,
@@ -77,6 +78,8 @@ const TASK_ICONS: Record<ReturnType<typeof kindOf>, string> = {
 };
 /** A tile's level in a word. */
 const TILE_WORDS: Record<Level, string> = { on_course: "OK", watch: "Watch", act: "Act" };
+/** How many on-course reasons the status card lists before "more". */
+const REASONS_SHOWN = 4;
 
 /** The tank at a glance: status, tasks, charts and what is waiting for the Member. */
 export class TkOverview extends TkView {
@@ -92,6 +95,7 @@ export class TkOverview extends TkView {
     camera: { state: true },
     claude: { state: true },
     result: { state: true },
+    allReasons: { state: true },
   };
 
   static override styles = [
@@ -113,28 +117,17 @@ export class TkOverview extends TkView {
         min-width: 0;
         margin: 0;
       }
-      .now #status {
-        flex: 5 1 360px;
-      }
       .now #today {
-        flex: 4 1 300px;
+        flex: 7 1 340px;
       }
       .now #waiting {
-        flex: 3 1 240px;
+        flex: 5 1 260px;
       }
       .pair #filters {
         flex: 7 1 520px;
       }
       .pair #week {
         flex: 5 1 340px;
-      }
-      .page-head {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: var(--tk-space-4);
-        margin-bottom: var(--tk-space-5);
       }
       #analyse {
         display: grid;
@@ -144,10 +137,6 @@ export class TkOverview extends TkView {
       }
       #analyse p {
         margin: 0;
-      }
-      .page-head h2 {
-        font: var(--tk-type-title);
-        margin: 0 0 var(--tk-space-1);
       }
       .sec-head {
         display: flex;
@@ -163,6 +152,7 @@ export class TkOverview extends TkView {
         border-color: transparent;
         background: var(--secondary-background-color);
         padding: var(--tk-space-5);
+        margin: 0 0 var(--tk-space-5);
       }
       #status.on_course {
         background: var(--tk-ok-tint);
@@ -182,10 +172,12 @@ export class TkOverview extends TkView {
       #status.act .head {
         color: var(--tk-act);
       }
-      #status .head .checked {
+      #status .head .when {
+        flex: 1 1 240px;
         color: var(--secondary-text-color);
       }
       #status .head {
+        flex-wrap: wrap;
         justify-content: flex-start;
         gap: var(--tk-space-3);
       }
@@ -195,11 +187,25 @@ export class TkOverview extends TkView {
         fill: currentColor;
       }
       #status .level {
-        flex: 1;
         font: var(--tk-type-title);
+      }
+      #status .body {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: var(--tk-space-4);
+        align-items: start;
+        margin-top: var(--tk-space-4);
       }
       #status ul {
         margin: 0;
+      }
+      #status .more {
+        border: none;
+        background: none;
+        padding: 0;
+        font: inherit;
+        color: var(--secondary-text-color);
+        cursor: pointer;
       }
       #status li {
         border: none;
@@ -209,7 +215,6 @@ export class TkOverview extends TkView {
         display: flex;
         flex-direction: column;
         gap: var(--tk-space-2);
-        margin: var(--tk-space-4) 0;
         padding: var(--tk-space-4) var(--tk-space-5);
         border-radius: var(--tk-radius-control);
         background: var(--card-background-color, #fff);
@@ -260,6 +265,9 @@ export class TkOverview extends TkView {
         flex-wrap: nowrap;
         align-items: center;
         gap: var(--tk-space-3);
+      }
+      li.task .row > .muted {
+        flex: none;
       }
       li.task .actions {
         display: flex;
@@ -616,6 +624,8 @@ export class TkOverview extends TkView {
   declare claude: ClaudeSettings | undefined;
   /** The check Analyse tank now last ran. */
   declare result: PhotoCheck | undefined;
+  /** Whether the status card lists every on-course reason, not only the first few. */
+  declare allReasons: boolean;
 
   constructor() {
     super();
@@ -629,6 +639,7 @@ export class TkOverview extends TkView {
     this.camera = undefined;
     this.claude = undefined;
     this.result = undefined;
+    this.allReasons = false;
   }
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
@@ -668,7 +679,9 @@ export class TkOverview extends TkView {
   }
 
   /** The day and the stage, with Analyse tank now beside them. */
-  private renderHead(status: Status, lights: LightInfo): TemplateResult {
+  /** The status card, first on the page: the level, the day and stage, Analyse tank now, the check-in and why. */
+  private renderStatus(status: Status, lights: LightInfo): TemplateResult {
+    const level = status.status === null ? "Not checked yet" : LEVELS[status.status];
     const parts = new Intl.DateTimeFormat("en-GB", {
       weekday: "long",
       day: "numeric",
@@ -676,21 +689,12 @@ export class TkOverview extends TkView {
       timeZone: this.api?.timeZone,
     }).formatToParts(new Date());
     const part = (type: string): string => parts.find((item) => item.type === type)?.value ?? "";
-    const day = `${part("weekday")} ${part("day")} ${part("month")}`;
-    return html`<div class="page-head">
-      <div>
-        <h2>Today</h2>
-        <div class="muted">
-          ${[day, status.stage === null ? "" : STAGES[status.stage]].filter((item) => item !== "").join(" · ")}
-        </div>
-      </div>
-      ${this.renderAnalyse(lights)}
-    </div>`;
-  }
-
-  private renderStatus(status: Status): TemplateResult {
-    const level = status.status === null ? "Not checked yet" : LEVELS[status.status];
-    const problems = status.rules.filter((rule) => rule.level !== "on_course");
+    const day = [
+      `${part("weekday")} ${part("day")} ${part("month")}`,
+      status.stage === null ? "" : STAGES[status.stage],
+    ]
+      .filter((item) => item !== "")
+      .join(" · ");
     return html`<section
       id="status"
       class=${status.status === null ? "status" : `status ${status.status}`}
@@ -698,23 +702,53 @@ export class TkOverview extends TkView {
       <div class="head">
         ${icon(status.status === null ? mdiHelpCircleOutline : LEVEL_ICONS[status.status])}
         <span class="level">${level}</span>
-        ${status.checked === null ? nothing : html`<span class="muted checked">Checked ${checkedTime(status.checked)}</span>`}
+        <span class="when"
+          ><span class="day">${day}</span
+          >${status.checked === null ? nothing : html` · <span class="checked">Checked ${checkedTime(status.checked)}</span>`}</span
+        >
+        ${this.renderAnalyse(lights)}
       </div>
-      ${status.check_in === null ? nothing : renderCheckIn(status.check_in)}
-      <ul class="why">
-        ${
-          problems.length > 0
-            ? problems.map(
-                (rule) =>
-                  html`<li>
-                    <strong>${LEVELS[rule.level]}</strong> ${rule.reason}
-                    ${rule.action === null ? nothing : html`<div>${rule.action}</div>`}
-                  </li>`,
-              )
-            : status.rules.map((rule) => html`<li>${rule.reason}</li>`)
-        }
-      </ul>
+      <div class="body">
+        ${status.check_in === null ? nothing : renderCheckIn(status.check_in)}
+        ${this.renderWhy(status.rules)}
+      </div>
     </section>`;
+  }
+
+  /** Why the tank has its status: each problem with what to do, or else the first few on-course reasons. */
+  private renderWhy(rules: readonly RuleResult[]): TemplateResult {
+    const problems = rules.filter((rule) => rule.level !== "on_course");
+    if (problems.length > 0) {
+      return html`<ul class="why">
+        ${problems.map(
+          (rule) =>
+            html`<li>
+              <strong>${LEVELS[rule.level]}</strong> ${rule.reason}
+              ${rule.action === null ? nothing : html`<div>${rule.action}</div>`}
+            </li>`,
+        )}
+      </ul>`;
+    }
+    const shown = this.allReasons ? rules : rules.slice(0, REASONS_SHOWN);
+    const hidden = rules.length - shown.length;
+    return html`<ul class="why">
+      ${shown.map((rule) => html`<li>${rule.reason}</li>`)}
+      ${
+        hidden === 0
+          ? nothing
+          : html`<li>
+              <button
+                class="more"
+                type="button"
+                @click=${() => {
+                  this.allReasons = true;
+                }}
+              >
+                + ${hidden} more on course
+              </button>
+            </li>`
+      }
+    </ul>`;
   }
 
   /** Why Analyse tank now can't run, or undefined when it can. */
@@ -1149,9 +1183,8 @@ export class TkOverview extends TkView {
     const week = plan.tasks.filter((task) => task.date > today);
     return html`
       ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
-      ${this.renderHead(status, lights)} ${this.renderResult()}
+      ${this.renderStatus(status, lights)} ${this.renderResult()}
       <div class="now">
-        ${this.renderStatus(status)}
         <section id="today">
           <div class="sec-head">
             <h2>Tasks today</h2>
@@ -1256,7 +1289,7 @@ function utcDay(day: string): Date {
 function renderCheckIn(found: CheckIn): TemplateResult {
   const moved = found.before !== found.after;
   return html`<div class="check-in">
-    <div class="muted">Since your water test at ${checkedTime(found.time)}</div>
+    <div class="muted">Since your water test at ${testedAt(found.time)}</div>
     <div>
       ${
         moved
@@ -1303,6 +1336,16 @@ function levelChip(level: Level | null): TemplateResult {
 }
 
 /** When the status was checked: the time alone today, else the date and time. */
+/** When a water test was, such as "20:38", or "20:38 on 2 Dec" before today. */
+function testedAt(time: string): string {
+  const full = shortTime(time);
+  const day = full.slice(0, 10);
+  const today = isoDate(new Date());
+  return day === today
+    ? full.slice(11)
+    : `${full.slice(11)} on ${dayName(day, today).replace(/^\S+ /, "")}`;
+}
+
 function checkedTime(time: string): string {
   const full = shortTime(time);
   return full.startsWith(isoDate(new Date())) ? full.slice(11) : full;
