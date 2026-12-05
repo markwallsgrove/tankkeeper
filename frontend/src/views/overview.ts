@@ -173,7 +173,7 @@ export class TkOverview extends TkView {
         color: var(--tk-act);
       }
       #status .head .when {
-        flex: 1;
+        flex: 1 1 240px;
         color: var(--secondary-text-color);
       }
       #status .head {
@@ -265,6 +265,9 @@ export class TkOverview extends TkView {
         flex-wrap: nowrap;
         align-items: center;
         gap: var(--tk-space-3);
+      }
+      li.task .row > .muted {
+        flex: none;
       }
       li.task .actions {
         display: flex;
@@ -1286,7 +1289,7 @@ function utcDay(day: string): Date {
 function renderCheckIn(found: CheckIn): TemplateResult {
   const moved = found.before !== found.after;
   return html`<div class="check-in">
-    <div class="muted">Since your water test at ${checkedTime(found.time)}</div>
+    <div class="muted">Since your water test at ${testedAt(found.time)}</div>
     <div>
       ${
         moved
@@ -1333,6 +1336,16 @@ function levelChip(level: Level | null): TemplateResult {
 }
 
 /** When the status was checked: the time alone today, else the date and time. */
+/** When a water test was, such as "20:38", or "20:38 on 2 Dec" before today. */
+function testedAt(time: string): string {
+  const full = shortTime(time);
+  const day = full.slice(0, 10);
+  const today = isoDate(new Date());
+  return day === today
+    ? full.slice(11)
+    : `${full.slice(11)} on ${dayName(day, today).replace(/^\S+ /, "")}`;
+}
+
 function checkedTime(time: string): string {
   const full = shortTime(time);
   return full.startsWith(isoDate(new Date())) ? full.slice(11) : full;

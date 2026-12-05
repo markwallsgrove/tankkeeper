@@ -271,7 +271,7 @@ describe("tk-overview", () => {
           },
         ],
         check_in: {
-          time: "2026-11-26T09:00:00+00:00",
+          time: "2026-11-24T20:38:00",
           before: "watch",
           after: "on_course",
           values: [
@@ -291,7 +291,7 @@ describe("tk-overview", () => {
     );
 
     const block = find(element, "#status .check-in");
-    expect(text(find(block, ".muted"))).toMatch(/^Since your water test at /);
+    expect(text(find(block, ".muted"))).toBe("Since your water test at 20:38 on 24 Nov");
     expect(text(block)).toContain("The status went from Watch to On course.");
     expect(findAll(block, ".values dt").map(text)).toEqual(["pH", "Nitrate (mg/l)"]);
     expect(findAll(block, ".values dd").map(text)).toEqual(["6.5 → 7", "10 first test"]);
