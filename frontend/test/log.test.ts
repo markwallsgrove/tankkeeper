@@ -451,6 +451,48 @@ describe("tk-log", () => {
     expect(findAll(element, "tk-dialog.test").length).toBe(1);
   });
 
+  it("opens the test form for a reminder's task, and saving completes it once", async () => {
+    const conn = connection();
+    const element = mount<TkLog>("tk-log", {
+      api: new TankkeeperApi(conn, "UTC"),
+      recordTask: "s1@2026-12-05",
+    });
+    await settle(element);
+
+    expect(find(element, "tk-dialog.test").getAttribute("heading")).toBe("Record a test result");
+    save(element, "tk-form.test", { nitrate: 40 });
+    await settle(element);
+    expect(conn.last("record_test").args).toEqual({
+      values: { nitrate: 40 },
+      task_id: "s1@2026-12-05",
+    });
+    expect(findAll(element, "tk-dialog")).toEqual([]);
+
+    find(element, ".record button.test").click();
+    await settle(element);
+    save(element, "tk-form.test", { nitrate: 20 });
+    await settle(element);
+    expect(conn.last("record_test").args).toEqual({ values: { nitrate: 20 } });
+  });
+
+  it("forgets the reminder's task when its test form is closed without saving", async () => {
+    const conn = connection();
+    const element = mount<TkLog>("tk-log", {
+      api: new TankkeeperApi(conn, "UTC"),
+      recordTask: "t9",
+    });
+    await settle(element);
+
+    find(element, "tk-dialog.test").dispatchEvent(new CustomEvent("tk-dialog-closed"));
+    await settle(element);
+    find(element, ".record button.test").click();
+    await settle(element);
+    save(element, "tk-form.test", { nitrate: 20 });
+    await settle(element);
+
+    expect(conn.last("record_test").args).toEqual({ values: { nitrate: 20 } });
+  });
+
   it("shows why a dose was not recorded inside its dialog, which stays open", async () => {
     const conn = connection().fail("record_dose", "not_found", "No product Excel");
     const element = await open(conn);

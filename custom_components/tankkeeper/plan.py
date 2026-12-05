@@ -20,6 +20,7 @@ _TIME = re.compile(r"(\d{1,2}):(\d{2})(?::00)?")
 _PREFIX = re.compile(r"(complete|skip|to do):\s*", re.IGNORECASE)
 _AMOUNT = r" [0-9.]+ ml"
 _SKIP = re.compile(r"skip\b:?\s*", re.IGNORECASE)
+_TEST = re.compile(r"\btest", re.IGNORECASE)
 
 
 class Slot(StrEnum):
@@ -168,6 +169,11 @@ class Task:
         if self.status is not TaskStatus.OPEN:
             raise TaskNotOpenError(f"The task {self.text} is already {self.status.value}")
         return replace(self, status=status, note=self.note if note is None else note, done_at=now.isoformat())
+
+    @property
+    def is_test(self) -> bool:
+        """Whether the task is a water test, whose results are recorded with it."""
+        return _TEST.search(self.text) is not None
 
     def reopen(self) -> Task:
         """The task open again."""

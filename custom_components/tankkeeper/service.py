@@ -594,6 +594,15 @@ class TankkeeperService:
         """Add a record straight away, as for doses, tests, contents and notes."""
         return await self.async_set(((collection, ulid_now(), record),), actor, summary)
 
+    async def async_record_completing(
+        self, collection: Collection, record: Record, task_id: str, actor: Actor, summary: str
+    ) -> HistoryEntry:
+        """Add a record and complete the task it was for, as one change that undoes together."""
+        finished = self.task(task_id).finish(TaskStatus.COMPLETE, None, self._clock())
+        return await self.async_set(
+            ((collection, ulid_now(), record), (Collection.TASKS, task_id, finished.to_record())), actor, summary
+        )
+
     async def async_set(self, targets: Iterable[Target], actor: Actor, summary: str) -> HistoryEntry:
         """Set records straight away, keeping the old versions in the history. A completed task goes in the log."""
         self._check_conversation(actor)

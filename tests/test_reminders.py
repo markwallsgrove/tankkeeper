@@ -1,4 +1,4 @@
-"""Reminders go to the notify services at the task times, with Complete and Skip actions."""
+"""Reminders go to the notify services at the task times, with Complete (Record for a test) and Skip actions."""
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import Context, HomeAssistant, ServiceCall
@@ -56,6 +56,21 @@ def _reminder(task_id: str, text: str, title: str = "Nano") -> dict[str, object]
             "url": "/todo?entity_id=todo.tankkeeper_today",
             "actions": [
                 {"action": f"TANKKEEPER_COMPLETE|{task_id}", "title": "Complete"},
+                {"action": f"TANKKEEPER_SKIP|{task_id}", "title": "Skip"},
+            ],
+        },
+    }
+
+
+def _test_reminder(task_id: str, text: str) -> dict[str, object]:
+    return {
+        "message": text,
+        "title": "Nano",
+        "data": {
+            "tag": f"tankkeeper-{task_id}",
+            "url": "/todo?entity_id=todo.tankkeeper_today",
+            "actions": [
+                {"action": "URI", "title": "Record", "uri": f"/tankkeeper?record={task_id}"},
                 {"action": f"TANKKEEPER_SKIP|{task_id}", "title": "Skip"},
             ],
         },
@@ -151,6 +166,31 @@ async def test_new_times_take_effect_straight_away(
     await _at(hass, freezer, "2026-11-26T09:00:00+00:00")
 
     assert _sent(phone) == [_reminder(task_id, "Water change 25%")]
+
+
+@pytest.mark.usefixtures("devices")
+async def test_a_test_reminder_records_the_results_in_place_of_complete(
+    hass: HomeAssistant, call: Caller, phone: list[ServiceCall], freezer: FrozenDateTimeFactory
+) -> None:
+    test = await _task(call, "Full test")
+    water = await _task(call, "Water change 25%")
+
+    await _at(hass, freezer, "2026-11-26T09:00:00+00:00")
+
+    assert _sent(phone) == [_test_reminder(test, "Full test"), _reminder(water, "Water change 25%")]
+
+
+@pytest.mark.usefixtures("devices")
+async def test_recording_the_test_clears_its_reminder(
+    hass: HomeAssistant, call: Caller, phone: list[ServiceCall], freezer: FrozenDateTimeFactory
+) -> None:
+    task_id = await _task(call, "Full test")
+    await _at(hass, freezer, "2026-11-26T09:00:00+00:00")
+
+    await call.ok("record_test", values={"nitrate": 40}, task_id=task_id)
+    await hass.async_block_till_done()
+
+    assert _sent(phone)[1:] == [_clear(task_id)]
 
 
 @pytest.mark.usefixtures("devices")

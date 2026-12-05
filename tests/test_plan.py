@@ -385,3 +385,17 @@ def test_todo_description_shows_skips(status: TaskStatus, note: str, expected: s
 )
 def test_parse_todo_description_reads_a_skip(description: str | None, expected: tuple[bool, str]) -> None:
     assert parse_todo_description(description) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Full test", True),
+        ("Test ammonia and nitrite", True),
+        ("Ammonia tests", True),
+        ("Water change 25%", False),
+        ("Clean the contest tank", False),
+    ],
+)
+def test_a_task_is_a_test_when_its_text_says_so(text: str, expected: bool) -> None:
+    assert _task(text=text).is_test is expected

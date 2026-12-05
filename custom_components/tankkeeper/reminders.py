@@ -1,4 +1,4 @@
-"""Reminders to the notify services at the task times, with Complete and Skip actions."""
+"""Reminders to the notify services at the task times, with Complete (Record for a test) and Skip actions."""
 
 from collections.abc import Awaitable, Callable, Iterable
 from datetime import datetime, time
@@ -11,6 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .domain import Source, TankkeeperError
+from .panel import PANEL_PATH
 from .plan import (
     Slot,
     Task,
@@ -31,6 +32,23 @@ CLEAR_MESSAGE = "clear_notification"
 TODO_URL = f"/todo?entity_id=todo.{DOMAIN}_today"
 NOT_COMPLETE = "not complete yet"
 NOT_CONFIRMED = "not confirmed"
+URI_ACTION = "URI"
+RECORD_PARAMETER = "record"
+
+
+def record_url(task_id: str) -> str:
+    """The panel address that opens the test form for a task. Saving the form completes the task."""
+    return f"/{PANEL_PATH}?{RECORD_PARAMETER}={task_id}"
+
+
+def actions_for(task: Task) -> list[dict[str, str]]:
+    """A test opens the test form in place of Complete, so its results are recorded with it."""
+    finish = (
+        {"action": URI_ACTION, "title": "Record", "uri": record_url(task.id)}
+        if task.is_test
+        else {"action": action_for(TaskStatus.COMPLETE, task.id), "title": "Complete"}
+    )
+    return [finish, {"action": action_for(TaskStatus.SKIP, task.id), "title": "Skip"}]
 
 
 def tag_for(task_id: str) -> str:
@@ -109,10 +127,7 @@ class ReminderSender:
                     "data": {
                         "tag": tag_for(task.id),
                         "url": TODO_URL,
-                        "actions": [
-                            {"action": action_for(TaskStatus.COMPLETE, task.id), "title": "Complete"},
-                            {"action": action_for(TaskStatus.SKIP, task.id), "title": "Skip"},
-                        ],
+                        "actions": actions_for(task),
                     },
                 }
             )

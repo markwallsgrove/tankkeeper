@@ -42,6 +42,15 @@ export function discussed(search: string): ChatStart | undefined {
   return undefined;
 }
 
+/** A task id as TankKeeper makes them: plain, with the day after an @ for a repeating task's occurrence. */
+const TASK_ID = /^[0-9A-Za-z_-]{1,64}(@\d{4}-\d{2}-\d{2})?$/;
+
+/** The test task a reminder's Record link opens the test form for, if the address names one. */
+export function recorded(search: string): string | undefined {
+  const id = new URLSearchParams(search).get("record");
+  return id !== null && TASK_ID.test(id) ? id : undefined;
+}
+
 /** The photo gallery: a page of Today, with no tab of its own. */
 const PHOTOS = "photos";
 
@@ -103,6 +112,7 @@ export class TankkeeperPanel extends LitElement {
     narrow: { type: Boolean, reflect: true },
     route: { attribute: false },
     page: { state: true },
+    recordTask: { state: true },
     api: { state: true },
     dark: { type: Boolean, reflect: true },
   };
@@ -261,6 +271,8 @@ export class TankkeeperPanel extends LitElement {
   declare narrow: boolean;
   declare route: Route | undefined;
   declare page: string;
+  /** The test task the Log's test form completes, while the Log is open. */
+  declare recordTask: string | undefined;
   declare api: TankkeeperApi | undefined;
   declare dark: boolean;
 
@@ -281,6 +293,7 @@ export class TankkeeperPanel extends LitElement {
       void this.openGallery((event as CustomEvent<boolean>).detail);
     });
     this.page = "overview";
+    this.recordTask = undefined;
     this.api = undefined;
     this.dark = false;
   }
@@ -296,13 +309,21 @@ export class TankkeeperPanel extends LitElement {
     this.followAddress();
   }
 
-  /** Open the chat about the item the address names, then take it out of the address so a reload does not again. */
+  /**
+   * Open the chat about the item the address names, or the test form for its task, then take it out of the address
+   * so a reload does not again.
+   */
   private followAddress(): void {
     const start = discussed(window.location.search);
+    const task = recorded(window.location.search);
     if (window.location.search !== "") {
       history.replaceState(history.state, "", window.location.pathname);
     }
     if (start !== undefined) this.openChat(start);
+    if (task !== undefined) {
+      this.recordTask = task;
+      this.page = "log";
+    }
   }
 
   /** Open the gallery from its top, since More photos is at the bottom of the overview, or go back to the overview. */
@@ -326,6 +347,7 @@ export class TankkeeperPanel extends LitElement {
     this.updateApi(changed);
     this.chat.api = this.api;
     if (changed.has("hass")) this.dark = this.hass?.themes?.darkMode === true;
+    if (changed.has("page") && this.page !== "log") this.recordTask = undefined;
     if (changed.has("page") && this.page !== PHOTOS) {
       this.lastPage.set(areaOf(this.page).id, this.page);
     }
@@ -351,7 +373,7 @@ export class TankkeeperPanel extends LitElement {
       case "plan":
         return html`<tk-plan .api=${this.api}></tk-plan>`;
       case "log":
-        return html`<tk-log .api=${this.api}></tk-log>`;
+        return html`<tk-log .api=${this.api} .recordTask=${this.recordTask}></tk-log>`;
       case "decisions":
         return html`<tk-decisions .api=${this.api}></tk-decisions>`;
       case "reviews":

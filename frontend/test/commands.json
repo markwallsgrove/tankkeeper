@@ -53,7 +53,7 @@
   },
   "record_test": {
     "required": ["values"],
-    "optional": ["notes", "source", "time"]
+    "optional": ["notes", "source", "task_id", "time"]
   },
   "add_content": {
     "required": ["name", "type"],
