@@ -22,6 +22,7 @@ const tank = {
 const status = {
   status: null,
   checked: null,
+  check_in: null,
   rules: [],
   stage: "cycling",
   settings: { nitrogen_watch: 2, nitrogen_act: 4 },
