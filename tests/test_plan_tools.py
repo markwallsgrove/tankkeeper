@@ -229,6 +229,59 @@ async def test_skip_task_records_straight_away(call: Caller) -> None:
     assert await call.error("complete_task", task_id="missing") == "not_found"
 
 
+async def test_record_test_with_a_task_completes_it_in_the_same_change(call: Caller) -> None:
+    task_id = await _task(call, "Full test")
+
+    result = await call.ok("record_test", values={"nitrate": 40}, task_id=task_id)
+
+    [task] = await _plan(call)
+    assert (task["state"], task["done_at"]) == ("complete", "2026-11-26T12:00:00+00:00")
+    log = await _log(call)
+    assert sorted(str_of(entry["kind"]) for entry in log) == ["event", "test"]
+    [test] = [entry for entry in log if entry["kind"] == "test"]
+    assert (test["id"], test["values"]) == (result["record_id"], {"nitrate": 40})
+    [entry] = list_of((await call.ok("get_history", limit=1))["history"])
+    assert (dict_of(entry)["id"], dict_of(entry)["summary"]) == (
+        result["history_id"],
+        "Test (tank); Complete: Full test",
+    )
+
+
+async def test_undoing_a_test_with_a_task_reopens_the_task(call: Caller) -> None:
+    task_id = await _task(call, "Full test")
+    recorded = await call.ok("record_test", values={"nitrate": 40}, task_id=task_id)
+
+    await apply(call, await call.ok("undo_change", history_id=recorded["history_id"], reason="Mistake"))
+
+    [task] = await _plan(call)
+    assert task["state"] == "open"
+    assert await _log(call) == []
+
+
+async def test_record_test_with_a_done_or_missing_task_still_records_the_test(call: Caller) -> None:
+    task_id = await _task(call, "Full test")
+    await call.ok("skip_task", task_id=task_id)
+
+    await call.ok("record_test", values={"nitrate": 40}, task_id=task_id)
+    await call.ok("record_test", values={"nitrate": 20}, task_id="missing")
+
+    [task] = await _plan(call)
+    assert task["state"] == "skip"
+    tests = [entry["values"] for entry in await _log(call) if entry["kind"] == "test"]
+    assert sorted(tests, key=str) == [{"nitrate": 20}, {"nitrate": 40}]
+
+
+async def test_record_test_only_completes_a_test_task_with_a_tank_test(call: Caller) -> None:
+    water_change = await _task(call, "Water change 25%")
+    test = await _task(call, "Full test")
+
+    await call.ok("record_test", values={"nitrate": 40}, task_id=water_change)
+    await call.ok("record_test", values={"nitrate": 5}, source="tap", task_id=test)
+
+    assert {task["state"] for task in await _plan(call)} == {"open"}
+    assert [entry["kind"] for entry in await _log(call)] == ["test", "test"]
+
+
 async def test_reopening_a_completed_task_takes_it_out_of_the_log(call: Caller) -> None:
     task_id = await _task(call)
     await call.ok("complete_task", task_id=task_id)

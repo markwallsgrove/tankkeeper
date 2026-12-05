@@ -17,7 +17,6 @@ FILTER_AMMONIA_DAYS = 7
 FILTER_CARE_ACTION = "Do the filter care and record the check."
 FLOW_ACTION = "Rinse the sponges in tank water, and clean the impeller, intake and hoses."
 FILTER_AMMONIA_ACTION = "Leave the filter alone, test again tomorrow, and change water if it passes the limit."
-_TEST = re.compile(r"\btest", re.IGNORECASE)
 _AMOUNT = re.compile(r"\s+[0-9.]+\s*ml$", re.IGNORECASE)
 
 
@@ -401,7 +400,7 @@ def _cycle_stalled(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]
 
 
 def _test_overdue(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
-    tests = sorted((task for task in facts.tasks if _TEST.search(task.text)), key=lambda task: task.day)
+    tests = sorted((task for task in facts.tasks if task.is_test), key=lambda task: task.day)
     if not tests:
         return
     tested = [reading.time.astimezone(facts.tz).date() for reading in facts.readings if reading.source == "tank"]

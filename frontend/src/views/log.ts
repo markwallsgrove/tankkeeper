@@ -1,5 +1,5 @@
 import { mdiAirFilter, mdiFaucet, mdiNoteTextOutline, mdiWaves } from "@mdi/js";
-import { css, html, nothing, type TemplateResult } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import type { TankkeeperApi } from "../api";
 import { TkView, openGallery, shared } from "../base";
 import { CAMERA, DOSE, TEST, icon, textButton } from "../buttons";
@@ -128,6 +128,11 @@ function readings(entry: LogEntry): string[] {
   });
 }
 
+/** A request to record a test task's results. A new object for each request, so the same task can open the form again. */
+export interface RecordRequest {
+  readonly taskId: string;
+}
+
 /**
  * The log and the camera's photos on a rail of days, newest first, filtered by kind.
  * Trends shows the same entries as tables: dose totals per product, test readings and events.
@@ -135,6 +140,7 @@ function readings(entry: LogEntry): string[] {
 export class TkLog extends TkView {
   static override properties = {
     ...TkView.properties,
+    recordTask: { attribute: false },
     entries: { state: true },
     photos: { state: true },
     kind: { state: true },
@@ -313,9 +319,12 @@ export class TkLog extends TkView {
   declare kind: Kind;
   declare view: View;
   declare products: string[];
+  /** The test task the test form completes, as when a reminder's Record opens the log. Each new request opens the form. */
+  declare recordTask: RecordRequest | undefined;
 
   constructor() {
     super();
+    this.recordTask = undefined;
     this.entries = [];
     this.photos = [];
     this.kind = "all";
@@ -325,6 +334,12 @@ export class TkLog extends TkView {
 
   protected override reloadOn(): string[] {
     return ["api", "kind"];
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (changed.has("recordTask") && this.recordTask !== undefined) this.openDialog("test");
+    if (changed.has("dialog") && this.dialog === undefined) this.recordTask = undefined;
   }
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
@@ -366,6 +381,7 @@ export class TkLog extends TkView {
     const args: Values = { values: readings };
     if (source !== undefined) args.source = source;
     if (notes !== undefined) args.notes = notes;
+    if (this.recordTask !== undefined) args.task_id = this.recordTask.taskId;
     return this.record("record_test", args);
   }
 
