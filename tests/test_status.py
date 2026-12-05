@@ -230,6 +230,22 @@ async def test_get_status_lists_the_rules_and_settings(call: Caller) -> None:
     assert [dict_of(rule)["rule"] for rule in list_of(status["rules"])] == ["ph"]
 
 
+async def test_get_status_shows_what_the_newest_test_changed(call: Caller) -> None:
+    assert (await call.ok("get_status"))["check_in"] is None
+
+    await call.ok("record_test", values={"nitrite": 3})
+    await call.ok("record_test", values={"nitrite": 1})
+
+    found = dict_of((await call.ok("get_status"))["check_in"])
+    assert found["before"] == "watch"
+    assert found["after"] == "on_course"
+    assert found["values"] == [{"name": "nitrite", "before": 3.0, "after": 1.0}]
+    [rule] = list_of(found["rules"])
+    assert dict_of(rule)["rule"] == "nitrite"
+    assert (dict_of(rule)["before"], dict_of(rule)["after"]) == ("watch", "on_course")
+    assert str(dict_of(rule)["reason"]).startswith("Nitrite 1 ppm")
+
+
 async def test_set_rules_changes_the_limits(hass: HomeAssistant, call: Caller) -> None:
     await call.ok("record_test", values={"ammonia": 0.5})
 

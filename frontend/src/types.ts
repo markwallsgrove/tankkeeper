@@ -107,10 +107,35 @@ export interface RuleResult {
   action: string | null;
 }
 
+/** One value of the newest water test, and the tank's value before it. null: never tested before. */
+export interface ValueChange {
+  name: string;
+  before: number | null;
+  after: number;
+}
+
+/** A rule whose level the newest water test changed. null: the rule had no result. */
+export interface RuleChange {
+  rule: string;
+  before: Level | null;
+  after: Level | null;
+  reason: string;
+}
+
+/** What the newest water test changed in the status. */
+export interface CheckIn {
+  time: string;
+  before: Level;
+  after: Level;
+  values: ValueChange[];
+  rules: RuleChange[];
+}
+
 export interface Status {
   status: Level | null;
   checked: string | null;
   rules: RuleResult[];
+  check_in: CheckIn | null;
   stage: Stage | null;
   settings: Record<string, number>;
 }

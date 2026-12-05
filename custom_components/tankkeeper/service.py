@@ -108,7 +108,7 @@ from .plan import (
     task_log_targets,
 )
 from .reviews import Review, comments_on, kept
-from .rules import RULES_ID, Facts, LightCheck, Reading, RuleSettings, Stage, Status, evaluate
+from .rules import RULES_ID, CheckIn, Facts, LightCheck, Reading, RuleSettings, Stage, Status, check_in, evaluate
 
 type Target = tuple[Collection, str, Record | None]
 type PhotoChecker = Callable[[CheckReason, Area | None, str | None], Awaitable[PhotoCheck]]
@@ -458,7 +458,15 @@ class TankkeeperService:
 
     def status(self) -> Status:
         """The rules' result for the records now."""
-        facts = Facts(
+        return evaluate(self._facts(), self.rule_settings())
+
+    def check_in(self) -> CheckIn | None:
+        """What the newest water test changed in the status. None when the tank has no test."""
+        return check_in(self._facts(), self.rule_settings())
+
+    def _facts(self) -> Facts:
+        """What the rules look at now."""
+        return Facts(
             now=self._clock(),
             tz=dt_util.get_default_time_zone(),
             stage=self.stage(),
@@ -476,7 +484,6 @@ class TankkeeperService:
             ),
             filters=tuple(self.active_filters()),
         )
-        return evaluate(facts, self.rule_settings())
 
     def product_names(self) -> list[str]:
         """The name of every product, to tell doses from other tasks."""

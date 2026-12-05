@@ -79,7 +79,14 @@ function connection(): FakeConnection {
   return new FakeConnection()
     .on("get_photo_check", check)
     .on("get_log", { entries: log })
-    .on("get_status", { status: null, checked: null, rules: [], stage: null, settings: {} })
+    .on("get_status", {
+      status: null,
+      checked: null,
+      check_in: null,
+      rules: [],
+      stage: null,
+      settings: {},
+    })
     .on("get_tank", {
       tank: { name: "Nano", temperature_c: 24 },
       water: { nitrate: 5 },

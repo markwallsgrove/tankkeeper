@@ -21,6 +21,7 @@ const status = {
     },
     { rule: "nitrite", level: "on_course", reason: "Nitrite 0 ppm", action: null },
   ],
+  check_in: null,
   stage: "cycling",
   settings: { nitrogen_watch: 2, nitrogen_act: 4 },
 };
@@ -253,6 +254,68 @@ describe("tk-overview", () => {
     expect(text(find(card, ".checked"))).toMatch(/^Checked /);
     expect(text(card)).toContain("Ammonia 3 ppm is over 2 ppm");
     expect(text(card)).not.toContain("Nitrite 0 ppm");
+  });
+
+  it("acknowledges the newest water test and shows what it changed", async () => {
+    const element = await view(
+      connection().on("get_status", {
+        ...status,
+        status: "on_course",
+        rules: [
+          {
+            rule: "ph",
+            level: "on_course",
+            reason: "pH 7 on 26 Nov is at or above 7.",
+            action: null,
+          },
+        ],
+        check_in: {
+          time: "2026-11-26T09:00:00+00:00",
+          before: "watch",
+          after: "on_course",
+          values: [
+            { name: "ph", before: 6.5, after: 7 },
+            { name: "nitrate", before: null, after: 10 },
+          ],
+          rules: [
+            {
+              rule: "ph",
+              before: "watch",
+              after: "on_course",
+              reason: "pH 7 on 26 Nov is at or above 7.",
+            },
+          ],
+        },
+      }),
+    );
+
+    const block = find(element, "#status .check-in");
+    expect(text(find(block, ".muted"))).toMatch(/^Since your water test at /);
+    expect(text(block)).toContain("The status went from Watch to On course.");
+    expect(findAll(block, ".values dt").map(text)).toEqual(["pH", "Nitrate (mg/l)"]);
+    expect(findAll(block, ".values dd").map(text)).toEqual(["6.5 → 7", "10 first test"]);
+    expect(findAll(block, ".changes .chip").map(text)).toEqual(["Watch", "On course"]);
+    expect(text(find(element, "#status .why"))).toBe("pH 7 on 26 Nov is at or above 7.");
+  });
+
+  it("says when a water test left the status as it was", async () => {
+    const element = await view(
+      connection().on("get_status", {
+        ...status,
+        check_in: {
+          time: "2026-11-26T09:00:00+00:00",
+          before: "watch",
+          after: "watch",
+          values: [{ name: "kh", before: 4, after: 5 }],
+          rules: [{ rule: "light", before: null, after: "watch", reason: "A light is off." }],
+        },
+      }),
+    );
+
+    const block = find(element, "#status .check-in");
+    expect(text(block)).toContain("The status stayed Watch.");
+    expect(findAll(block, ".changes .chip").map(text)).toEqual(["No result", "Watch"]);
+    expect(findAll(element, "#status .why li").length).toBe(1);
   });
 
   it("shows a status that was never checked without a tint", async () => {

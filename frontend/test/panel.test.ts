@@ -38,7 +38,14 @@ function chatStart(element: TankkeeperPanel): unknown {
 
 function connection(): FakeConnection {
   return new FakeConnection()
-    .on("get_status", { status: null, checked: null, rules: [], stage: null, settings: {} })
+    .on("get_status", {
+      status: null,
+      checked: null,
+      check_in: null,
+      rules: [],
+      stage: null,
+      settings: {},
+    })
     .on("get_tank", { tank: { name: "Nano" }, water: null, proposals_waiting: 0 })
     .on("get_plan", {
       start: "2026-11-26",

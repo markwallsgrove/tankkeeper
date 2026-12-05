@@ -24,11 +24,13 @@ import {
   textButton,
 } from "../buttons";
 import {
+  LABELS,
   cycleLanes,
   parameterCharts,
   renderChart,
   renderSpark,
   trendTiles,
+  type TestValue,
   type TrendTile,
 } from "../charts";
 import { careLabel, daysLeft, dueChip, dueWhen, filterForTask, nextJob, used } from "../filters";
@@ -39,6 +41,7 @@ import "./camera";
 import type {
   CameraInfo,
   CareItem,
+  CheckIn,
   FilterInfo,
   ClaudeSettings,
   Level,
@@ -201,6 +204,42 @@ export class TkOverview extends TkView {
       #status li {
         border: none;
         padding: var(--tk-space-1) 0;
+      }
+      #status .check-in {
+        display: flex;
+        flex-direction: column;
+        gap: var(--tk-space-2);
+        margin: var(--tk-space-4) 0;
+        padding: var(--tk-space-4) var(--tk-space-5);
+        border-radius: var(--tk-radius-control);
+        background: var(--card-background-color, #fff);
+      }
+      #status .check-in .values {
+        display: grid;
+        grid-template-columns: max-content max-content;
+        gap: var(--tk-space-1) var(--tk-space-5);
+        margin: 0;
+      }
+      #status .check-in dd {
+        margin: 0;
+      }
+      #status .chip {
+        font: var(--tk-type-meta);
+        border-radius: 999px;
+        padding: 2px 10px;
+        white-space: nowrap;
+      }
+      #status .chip.on_course {
+        color: var(--tk-ok);
+        background: var(--tk-ok-tint);
+      }
+      #status .chip.watch {
+        color: var(--tk-watch);
+        background: var(--tk-watch-tint);
+      }
+      #status .chip.act {
+        color: var(--tk-act);
+        background: var(--tk-act-tint);
       }
       .ico {
         width: 40px;
@@ -651,6 +690,7 @@ export class TkOverview extends TkView {
 
   private renderStatus(status: Status): TemplateResult {
     const level = status.status === null ? "Not checked yet" : LEVELS[status.status];
+    const problems = status.rules.filter((rule) => rule.level !== "on_course");
     return html`<section
       id="status"
       class=${status.status === null ? "status" : `status ${status.status}`}
@@ -660,16 +700,19 @@ export class TkOverview extends TkView {
         <span class="level">${level}</span>
         ${status.checked === null ? nothing : html`<span class="muted checked">Checked ${checkedTime(status.checked)}</span>`}
       </div>
-      <ul>
-        ${status.rules
-          .filter((rule) => rule.level !== "on_course")
-          .map(
-            (rule) =>
-              html`<li>
-                <strong>${LEVELS[rule.level]}</strong> ${rule.reason}
-                ${rule.action === null ? nothing : html`<div>${rule.action}</div>`}
-              </li>`,
-          )}
+      ${status.check_in === null ? nothing : renderCheckIn(status.check_in)}
+      <ul class="why">
+        ${
+          problems.length > 0
+            ? problems.map(
+                (rule) =>
+                  html`<li>
+                    <strong>${LEVELS[rule.level]}</strong> ${rule.reason}
+                    ${rule.action === null ? nothing : html`<div>${rule.action}</div>`}
+                  </li>`,
+              )
+            : status.rules.map((rule) => html`<li>${rule.reason}</li>`)
+        }
       </ul>
     </section>`;
   }
@@ -1207,6 +1250,56 @@ function dueDate(item: CareItem, today: string): TemplateResult {
 /** A YYYY-MM-DD day at midnight UTC. */
 function utcDay(day: string): Date {
   return new Date(`${day}T00:00:00Z`);
+}
+
+/** What the newest water test changed: the status, each value before and after, and the rules it moved. */
+function renderCheckIn(found: CheckIn): TemplateResult {
+  const moved = found.before !== found.after;
+  return html`<div class="check-in">
+    <div class="muted">Since your water test at ${checkedTime(found.time)}</div>
+    <div>
+      ${
+        moved
+          ? html`The status went from <strong>${LEVELS[found.before]}</strong> to
+              <strong>${LEVELS[found.after]}</strong>.`
+          : html`The status stayed <strong>${LEVELS[found.after]}</strong>.`
+      }
+    </div>
+    <dl class="values">
+      ${found.values.map(
+        (value) =>
+          html`<dt class="muted">
+              ${value.name in LABELS ? LABELS[value.name as TestValue] : value.name}
+            </dt>
+            <dd>
+              ${
+                value.before === null
+                  ? html`<strong>${value.after}</strong> <span class="muted">first test</span>`
+                  : html`${value.before} → <strong>${value.after}</strong>`
+              }
+            </dd>`,
+      )}
+    </dl>
+    ${
+      found.rules.length === 0
+        ? nothing
+        : html`<ul class="changes">
+            ${found.rules.map(
+              (change) =>
+                html`<li>
+                  ${levelChip(change.before)} → ${levelChip(change.after)} ${change.reason}
+                </li>`,
+            )}
+          </ul>`
+    }
+  </div>`;
+}
+
+/** A rule's level as a coloured chip. null: the rule had no result. */
+function levelChip(level: Level | null): TemplateResult {
+  return level === null
+    ? html`<span class="chip muted">No result</span>`
+    : html`<span class="chip ${level}">${LEVELS[level]}</span>`;
 }
 
 /** When the status was checked: the time alone today, else the date and time. */
