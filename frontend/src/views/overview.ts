@@ -1,38 +1,19 @@
-import {
-  mdiAirFilter,
-  mdiAlertCircleOutline,
-  mdiAlertOutline,
-  mdiCheckCircleOutline,
-  mdiCheckboxMarkedCircleOutline,
-  mdiHelpCircleOutline,
-} from "@mdi/js";
+import { mdiAirFilter, mdiCheckboxMarkedCircleOutline } from "@mdi/js";
 import { css, html, nothing, type TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import { TkView, openChat, shared } from "../base";
+import { CHAT, CHECK, CLOSE, DOSE, PLUS, TEST, icon, iconButton, textButton } from "../buttons";
 import {
-  CAMERA,
-  CHAT,
-  CHECK,
-  CLOSE,
-  DOSE,
-  PLUS,
-  TEST,
-  icon,
-  iconButton,
-  textButton,
-} from "../buttons";
-import {
-  LABELS,
   cycleLanes,
   parameterCharts,
   renderChart,
   renderSpark,
   trendTiles,
-  type TestValue,
   type TrendTile,
 } from "../charts";
+import { renderCheckInPanel, renderWhyPanel, statusCardStyles } from "../status-card";
 import { careLabel, daysLeft, dueChip, dueWhen, filterForTask, nextJob, used } from "../filters";
 import { addDays, changeText, dayName, isoDate, shortTime, sourceText } from "../format";
 import "../tk-history";
@@ -40,19 +21,13 @@ import { kindOf } from "../tk-week";
 import "./camera";
 import "./feeding";
 import type {
-  CameraInfo,
   CareItem,
-  CheckIn,
   FilterInfo,
-  ClaudeSettings,
   Level,
   PhotoCheck,
-  LightInfo,
   LogEntry,
   Plan,
   Proposal,
-  RuleResult,
-  Stage,
   Status,
   Task,
   TankFilter,
@@ -64,13 +39,6 @@ export const WEEK_DAYS = 7;
 export const LIGHT_DAYS = 30;
 export const CHART_DAYS = 60;
 
-const LEVELS: Record<Level, string> = { on_course: "On course", watch: "Watch", act: "Act" };
-const STAGES: Record<Stage, string> = { cycling: "Cycling", cycled: "Cycled" };
-const LEVEL_ICONS: Record<Level, string> = {
-  on_course: mdiCheckCircleOutline,
-  watch: mdiAlertOutline,
-  act: mdiAlertCircleOutline,
-};
 /** The icon of each kind of task. */
 const TASK_ICONS: Record<ReturnType<typeof kindOf>, string> = {
   test: TEST,
@@ -79,8 +47,6 @@ const TASK_ICONS: Record<ReturnType<typeof kindOf>, string> = {
 };
 /** A tile's level in a word. */
 const TILE_WORDS: Record<Level, string> = { on_course: "OK", watch: "Watch", act: "Act" };
-/** How many on-course reasons the status card lists before "more". */
-const REASONS_SHOWN = 4;
 
 /** The tank at a glance: status, tasks, charts and what is waiting for the Member. */
 export class TkOverview extends TkView {
@@ -90,17 +56,15 @@ export class TkOverview extends TkView {
     tank: { state: true },
     plan: { state: true },
     log: { state: true },
-    lights: { state: true },
     filters: { state: true },
     proposals: { state: true },
-    camera: { state: true },
-    claude: { state: true },
     result: { state: true },
-    allReasons: { state: true },
+    allChecks: { state: true },
   };
 
   static override styles = [
     shared,
+    statusCardStyles,
     css`
       :host {
         container-type: inline-size;
@@ -130,15 +94,6 @@ export class TkOverview extends TkView {
       .pair #week {
         flex: 5 1 340px;
       }
-      #analyse {
-        display: grid;
-        justify-items: end;
-        gap: var(--tk-space-1);
-        text-align: right;
-      }
-      #analyse p {
-        margin: 0;
-      }
       .sec-head {
         display: flex;
         align-items: baseline;
@@ -148,104 +103,6 @@ export class TkOverview extends TkView {
       }
       .sec-head h2 {
         margin: 0;
-      }
-      #status {
-        border-color: transparent;
-        background: var(--secondary-background-color);
-        padding: var(--tk-space-5);
-        margin: 0 0 var(--tk-space-5);
-      }
-      #status.on_course {
-        background: var(--tk-ok-tint);
-      }
-      #status.watch {
-        background: var(--tk-watch-tint);
-      }
-      #status.act {
-        background: var(--tk-act-tint);
-      }
-      #status.on_course .head {
-        color: var(--tk-ok);
-      }
-      #status.watch .head {
-        color: var(--tk-watch);
-      }
-      #status.act .head {
-        color: var(--tk-act);
-      }
-      #status .head .when {
-        flex: 1 1 240px;
-        color: var(--secondary-text-color);
-      }
-      #status .head {
-        flex-wrap: wrap;
-        justify-content: flex-start;
-        gap: var(--tk-space-3);
-      }
-      #status .head svg {
-        width: 28px;
-        height: 28px;
-        fill: currentColor;
-      }
-      #status .level {
-        font: var(--tk-type-title);
-      }
-      #status .body {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-        gap: var(--tk-space-4);
-        align-items: start;
-        margin-top: var(--tk-space-4);
-      }
-      #status ul {
-        margin: 0;
-      }
-      #status .more {
-        border: none;
-        background: none;
-        padding: 0;
-        font: inherit;
-        color: var(--secondary-text-color);
-        cursor: pointer;
-      }
-      #status li {
-        border: none;
-        padding: var(--tk-space-1) 0;
-      }
-      #status .check-in {
-        display: flex;
-        flex-direction: column;
-        gap: var(--tk-space-2);
-        padding: var(--tk-space-4) var(--tk-space-5);
-        border-radius: var(--tk-radius-control);
-        background: var(--card-background-color, #fff);
-      }
-      #status .check-in .values {
-        display: grid;
-        grid-template-columns: max-content max-content;
-        gap: var(--tk-space-1) var(--tk-space-5);
-        margin: 0;
-      }
-      #status .check-in dd {
-        margin: 0;
-      }
-      #status .chip {
-        font: var(--tk-type-meta);
-        border-radius: 999px;
-        padding: 2px 10px;
-        white-space: nowrap;
-      }
-      #status .chip.on_course {
-        color: var(--tk-ok);
-        background: var(--tk-ok-tint);
-      }
-      #status .chip.watch {
-        color: var(--tk-watch);
-        background: var(--tk-watch-tint);
-      }
-      #status .chip.act {
-        color: var(--tk-act);
-        background: var(--tk-act-tint);
       }
       .ico {
         width: 40px;
@@ -618,15 +475,12 @@ export class TkOverview extends TkView {
   declare tank: TankInfo | undefined;
   declare plan: Plan | undefined;
   declare log: LogEntry[];
-  declare lights: LightInfo | undefined;
   declare filters: FilterInfo | undefined;
   declare proposals: Proposal[];
-  declare camera: CameraInfo | undefined;
-  declare claude: ClaudeSettings | undefined;
-  /** The check Analyse tank now last ran. */
+  /** The check Analyse tank now last ran, from the toolbar. */
   declare result: PhotoCheck | undefined;
-  /** Whether the status card lists every on-course reason, not only the first few. */
-  declare allReasons: boolean;
+  /** Whether the Why panel lists every check, not only the problems or the first few. */
+  declare allChecks: boolean;
 
   constructor() {
     super();
@@ -634,44 +488,38 @@ export class TkOverview extends TkView {
     this.tank = undefined;
     this.plan = undefined;
     this.log = [];
-    this.lights = undefined;
     this.filters = undefined;
     this.proposals = [];
-    this.camera = undefined;
-    this.claude = undefined;
     this.result = undefined;
-    this.allReasons = false;
+    this.allChecks = false;
+  }
+
+  /** A check from the toolbar can change the records, so the view loads again. */
+  protected override reloadOn(): string[] {
+    return ["api", "result"];
   }
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
     const today = isoDate(new Date(), api.timeZone);
-    const [status, tank, plan, log, lights, filters, proposals, camera, claude] = await Promise.all(
-      [
-        api.call<Status>("get_status"),
-        api.call<TankInfo>("get_tank"),
-        api.call<Plan>("get_plan", { start: today, end: addDays(today, WEEK_DAYS) }),
-        api.call<{ entries: LogEntry[] }>("get_log", {
-          kind: "test",
-          since: addDays(today, -CHART_DAYS),
-          limit: 500,
-        }),
-        api.call<LightInfo>("get_light", { days: LIGHT_DAYS }),
-        api.call<FilterInfo>("get_filter"),
-        api.call<{ proposals: Proposal[] }>("list_proposals", { state: "pending" }),
-        api.call<CameraInfo>("get_camera"),
-        api.call<ClaudeSettings>("get_claude"),
-      ],
-    );
+    const [status, tank, plan, log, filters, proposals] = await Promise.all([
+      api.call<Status>("get_status"),
+      api.call<TankInfo>("get_tank"),
+      api.call<Plan>("get_plan", { start: today, end: addDays(today, WEEK_DAYS) }),
+      api.call<{ entries: LogEntry[] }>("get_log", {
+        kind: "test",
+        since: addDays(today, -CHART_DAYS),
+        limit: 500,
+      }),
+      api.call<FilterInfo>("get_filter"),
+      api.call<{ proposals: Proposal[] }>("list_proposals", { state: "pending" }),
+    ]);
     return () => {
       this.status = status;
       this.tank = tank;
       this.plan = plan;
       this.log = log.entries;
-      this.lights = lights;
       this.filters = filters;
       this.proposals = proposals.proposals;
-      this.camera = camera;
-      this.claude = claude;
     };
   }
 
@@ -679,117 +527,24 @@ export class TkOverview extends TkView {
     if (await this.run(action)) this.changed();
   }
 
-  /** The day and the stage, with Analyse tank now beside them. */
-  /** The status card, first on the page: the level, the day and stage, Analyse tank now, the check-in and why. */
-  private renderStatus(status: Status, lights: LightInfo): TemplateResult {
-    const level = status.status === null ? "Not checked yet" : LEVELS[status.status];
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      weekday: "long",
-      day: "numeric",
-      month: "short",
-      timeZone: this.api?.timeZone,
-    }).formatToParts(new Date());
-    const part = (type: string): string => parts.find((item) => item.type === type)?.value ?? "";
-    const day = [
-      `${part("weekday")} ${part("day")} ${part("month")}`,
-      status.stage === null ? "" : STAGES[status.stage],
-    ]
-      .filter((item) => item !== "")
-      .join(" · ");
+  /** The status card, first on the page: what the newest water test changed, and why the tank has its status. */
+  private renderStatus(status: Status): TemplateResult {
     return html`<section
       id="status"
       class=${status.status === null ? "status" : `status ${status.status}`}
     >
-      <div class="head">
-        ${icon(status.status === null ? mdiHelpCircleOutline : LEVEL_ICONS[status.status])}
-        <span class="level">${level}</span>
-        <span class="when"
-          ><span class="day">${day}</span
-          >${status.checked === null ? nothing : html` · <span class="checked">Checked ${checkedTime(status.checked)}</span>`}</span
-        >
-        ${this.renderAnalyse(lights)}
-      </div>
-      <div class="body">
-        ${status.check_in === null ? nothing : renderCheckIn(status.check_in)}
-        ${this.renderWhy(status.rules)}
+      <div class="panels">
+        ${status.check_in === null ? nothing : renderCheckInPanel(status.check_in, status.rules)}
+        ${renderWhyPanel(status.status, status.rules, this.allChecks, () => {
+          this.allChecks = !this.allChecks;
+        })}
       </div>
     </section>`;
-  }
-
-  /** Why the tank has its status: each problem with what to do, or else the first few on-course reasons. */
-  private renderWhy(rules: readonly RuleResult[]): TemplateResult {
-    const problems = rules.filter((rule) => rule.level !== "on_course");
-    if (problems.length > 0) {
-      return html`<ul class="why">
-        ${problems.map(
-          (rule) =>
-            html`<li>
-              <strong>${LEVELS[rule.level]}</strong> ${rule.reason}
-              ${rule.action === null ? nothing : html`<div>${rule.action}</div>`}
-            </li>`,
-        )}
-      </ul>`;
-    }
-    const shown = this.allReasons ? rules : rules.slice(0, REASONS_SHOWN);
-    const hidden = rules.length - shown.length;
-    return html`<ul class="why">
-      ${shown.map((rule) => html`<li>${rule.reason}</li>`)}
-      ${
-        hidden === 0
-          ? nothing
-          : html`<li>
-              <button
-                class="more"
-                type="button"
-                @click=${() => {
-                  this.allReasons = true;
-                }}
-              >
-                + ${hidden} more on course
-              </button>
-            </li>`
-      }
-    </ul>`;
-  }
-
-  /** Why Analyse tank now can't run, or undefined when it can. */
-  private analyseBlocked(lights: LightInfo): string | undefined {
-    if (this.busy) return "A check is running.";
-    const dark = lights.lights.length > 0 && lights.lights.every((light) => light.state !== "on");
-    return dark ? "Every light is off, so the camera sees nothing." : undefined;
   }
 
   private scrollToCamera(event: Event): void {
     event.preventDefault();
     this.renderRoot.querySelector("tk-camera")?.scrollIntoView({ block: "start" });
-  }
-
-  /** Analyse tank now: a photo check from the Overview, and why it can't run. */
-  private renderAnalyse(lights: LightInfo): TemplateResult | typeof nothing {
-    const { claude } = this;
-    if (this.camera?.camera == null || claude === undefined) return nothing;
-    const blocked = this.analyseBlocked(lights);
-    return html`<div id="analyse">
-      ${textButton({
-        icon: CAMERA,
-        label: "Analyse tank now",
-        className: "analyse",
-        primary: true,
-        disabled: blocked !== undefined,
-        onClick: () =>
-          void this.act(async (api) => {
-            this.result = await api.call<PhotoCheck>("check_now");
-          }),
-      })}
-      ${blocked === undefined ? nothing : html`<p class="muted reason">${blocked}</p>`}
-      ${
-        claude.ai_task === null
-          ? html`<p class="muted no-ai-task">
-              No AI task entity is set, so a check takes a photo but Claude does not look at it.
-            </p>`
-          : nothing
-      }
-    </div>`;
   }
 
   /** What the check Analyse tank now last ran found. */
@@ -1173,8 +928,8 @@ export class TkOverview extends TkView {
   }
 
   override render(): TemplateResult {
-    const { status, tank, plan, lights } = this;
-    if (status === undefined || tank === undefined || plan === undefined || lights === undefined) {
+    const { status, tank, plan } = this;
+    if (status === undefined || tank === undefined || plan === undefined) {
       return this.error
         ? html`<p class="error">${this.error}</p>`
         : html`<p class="muted">Loading</p>`;
@@ -1184,7 +939,7 @@ export class TkOverview extends TkView {
     const week = plan.tasks.filter((task) => task.date > today);
     return html`
       ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
-      ${this.renderStatus(status, lights)} ${this.renderResult()}
+      ${this.renderStatus(status)} ${this.renderResult()}
       <div class="now">
         <section id="today">
           <div class="sec-head">
@@ -1285,70 +1040,4 @@ function dueDate(item: CareItem, today: string): TemplateResult {
 /** A YYYY-MM-DD day at midnight UTC. */
 function utcDay(day: string): Date {
   return new Date(`${day}T00:00:00Z`);
-}
-
-/** What the newest water test changed: the status, each value before and after, and the rules it moved. */
-function renderCheckIn(found: CheckIn): TemplateResult {
-  const moved = found.before !== found.after;
-  return html`<div class="check-in">
-    <div class="muted">Since your water test at ${testedAt(found.time)}</div>
-    <div>
-      ${
-        moved
-          ? html`The status went from <strong>${LEVELS[found.before]}</strong> to
-              <strong>${LEVELS[found.after]}</strong>.`
-          : html`The status stayed <strong>${LEVELS[found.after]}</strong>.`
-      }
-    </div>
-    <dl class="values">
-      ${found.values.map(
-        (value) =>
-          html`<dt class="muted">
-              ${value.name in LABELS ? LABELS[value.name as TestValue] : value.name}
-            </dt>
-            <dd>
-              ${
-                value.before === null
-                  ? html`<strong>${value.after}</strong> <span class="muted">first test</span>`
-                  : html`${value.before} → <strong>${value.after}</strong>`
-              }
-            </dd>`,
-      )}
-    </dl>
-    ${
-      found.rules.length === 0
-        ? nothing
-        : html`<ul class="changes">
-            ${found.rules.map(
-              (change) =>
-                html`<li>
-                  ${levelChip(change.before)} → ${levelChip(change.after)} ${change.reason}
-                </li>`,
-            )}
-          </ul>`
-    }
-  </div>`;
-}
-
-/** A rule's level as a coloured chip. null: the rule had no result. */
-function levelChip(level: Level | null): TemplateResult {
-  return level === null
-    ? html`<span class="chip muted">No result</span>`
-    : html`<span class="chip ${level}">${LEVELS[level]}</span>`;
-}
-
-/** When the status was checked: the time alone today, else the date and time. */
-/** When a water test was, such as "20:38", or "20:38 on 2 Dec" before today. */
-function testedAt(time: string): string {
-  const full = shortTime(time);
-  const day = full.slice(0, 10);
-  const today = isoDate(new Date());
-  return day === today
-    ? full.slice(11)
-    : `${full.slice(11)} on ${dayName(day, today).replace(/^\S+ /, "")}`;
-}
-
-function checkedTime(time: string): string {
-  const full = shortTime(time);
-  return full.startsWith(isoDate(new Date())) ? full.slice(11) : full;
 }
