@@ -56,6 +56,13 @@ class Stage(StrEnum):
     CYCLED = "cycled"
 
 
+class Bound(StrEnum):
+    """Which side of its limits a tested value has to stay: under a maximum or at or above a minimum."""
+
+    MAX = "max"
+    MIN = "min"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RuleSettings:
     """The limits of each rule. Watch comes before Act."""
@@ -174,6 +181,29 @@ class Facts:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class RuleReading:
+    """The tested value a rule judged and its limits, so the panel can show them apart from the reason."""
+
+    value: float
+    unit: str
+    watch: float
+    act: float
+    bound: Bound
+    day: str
+
+    def to_json(self) -> Record:
+        """Serialise for tools and entity attributes."""
+        return {
+            "value": self.value,
+            "unit": self.unit,
+            "watch": self.watch,
+            "act": self.act,
+            "bound": self.bound.value,
+            "day": self.day,
+        }
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class RuleResult:
     """What one rule found: its level, why, and what to do. On course has nothing to do."""
 
@@ -181,10 +211,18 @@ class RuleResult:
     level: Level
     reason: str
     action: str | None
+    # Only the rules that judge one tested value have a reading.
+    reading: RuleReading | None = None
 
     def to_json(self) -> Record:
         """Serialise for tools and entity attributes."""
-        return {"rule": self.rule.value, "level": self.level.value, "reason": self.reason, "action": self.action}
+        return {
+            "rule": self.rule.value,
+            "level": self.level.value,
+            "reason": self.reason,
+            "action": self.action,
+            "reading": None if self.reading is None else self.reading.to_json(),
+        }
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -326,7 +364,16 @@ def _nitrogen(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
         if not readings:
             continue
         moment, value = readings[-1]
-        reading = f"{label} {_number(value)} ppm on {facts.day(moment)}"
+        day = facts.day(moment)
+        reading = f"{label} {_number(value)} ppm on {day}"
+        judged = RuleReading(
+            value=value,
+            unit="ppm",
+            watch=settings.nitrogen_watch,
+            act=settings.nitrogen_act,
+            bound=Bound.MAX,
+            day=day,
+        )
         act = _number(settings.nitrogen_act)
         if value > settings.nitrogen_act:
             yield RuleResult(
@@ -334,6 +381,7 @@ def _nitrogen(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
                 level=Level.ACT,
                 reason=f"{reading} is above the {act} ppm limit.",
                 action=f"Change water to bring it under {act} ppm, then test again the next day.",
+                reading=judged,
             )
         elif value > settings.nitrogen_watch:
             yield RuleResult(
@@ -341,9 +389,10 @@ def _nitrogen(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
                 level=Level.WATCH,
                 reason=f"{reading} is above the {_number(settings.nitrogen_watch)} ppm watch limit.",
                 action=f"Test again within 2 days. Above {act} ppm, change water to bring it down.",
+                reading=judged,
             )
         else:
-            yield _on_course(rule, f"{reading} is inside the {_number(settings.nitrogen_watch)} ppm limit.")
+            yield _on_course(rule, f"{reading} is inside the {_number(settings.nitrogen_watch)} ppm limit.", judged)
 
 
 def _ph(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
@@ -351,7 +400,9 @@ def _ph(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
     if facts.stage is not Stage.CYCLING or not readings:
         return
     moment, value = readings[-1]
-    reading = f"pH {_number(value)} on {facts.day(moment)}"
+    day = facts.day(moment)
+    reading = f"pH {_number(value)} on {day}"
+    judged = RuleReading(value=value, unit="", watch=settings.ph_watch, act=settings.ph_act, bound=Bound.MIN, day=day)
     watch = _number(settings.ph_watch)
     if value < settings.ph_act:
         yield RuleResult(
@@ -359,6 +410,7 @@ def _ph(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
             level=Level.ACT,
             reason=f"{reading} is under {_number(settings.ph_act)}. The cycle can stall below {watch}.",
             action="Change 20-25% of the water and test pH again the next day.",
+            reading=judged,
         )
     elif value < settings.ph_watch:
         yield RuleResult(
@@ -366,9 +418,10 @@ def _ph(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
             level=Level.WATCH,
             reason=f"{reading} is under {watch}. The cycle can slow below {watch}.",
             action=f"Test pH again at the next test. If it is still under {watch}, change 20-25% of the water.",
+            reading=judged,
         )
     else:
-        yield _on_course(Rule.PH, f"{reading} is at or above {watch}.")
+        yield _on_course(Rule.PH, f"{reading} is at or above {watch}.", judged)
 
 
 def _cycle_stalled(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
@@ -600,8 +653,8 @@ _RULES: tuple[Callable[[Facts, RuleSettings], Iterable[RuleResult]], ...] = (
 )
 
 
-def _on_course(rule: Rule, reason: str) -> RuleResult:
-    return RuleResult(rule=rule, level=Level.ON_COURSE, reason=reason, action=None)
+def _on_course(rule: Rule, reason: str, reading: RuleReading | None = None) -> RuleResult:
+    return RuleResult(rule=rule, level=Level.ON_COURSE, reason=reason, action=None, reading=reading)
 
 
 def _level(act: bool, watch: bool) -> Level:

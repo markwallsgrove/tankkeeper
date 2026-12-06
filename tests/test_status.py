@@ -83,12 +83,14 @@ async def test_the_status_sensor_shows_the_worst_rule(
             "level": "watch",
             "reason": "Ammonia 3 ppm on 26 Nov is above the 2 ppm watch limit.",
             "action": "Test again within 2 days. Above 4 ppm, change water to bring it down.",
+            "reading": {"value": 3, "unit": "ppm", "watch": 2, "act": 4, "bound": "max", "day": "26 Nov"},
         },
         {
             "rule": "nitrite",
             "level": "on_course",
             "reason": "Nitrite 0.5 ppm on 26 Nov is inside the 2 ppm limit.",
             "action": None,
+            "reading": {"value": 0.5, "unit": "ppm", "watch": 2, "act": 4, "bound": "max", "day": "26 Nov"},
         },
     ]
 
