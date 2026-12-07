@@ -36,7 +36,7 @@ async def test_diagnostics_count_records_without_their_text(
             "filters": 0,
         },
         "history_entries": 1,
-        "proposals": {"pending": 1, "applied": 0, "rejected": 0},
+        "proposals": {"pending": 1, "applied": 0, "rejected": 0, "expired": 0},
         "conversations": 1,
         "photo_checks": 0,
     }

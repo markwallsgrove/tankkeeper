@@ -26,6 +26,7 @@ const reviews = [
     comment: "The cycle has started.",
     note: null,
     proposal_ids: ["p1"],
+    applied_ids: ["p4", "p5"],
   },
   {
     id: "r1",
@@ -37,6 +38,7 @@ const reviews = [
     comment: null,
     note: "No comment: the daily cap of 5 is reached.",
     proposal_ids: ["p2", "p3"],
+    applied_ids: [],
   },
 ];
 
@@ -78,10 +80,12 @@ describe("tk-claude", () => {
     expect(items[0]).toContain("Test, Status change");
     expect(items[0]).toContain("Watch: Ammonia 3 ppm is above the 2 ppm watch limit.");
     expect(items[0]).toContain("Claude: The cycle has started.");
-    expect(items[0]).toContain("1 plan change proposed");
+    expect(items[0]).toContain("2 plan changes applied");
+    expect(items[0]).toContain("1 plan change waits for you");
     expect(items[1]).toContain("Daily");
     expect(items[1]).toContain("No comment: the daily cap of 5 is reached.");
-    expect(items[1]).toContain("2 plan changes proposed");
+    expect(items[1]).toContain("2 plan changes wait for you");
+    expect(items[1]).not.toContain("applied");
     expect(items[1]).not.toContain("Claude:");
   });
 

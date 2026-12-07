@@ -5,7 +5,7 @@ from datetime import timedelta
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.util.json import JsonObjectType
+from homeassistant.util.json import JsonObjectType, JsonValueType
 import pytest
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -13,8 +13,10 @@ from pytest_homeassistant_custom_component.common import (
     async_mock_service,
 )
 
-from custom_components.tankkeeper.proposal_notify import NOTIFY_AFTER
+from custom_components.tankkeeper.proposal_notify import EXPIRE_AFTER, NOTIFY_AFTER
+from custom_components.tankkeeper.reviewer import DELAY_SECONDS
 
+from .agents import AI_TASK, Answer, FakeClaude
 from .common import Caller, apply, dict_of, list_of, str_of
 
 pytestmark = [pytest.mark.freeze_time("2026-11-26T08:00:00+00:00")]
@@ -203,3 +205,66 @@ async def test_a_restart_remembers_what_was_sent(
     await _action(hass, f"TANKKEEPER_REJECT|{proposal['proposal_id']}", "phone-user")
     tag = f"tankkeeper-proposal-{proposal['proposal_id']}"
     assert _proposal_sent(tablet)[-1] == {"message": "clear_notification", "data": {"tag": tag}}
+
+
+async def _review_proposal(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, freezer: FrozenDateTimeFactory
+) -> JsonObjectType:
+    """A review proposes a new dose, which waits for the owner."""
+    await apply(call, await call.ok("set_claude", ai_task=AI_TASK, comments=True, reason="Reviews"))
+    task: dict[str, JsonValueType] = {
+        "text": "Bio-CO2 5 ml",
+        "date": "2026-11-28",
+        "reason": "CO2 is low",
+        "conversation_id": "x",
+    }
+    claude.ai_task.answers.append(Answer(tools=[("add_task", task)]))
+    await call.ok("record_test", values={"ph": 6.9})
+    await _wait(hass, freezer, timedelta(seconds=DELAY_SECONDS))
+    [proposal] = [dict_of(item) for item in list_of((await call.ok("list_proposals"))["proposals"])]
+    return proposal
+
+
+async def test_a_reviews_proposal_says_why_it_waits_and_is_sent_again_each_evening(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, tablet: list[ServiceCall], freezer: FrozenDateTimeFactory
+) -> None:
+    proposal = await _review_proposal(hass, call, claude, freezer)
+    await _wait(hass, freezer, NOTIFY_AFTER)
+    text = "Add the task Bio-CO2 5 ml on 2026-11-28\nCO2 is low\nWaits for you: Bio-CO2 5 ml is a new dose"
+    assert _proposal_sent(tablet) == [_message(proposal, text)]
+
+    for evening in ("2026-11-26T21:00:00+00:00", "2026-11-27T21:00:00+00:00"):
+        freezer.move_to(evening)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert _proposal_sent(tablet) == [_message(proposal, text)] * 3
+
+
+async def test_a_reviews_proposal_nobody_answers_expires_after_three_days(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, tablet: list[ServiceCall], freezer: FrozenDateTimeFactory
+) -> None:
+    proposal = await _review_proposal(hass, call, claude, freezer)
+    await _wait(hass, freezer, EXPIRE_AFTER - timedelta(minutes=2))
+    assert (await _proposal(call, proposal["proposal_id"]))["state"] == "pending"
+
+    await _wait(hass, freezer, timedelta(minutes=2))
+    assert (await _proposal(call, proposal["proposal_id"]))["state"] == "expired"
+
+
+async def test_an_owners_proposal_never_expires(
+    hass: HomeAssistant, call: Caller, tablet: list[ServiceCall], freezer: FrozenDateTimeFactory
+) -> None:
+    proposal = await call.ok("set_tank", name="Big", reason="The owner asked")
+    await _wait(hass, freezer, EXPIRE_AFTER * 2)
+    assert (await _proposal(call, proposal["proposal_id"]))["state"] == "pending"
+
+
+async def test_expiring_a_proposal_the_owner_already_answered_leaves_it(
+    hass: HomeAssistant, call: Caller, loaded_entry: MockConfigEntry
+) -> None:
+    proposal = await call.ok("set_tank", name="Big", reason="The owner asked")
+    await call.ok("reject_change", proposal_id=proposal["proposal_id"])
+
+    await loaded_entry.runtime_data.async_expire([str_of(proposal["proposal_id"])])
+
+    assert (await _proposal(call, proposal["proposal_id"]))["state"] == "rejected"

@@ -1148,13 +1148,16 @@ var j="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,1
               </p>`:H?this.renderComposer():i}
         ${this.renderLinked()}
       </section>
-    </div>`}};customElements.define("tk-chat",R5);var K4=20,j4={test:"Test",task:"Task",status:"Status change",daily:"Daily"};function q4(L){let C=L.triggers.map(V=>j4[V]??V).join(", "),H=L.proposal_ids.length;return t`<li class="review">
+    </div>`}};customElements.define("tk-chat",R5);var K4=20,j4={test:"Test",task:"Task",status:"Status change",daily:"Daily"};function q4(L){let C=L.triggers.map(e=>j4[e]??e).join(", "),H=L.proposal_ids.length,V=L.applied_ids.length;return t`<li class="review">
     <div class="muted">${S(L.time)} · ${C}</div>
     <div>${L.result}</div>
     ${L.comment===null?i:t`<div class="comment">Claude: ${L.comment}</div>`}
     ${L.note===null?i:t`<div class="muted">${L.note}</div>`}
+    ${V===0?i:t`<div class="muted">
+            ${V} plan ${V===1?"change":"changes"} applied
+          </div>`}
     ${H===0?i:t`<div class="muted">
-            ${H} plan ${H===1?"change":"changes"} proposed
+            ${H} plan ${H===1?"change waits":"changes wait"} for you
           </div>`}
   </li>`}var E5=class extends s{static{this.properties={...s.properties,reviews:{state:!0}}}static{this.styles=x}constructor(){super(),this.reviews=[]}async load(C){let H=await C.call("get_reviews",{limit:K4});return()=>{this.reviews=H.reviews}}render(){return t`<section>
       <h2>Reviews</h2>

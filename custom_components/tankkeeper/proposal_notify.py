@@ -1,4 +1,7 @@
-"""Sends proposals still waiting after the conversation to the status-alert devices, with Accept, Reject and Discuss."""
+"""Sends proposals still waiting after the conversation to the status-alert devices, with Accept, Reject and Discuss.
+
+A review's proposal is sent again at the resend time each day it waits, and expires after EXPIRE_AFTER.
+"""
 
 from datetime import datetime, timedelta
 import logging
@@ -6,6 +9,7 @@ import logging
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, PANEL_URI, discuss_action
 from .domain import Proposal, Source, TankkeeperError
@@ -17,6 +21,7 @@ _LOGGER = logging.getLogger(__name__)
 NOTIFY_DOMAIN = "notify"
 NOTIFY_AFTER = timedelta(minutes=10)
 CHECK_EVERY = timedelta(minutes=1)
+EXPIRE_AFTER = timedelta(days=3)
 ACCEPT = "TANKKEEPER_ACCEPT"
 REJECT = "TANKKEEPER_REJECT"
 
@@ -30,7 +35,10 @@ def message_for(proposal: Proposal) -> str:
     """What the notification says about a proposal."""
     count = len(proposal.changes)
     head = f"{proposal.summary} ({count} change{'' if count == 1 else 's'})" if proposal.batch else proposal.summary
-    return f"{head}\n{proposal.reason}"
+    lines = [head, proposal.reason]
+    if proposal.ask_reason is not None:
+        lines.append(f"Waits for you: {proposal.ask_reason}")
+    return "\n".join(lines)
 
 
 class ProposalNotifier:
@@ -41,6 +49,7 @@ class ProposalNotifier:
         self._hass = hass
         self._service = service
         self._shown = {proposal.id for proposal in service.pending_proposals() if proposal.notified}
+        self._checked: datetime | None = None
 
     @callback
     def start(self) -> CALLBACK_TYPE:
@@ -59,6 +68,19 @@ class ProposalNotifier:
 
     @callback
     def _check(self, now: datetime) -> None:
+        reviewed = [proposal for proposal in self._service.pending_proposals() if proposal.source is Source.REVIEW]
+        expired = [proposal.id for proposal in reviewed if now - proposal.created >= EXPIRE_AFTER]
+        if expired:
+            self._hass.async_create_task(self._service.async_expire(expired), eager_start=False)
+        local = dt_util.as_local(now)
+        resend = self._service.reminders().resend_time
+        resend_at = local.replace(hour=resend.hour, minute=resend.minute, second=0, microsecond=0)
+        passed = self._checked is not None and self._checked < resend_at <= local
+        self._checked = local
+        if passed:
+            again = [proposal for proposal in reviewed if proposal.notified and proposal.id not in expired]
+            if again:
+                self._hass.async_create_task(self._async_send(again), eager_start=False)
         due = [
             proposal
             for proposal in self._service.pending_proposals()

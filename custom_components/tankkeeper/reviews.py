@@ -20,7 +20,10 @@ WAITING_MANY = "{count} plan changes wait for you in the panel."
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Review:
-    """One review of the tank. asked says whether Claude was asked for a comment, which counts toward the cap."""
+    """One review of the tank. asked says whether Claude was asked for a comment, which counts toward the cap.
+
+    applied_ids are Claude's plan changes that applied themselves; proposal_ids are the ones that wait for the owner.
+    """
 
     id: str
     time: datetime
@@ -31,6 +34,7 @@ class Review:
     comment: str | None
     note: str | None
     proposal_ids: tuple[str, ...]
+    applied_ids: tuple[str, ...] = ()
 
     def to_json(self) -> Record:
         """Serialise for storage and tools."""
@@ -44,6 +48,7 @@ class Review:
             "comment": self.comment,
             "note": self.note,
             "proposal_ids": list(self.proposal_ids),
+            "applied_ids": list(self.applied_ids),
         }
 
     @classmethod
@@ -59,6 +64,7 @@ class Review:
             comment=_optional_str(data["comment"]),
             note=_optional_str(data["note"]),
             proposal_ids=tuple(str(value) for value in _list(data["proposal_ids"])),
+            applied_ids=tuple(str(value) for value in _list(data.get("applied_ids", []))),
         )
 
 
@@ -110,11 +116,15 @@ def kept(reviews: Sequence[Review], day: date, tz: tzinfo) -> list[Review]:
     ]
 
 
-def message(review: Review) -> str:
-    """The review for a phone: the rules' result, Claude's comment and the plan changes waiting."""
+def message(review: Review, applied: Iterable[tuple[str, str]] = ()) -> str:
+    """The review for a phone: the rules' result, Claude's comment, the changes applied and the changes waiting.
+
+    applied holds each applied change's summary and reason.
+    """
     lines = [review.result]
     if review.comment is not None:
         lines.append(f"Claude: {review.comment}")
+    lines.extend(f"Changed: {summary}. {reason}" for summary, reason in applied)
     if review.proposal_ids:
         count = len(review.proposal_ids)
         lines.append(WAITING_ONE if count == 1 else WAITING_MANY.format(count=count))

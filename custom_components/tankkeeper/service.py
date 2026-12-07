@@ -21,6 +21,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.ulid import ulid_now
 
+from .autonomy import Ask, judge
 from .claude import AI_TASK_DOMAIN, CLAUDE_ID, ClaudeSettings, chat_agent, check_settings
 from .cloud import CloudLink
 from .const import CONF_CLOUD, DOMAIN, STORAGE_VERSION
@@ -46,6 +47,7 @@ from .domain import (
     Proposal,
     ProposalState,
     Record,
+    RecordChangedError,
     Source,
     TankkeeperError,
     TankState,
@@ -54,10 +56,12 @@ from .domain import (
     add_to_batch,
     apply_changes,
     apply_proposal,
+    apply_reviewed,
     batch_view,
     changes_in_conversation,
     check_delete,
     delete_conversation,
+    expire_proposal,
     find_batch,
     parse_tank_id,
     plan_changes,
@@ -116,6 +120,7 @@ from .plan import (
     change_summary,
     edit_series,
     parse_occurrence_id,
+    plan_tasks,
     remove_from_series,
     remove_summary,
     summary_for,
@@ -123,6 +128,8 @@ from .plan import (
 )
 from .reviews import Review, comments_on, kept
 from .rules import RULES_ID, CheckIn, Facts, LightCheck, Reading, RuleSettings, Stage, Status, check_in, evaluate
+
+CHANGED_SINCE = "The plan changed while Claude was reviewing it"
 
 type Target = tuple[Collection, str, Record | None]
 type PhotoChecker = Callable[[CheckReason, Area | None, str | None], Awaitable[PhotoCheck]]
@@ -234,23 +241,13 @@ class TankkeeperService:
     def tasks(self, start: date | None = None, end: date | None = None) -> list[Task]:
         """Every stored task, and the repeating tasks' occurrences from start to end.
 
-        Without a range, occurrences are made from FOLLOW_UP_DAYS ago to REPEAT_DAYS ahead. A stored task with an
-        occurrence's id is that occurrence changed, done or moved, and takes its place.
+        Without a range, occurrences are made from FOLLOW_UP_DAYS ago to REPEAT_DAYS ahead.
         """
         today = self.today()
         first = today - timedelta(days=FOLLOW_UP_DAYS) if start is None else start
         last = today + timedelta(days=REPEAT_DAYS) if end is None else end
-        stored = {
-            task_id: Task.from_record(task_id, record)
-            for task_id, record in self.state.records[Collection.TASKS].items()
-        }
-        occurrences = [
-            occurrence
-            for series in self.series()
-            for day in series.dates(first, last)
-            if (occurrence := series.occurrence(day)).id not in stored
-        ]
-        return [*stored.values(), *occurrences]
+        records = self.state.records
+        return plan_tasks(records[Collection.TASKS], records[Collection.SERIES], first, last)
 
     def task(self, task_id: str) -> Task:
         """One task, stored or a repeating task's occurrence, or NotFoundError."""
@@ -818,6 +815,79 @@ class TankkeeperService:
         proposal = reject_proposal(self._state, proposal_id, now=self._clock(), user_id=user_id, any_user=True)
         await self._async_save()
         return proposal
+
+    def applied_today(self) -> int:
+        """How many review changes applied themselves today, for the daily limit."""
+        today = self.today()
+        return sum(
+            1
+            for entry in self._state.history
+            if entry.source is Source.REVIEW and dt_util.as_local(entry.time).date() == today
+        )
+
+    async def async_apply_reviewed(self, proposal_ids: Iterable[str]) -> list[Proposal]:
+        """Apply each of a review's proposals the tiers allow, in order. Each other one keeps why it waits.
+
+        Returns the proposals that applied.
+        """
+        waiting = [
+            proposal
+            for proposal in map(self._state.proposal, proposal_ids)
+            if proposal.state is ProposalState.PENDING and proposal.changes
+        ]
+        if not waiting:
+            return []
+        applied: list[Proposal] = []
+        applied_today = self.applied_today()
+        for proposal in waiting:
+            proposal_id = proposal.id
+            verdict = judge(
+                self._state.records, proposal.changes, today=self.today(), applied_today=applied_today + len(applied)
+            )
+            if isinstance(verdict, Ask):
+                self._state.proposals[proposal_id] = replace(proposal, ask_reason=verdict.reason)
+                continue
+            try:
+                apply_reviewed(self._state, proposal_id, history_id=ulid_now(), now=self._clock())
+            except RecordChangedError:
+                self._state.proposals[proposal_id] = replace(proposal, ask_reason=CHANGED_SINCE)
+                continue
+            applied.append(self._state.proposal(proposal_id))
+        await self._async_save()
+        return applied
+
+    async def async_undo_review(self, review: Review, user_id: str) -> list[HistoryEntry]:
+        """Put back every change a review applied itself, newest first. One changed since is left as it is.
+
+        Returns the history entries of the undos.
+        """
+        undone: list[HistoryEntry] = []
+        applied = [self._state.proposal(proposal_id) for proposal_id in reversed(review.applied_ids)]
+        for entry in [self._state.history_entry(proposal.history_id) for proposal in applied if proposal.history_id]:
+            try:
+                undone.append(
+                    apply_changes(
+                        self._state,
+                        undo_changes(entry),
+                        history_id=ulid_now(),
+                        now=self._clock(),
+                        source=Source.NOTIFICATION,
+                        conversation_id=None,
+                        summary=f"Undo: {entry.summary}",
+                        user_id=user_id,
+                    )
+                )
+            except RecordChangedError:
+                continue
+        await self._async_save()
+        return undone
+
+    async def async_expire(self, proposal_ids: Iterable[str]) -> None:
+        """Close the proposals nobody answered in time."""
+        for proposal_id in proposal_ids:
+            if self._state.proposal(proposal_id).state is ProposalState.PENDING:
+                expire_proposal(self._state, proposal_id, now=self._clock())
+        await self._async_save()
 
     async def async_mark_notified(self, proposal_ids: Iterable[str]) -> None:
         """Remember that the proposals were sent, so they are sent once."""

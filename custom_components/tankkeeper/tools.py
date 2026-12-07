@@ -1882,6 +1882,8 @@ def proposal_json(proposal: Proposal, *, with_code: bool = False) -> JsonObjectT
         "batch": proposal.batch,
         "decided_by": proposal.decided_by,
     }
+    if proposal.ask_reason is not None:
+        result["ask_reason"] = proposal.ask_reason
     if proposal.batch:
         result["setup"] = proposal.setup
         result["updated"] = proposal.last_change().isoformat()
