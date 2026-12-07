@@ -281,11 +281,23 @@ def test_text_these_checks_cant_read_waits_for_the_owner(text: str) -> None:
 @pytest.mark.parametrize(
     ("series", "reason"),
     [
-        (_series("Bio-CO2 3.6 ml") | {"start": (TODAY + timedelta(days=60)).isoformat()}, "after the plan's 28 days"),
+        (
+            _series("Bio-CO2 3.6 ml") | {"start": (TODAY + timedelta(days=60)).isoformat()},
+            "at the end of the plan's 28 days",
+        ),
         (_series("Bio-CO2 9 ml"), "Bio-CO2 9 ml is a new dose"),
         (_series("Water change 50%"), "Water change 50% is over 30%"),
+        (
+            _series("Water change 20%") | {"start": (TODAY + timedelta(days=28)).isoformat()},
+            "at the end of the plan's 28 days",
+        ),
+        (
+            _series("Water change 20%")
+            | {"skipped": [(TODAY + timedelta(days=day)).isoformat() for day in range(1, 60, 2)]},
+            "water changes less than 2 days apart",
+        ),
     ],
-    ids=["starts after the window", "a new dose", "a big water change"],
+    ids=["starts after the window", "a new dose", "a big water change", "starts on the last day", "hides by skipping"],
 )
 def test_a_new_routine_is_judged_on_its_own_text_and_start(series: Record, reason: str) -> None:
     records = _records({"t2": _task("Bio-CO2 3.6 ml", days=1)})

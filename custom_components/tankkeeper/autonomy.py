@@ -7,13 +7,13 @@ anything outside the plan wait for the owner.
 
 from collections import Counter
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from itertools import pairwise
 import re
 
 from .domain import Change, Collection, Record
-from .plan import Task, TaskStatus, plan_tasks
+from .plan import Series, Task, TaskStatus, plan_tasks
 
 PLAN_DAYS = 28
 MAX_AUTO_PER_DAY = 10
@@ -109,18 +109,23 @@ def _record_reason(change: Change) -> str | None:
 
 
 def _series_reason(changes: tuple[Change, ...], before: list[Task], last: date) -> str | None:
-    """Why a new or changed routine must wait, judged on the routine itself, as the plan shows only its start.
+    """Why a new or changed routine must wait, judged on the routine itself, as the plan window may show little of it.
 
-    A routine that starts after the plan's window, or whose text is a new dose or a big water change, waits.
+    A routine that starts at the window's end or after, whose text is a new dose or a big water change, or that
+    repeats water changes too close over its own first 28 days, skipped days or not, waits.
     """
     known_doses = _known_doses(before)
     for change in changes:
         if change.collection is not Collection.SERIES or change.after is None or change.after == change.before:
             continue
-        if str(change.after.get("start", "")) > last.isoformat():
-            return "It starts a routine after the plan's 28 days"
-        if reason := _added_reason(str(change.after.get("text", "")), known_doses):
+        routine = replace(Series.from_record(change.record_id, change.after), skipped=())
+        if routine.start >= last:
+            return "It starts a routine at the end of the plan's 28 days or after"
+        if reason := _added_reason(routine.text, known_doses):
             return reason
+        own = [routine.occurrence(day) for day in routine.dates(routine.start, routine.start + timedelta(PLAN_DAYS))]
+        if _close_water_changes(own):
+            return f"It repeats water changes less than {WATER_CHANGE_GAP_DAYS} days apart"
     return None
 
 
