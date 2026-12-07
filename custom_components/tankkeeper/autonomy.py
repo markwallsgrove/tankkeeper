@@ -7,13 +7,13 @@ anything outside the plan wait for the owner.
 
 from collections import Counter
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date, timedelta
 from itertools import pairwise
 import re
 
 from .domain import Change, Collection, Record
-from .plan import Series, Task, TaskStatus, plan_tasks
+from .plan import Task, TaskStatus, plan_tasks
 
 PLAN_DAYS = 28
 MAX_AUTO_PER_DAY = 10
@@ -83,9 +83,9 @@ def judge(
     for change in given:
         if reason := _record_reason(change):
             return Ask(reason)
-    first, last = today - timedelta(days=PLAN_DAYS), today + timedelta(days=PLAN_DAYS)
+    first, last = today - timedelta(days=PLAN_DAYS), today + timedelta(days=2 * PLAN_DAYS)
     before = _live(plan_tasks(records[Collection.TASKS], records[Collection.SERIES], first, last), today)
-    if reason := _series_reason(given, before, last):
+    if reason := _task_reason(given, today) or _series_reason(given, _known_doses(before)):
         return Ask(reason)
     after_records = _applied(records, given)
     after = _live(plan_tasks(after_records[Collection.TASKS], after_records[Collection.SERIES], first, last), today)
@@ -108,24 +108,32 @@ def _record_reason(change: Change) -> str | None:
     return None
 
 
-def _series_reason(changes: tuple[Change, ...], before: list[Task], last: date) -> str | None:
-    """Why a new or changed routine must wait, judged on the routine itself, as the plan window may show little of it.
+def _series_reason(changes: tuple[Change, ...], known_doses: set[Dose]) -> str | None:
+    """Why a new or changed routine must wait.
 
-    A routine that starts at the window's end or after, whose text is a new dose or a big water change, or that
-    repeats water changes too close over its own first 28 days, skipped days or not, waits.
+    A routine's days reach past any window the guardrails can check, so a routine that is, or was, a dose or a water
+    change always waits, as does one whose text names an amount, water or a dosed product in a form the checks can't
+    read.
     """
-    known_doses = _known_doses(before)
     for change in changes:
-        if change.collection is not Collection.SERIES or change.after is None or change.after == change.before:
+        if change.collection is not Collection.SERIES or change.after == change.before:
             continue
-        routine = replace(Series.from_record(change.record_id, change.after), skipped=())
-        if routine.start >= last:
-            return "It starts a routine at the end of the plan's 28 days or after"
-        if reason := _added_reason(routine.text, known_doses):
+        texts = [str(record.get("text", "")) for record in (change.before, change.after) if record is not None]
+        if any(dose_of(text) is not None or is_water_change(text) for text in texts):
+            return "It changes a routine dose or water change"
+        if change.after is not None and (reason := _added_reason(str(change.after.get("text", "")), known_doses)):
             return reason
-        own = [routine.occurrence(day) for day in routine.dates(routine.start, routine.start + timedelta(PLAN_DAYS))]
-        if _close_water_changes(own):
-            return f"It repeats water changes less than {WATER_CHANGE_GAP_DAYS} days apart"
+    return None
+
+
+def _task_reason(changes: tuple[Change, ...], today: date) -> str | None:
+    """Why a one-off task change must wait: it is dated past the plan's 28 days, where the guardrails can't see."""
+    last = (today + timedelta(days=PLAN_DAYS)).isoformat()
+    for change in changes:
+        if change.collection is not Collection.TASKS:
+            continue
+        if any(str(record.get("date", "")) > last for record in (change.before, change.after) if record is not None):
+            return "It changes a task after the plan's 28 days"
     return None
 
 

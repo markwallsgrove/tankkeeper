@@ -12,6 +12,7 @@ import pytest
 from custom_components.tankkeeper.autonomy import (
     MAX_AUTO_PER_DAY,
     MAX_WATER_CHANGE_PERCENT,
+    PLAN_DAYS,
     WATER_CHANGE_GAP_DAYS,
     Ask,
     Auto,
@@ -162,7 +163,7 @@ def test_other_changes_wait_for_the_owner(change: Change, reason: str) -> None:
 
 
 def test_a_routine_ending_sooner_waits_but_one_ending_later_applies() -> None:
-    series = _series("Bio-CO2 3.6 ml", until=TODAY + timedelta(days=10))
+    series = _series("Test pH", until=TODAY + timedelta(days=10))
     records = _records(series={"s1": series})
 
     def until(days: int) -> Change:
@@ -279,30 +280,37 @@ def test_text_these_checks_cant_read_waits_for_the_owner(text: str) -> None:
 
 
 @pytest.mark.parametrize(
-    ("series", "reason"),
+    ("before", "after"),
     [
-        (
-            _series("Bio-CO2 3.6 ml") | {"start": (TODAY + timedelta(days=60)).isoformat()},
-            "at the end of the plan's 28 days",
-        ),
-        (_series("Bio-CO2 9 ml"), "Bio-CO2 9 ml is a new dose"),
-        (_series("Water change 50%"), "Water change 50% is over 30%"),
-        (
-            _series("Water change 20%") | {"start": (TODAY + timedelta(days=28)).isoformat()},
-            "at the end of the plan's 28 days",
-        ),
-        (
-            _series("Water change 20%")
-            | {"skipped": [(TODAY + timedelta(days=day)).isoformat() for day in range(1, 60, 2)]},
-            "water changes less than 2 days apart",
-        ),
+        (None, _series("Bio-CO2 3.6 ml")),
+        (None, _series("Water change 20%")),
+        (_series("Water change 20%"), _series("Water change 20%") | {"skipped": [TODAY.isoformat()]}),
+        (_series("Water change 20%"), _series("Test pH")),
     ],
-    ids=["starts after the window", "a new dose", "a big water change", "starts on the last day", "hides by skipping"],
+    ids=["a dose", "a water change", "skips a water change", "was a water change"],
 )
-def test_a_new_routine_is_judged_on_its_own_text_and_start(series: Record, reason: str) -> None:
-    records = _records({"t2": _task("Bio-CO2 3.6 ml", days=1)})
+def test_a_routine_dose_or_water_change_always_waits(before: Record | None, after: Record) -> None:
+    records = _records(series={} if before is None else {"s9": before})
 
-    verdict = _judge(records, _add("s9", series, Collection.SERIES))
+    verdict = _judge(records, Change(collection=Collection.SERIES, record_id="s9", before=before, after=after))
 
-    assert isinstance(verdict, Ask)
-    assert reason in verdict.reason
+    assert verdict == Ask("It changes a routine dose or water change")
+
+
+def test_a_routine_that_is_not_a_dose_or_water_change_applies_itself() -> None:
+    assert _judge(_records(), _add("s9", _series("Test pH"), Collection.SERIES)) == Auto()
+
+
+@pytest.mark.parametrize("days", [PLAN_DAYS + 1, 60])
+def test_a_task_after_the_plans_28_days_waits(days: int) -> None:
+    verdict = _judge(_records(), _add("t9", _task("Test pH", days=days)))
+
+    assert verdict == Ask("It changes a task after the plan's 28 days")
+
+
+def test_a_water_change_next_to_a_routine_one_just_past_the_window_waits() -> None:
+    records = _records({"t1": _task("Water change 20%", days=PLAN_DAYS + 1)}, {"s1": _series("Test pH")})
+
+    verdict = _judge(records, _add("t9", _task("Water change 20%", days=PLAN_DAYS)))
+
+    assert verdict == Ask(f"It puts water changes less than {WATER_CHANGE_GAP_DAYS} days apart")
