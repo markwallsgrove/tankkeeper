@@ -2364,7 +2364,7 @@ SPECS: tuple[Spec, ...] = (
         handler=get_plan,
         description="Tasks from start to end, by day and slot time, with their state and note, the repeating tasks "
         "and the reminder settings. An occurrence of a repeating task has a series_id, and an id of the series id, @ "
-        "and its planned day; a task with such an id and no series_id is a one-off kept from an ended repeat. "
+        "and its planned day; a task with such an id and no series_id is a pinned one-off kept from a changed repeat. "
         "start defaults to today and end to six days later.",
         schema={
             p.Optional("start", description="ISO date"): NON_EMPTY,
@@ -2414,8 +2414,8 @@ SPECS: tuple[Spec, ...] = (
         annotations=PROPOSE,
         handler=update_task,
         description="Propose changes to a task, such as a new day, text or state. For an occurrence of a repeating "
-        "task, scope this changes only that one; scope future changes it and every later one, keeps the pinned "
-        "ones, and is the only way to change every_days, weekdays or until. "
+        "task, scope this changes only that one; scope future changes it and every later one, keeps later pinned "
+        "ones, refuses to start on a pinned one, and is the only way to change every_days, weekdays or until. "
         "A state or pin is for one occurrence only. The owner pins a task "
         "to fix it in place: leave a pinned task as it is unless the owner asks. Returns a confirm code; nothing "
         "changes until tankkeeper__apply_change.",
@@ -2443,8 +2443,8 @@ SPECS: tuple[Spec, ...] = (
         handler=remove_task,
         description="Propose taking a task out of the plan. For an occurrence of a repeating task, scope this takes "
         "out only that one; scope future ends the repeat the day before, keeping the ones "
-        "already done and, as one-off tasks, the pinned ones after it. Returns a confirm code; "
-        "nothing changes until tankkeeper__apply_change.",
+        "already done and, as one-off tasks, the pinned ones after it; it refuses from a pinned one. "
+        "Returns a confirm code; nothing changes until tankkeeper__apply_change.",
         schema={p.Required("task_id"): NON_EMPTY, **SCOPE, **REASON, **CONVERSATION},
     ),
     Spec(

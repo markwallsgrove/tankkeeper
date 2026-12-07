@@ -214,13 +214,12 @@ def test_remove_this_and_future_keeps_later_pinned_tasks_as_one_offs() -> None:
         assert update.tasks == ((pinned.id, replace(pinned, series_id=None)), (open_change.id, None))
 
 
-def test_remove_this_and_future_removes_the_pinned_task_it_starts_from() -> None:
+def test_remove_this_and_future_refuses_from_a_pinned_occurrence() -> None:
     series = _every(3)
     pinned = series.occurrence(date(2026, 12, 2)).edit(now=NOW, pinned=True)
 
-    update = remove_from_series(series, date(2026, 12, 2), Scope.FUTURE, [pinned])
-
-    assert update.tasks == ((pinned.id, None),)
+    with pytest.raises(InvalidInputError, match="pinned"):
+        remove_from_series(series, date(2026, 12, 2), Scope.FUTURE, [pinned])
 
 
 def test_a_one_off_pinned_task_is_no_longer_part_of_its_old_series() -> None:
@@ -279,14 +278,38 @@ def test_edit_this_and_future_keeps_later_pinned_tasks_as_they_are() -> None:
     assert changed.skipped == (date(2026, 12, 5),)
 
 
-def test_edit_this_and_future_refuses_from_a_pinned_occurrence() -> None:
+def test_edit_in_place_detaches_a_pinned_task_the_new_repeat_misses() -> None:
     series = _every(3)
-    pinned = series.occurrence(date(2026, 12, 2)).edit(now=NOW, pinned=True)
+    pinned = series.occurrence(date(2026, 12, 5)).edit(now=NOW, pinned=True)
 
-    for day in (START, date(2026, 12, 2)):
-        first = series.occurrence(day).edit(now=NOW, pinned=True)
-        with pytest.raises(InvalidInputError, match="pinned"):
-            edit_series(series, day, [first, pinned], TaskEdit(text="Water change 30%"), "s2")
+    update = edit_series(series, START, [pinned], TaskEdit(every_days=2), "s2")
+
+    assert update.tasks == ((pinned.id, replace(pinned, series_id=None)),)
+
+
+@pytest.mark.parametrize(
+    ("day", "edit"),
+    [
+        (START, TaskEdit(text="Water change 30%")),
+        (date(2026, 12, 2), TaskEdit(text="Water change 30%")),
+        (date(2026, 11, 29), TaskEdit(day=date(2026, 12, 2))),
+    ],
+)
+def test_edit_this_and_future_refuses_to_start_on_a_pinned_occurrence(day: date, edit: TaskEdit) -> None:
+    series = _every(3)
+    pinned = [series.occurrence(pin).edit(now=NOW, pinned=True) for pin in (START, date(2026, 12, 2))]
+
+    with pytest.raises(InvalidInputError, match="pinned"):
+        edit_series(series, day, pinned, edit, "s2")
+
+
+def test_edit_this_and_future_starts_on_a_done_pinned_occurrence() -> None:
+    series = _every(3)
+    done = replace(_done(series, date(2026, 12, 2)), pinned=True)
+
+    update = edit_series(series, date(2026, 12, 2), [done], TaskEdit(text="Water change 30%"), "s2")
+
+    assert update.tasks == ()
 
 
 def test_edit_this_and_future_from_the_first_changes_the_series_in_place() -> None:

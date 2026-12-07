@@ -386,7 +386,7 @@ def remove_from_series(series: Series, day: date, scope: Scope, tasks: Iterable[
     """Take one occurrence, or it and every later one, out of the plan.
 
     Changed occurrences that are still open go too. Done ones stay as the record of what was done. Pinned ones
-    after the day stay as one-off tasks, because the owner fixed them.
+    after the day stay as one-off tasks, because the owner fixed them, and a pinned day refuses to go.
     """
     if scope is Scope.FUTURE:
         _check_not_ended(series, day)
@@ -397,10 +397,12 @@ def remove_from_series(series: Series, day: date, scope: Scope, tasks: Iterable[
             tasks=tuple((task_id, None) for task_id in stored),
             summary=remove_summary(series.occurrence(day)),
         )
+    occurrences = _occurrences(series, day, tasks)
+    _refuse_pinned(occurrences, day)
     kept = None if not series.dates(series.start, day - timedelta(days=1)) else _end_before(series, day)
     return PlanUpdate(
         series=((series.id, kept),),
-        tasks=_stored_changes(_occurrences(series, day, tasks), day, detach=True),
+        tasks=_stored_changes(occurrences, None),
         summary=f"Remove the repeating task {series.text} from {day.isoformat()}",
     )
 
@@ -410,8 +412,8 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
 
     From the first occurrence the series changes in place. From a later one it ends the day before, and a new
     series with new_id starts on the occurrence's day, or on edit.day. Changed occurrences still open from that day
-    take the change; a pinned one refuses it, as the owner fixed it. Days already done stay as they are. Days pinned
-    after it keep their task: in place it stays part of the series, and after a split it is a one-off task.
+    take the change; days already done stay as they are. Pinned days keep their task, as a one-off task once the
+    changed series no longer has their day, and the change refuses to start on or move onto one.
     """
     if edit.status is not None:
         raise InvalidInputError("Mark one occurrence done at a time, not this and future ones")
@@ -420,8 +422,9 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
     if edit.every_days is not None and edit.weekdays is not None:
         raise InvalidInputError("A repeating task repeats every some days or on some weekdays, not both")
     _check_not_ended(series, day)
-    tasks = list(tasks)
+    stored = _occurrences(series, day, tasks)
     start = day if edit.day is None else edit.day
+    _refuse_pinned(stored, day, start)
     in_place = not series.dates(series.start, day - timedelta(days=1))
     if not in_place and start < day:
         raise InvalidInputError(
@@ -435,10 +438,7 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
         every_days, weekdays = None, edit.weekdays
     else:
         every_days, weekdays = series.every_days, series.weekdays
-    stored = _occurrences(series, day, tasks)
-    if any(task.pinned and task.status is TaskStatus.OPEN for task, planned in stored if planned == day):
-        raise InvalidInputError("This occurrence is pinned: unpin it first, or change only this one")
-    kept = [] if in_place else [planned for task, planned in stored if _keeps(task, planned, day)]
+    kept = [] if in_place else [planned for task, planned in stored if _keeps(task)]
     changed = Series(
         id=series.id if in_place else new_id,
         start=start,
@@ -460,7 +460,7 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
     )
     return PlanUpdate(
         series=changes,
-        tasks=_stored_changes(stored, day, detach=not in_place),
+        tasks=_stored_changes(stored, changed if in_place else None),
         summary=f"Change the repeating task {changed.text} from {start.isoformat()}",
     )
 
@@ -486,24 +486,30 @@ def _occurrences(series: Series, day: date, tasks: Iterable[Task]) -> list[tuple
     return found
 
 
-def _keeps(task: Task, planned: date, day: date) -> bool:
-    """Whether a change to its series from the day keeps the stored occurrence: it is done, or pinned after the day.
+def _keeps(task: Task) -> bool:
+    """Whether a change to its series keeps the stored occurrence: it is done, or the owner pinned it."""
+    return task.status is not TaskStatus.OPEN or task.pinned
 
-    The day's own occurrence takes the change even when pinned, because the owner asked for it there.
+
+def _refuse_pinned(stored: list[tuple[Task, date]], *days: date) -> None:
+    """A this-and-later change can't start on or move onto a pinned day: the owner fixed it."""
+    for task, planned in stored:
+        if planned in days and task.pinned and task.status is TaskStatus.OPEN:
+            raise InvalidInputError(f"{task.text} on {planned.isoformat()} is pinned: unpin it first")
+
+
+def _stored_changes(stored: list[tuple[Task, date]], covering: Series | None) -> tuple[tuple[str, Task | None], ...]:
+    """The stored occurrences a change removes, and the pinned ones it turns into one-off tasks.
+
+    Open ones go. Pinned ones stay, part of the series while the covering one still has their day.
     """
-    return task.status is not TaskStatus.OPEN or (task.pinned and planned > day)
-
-
-def _stored_changes(stored: list[tuple[Task, date]], day: date, *, detach: bool) -> tuple[tuple[str, Task | None], ...]:
-    """The stored occurrences a change from the day removes, and the pinned ones it turns into one-off tasks.
-
-    Open ones go. Pinned open ones after the day stay, as one-off tasks when detach, because the series stops.
-    """
-    return tuple(
-        (task.id, None) if not _keeps(task, planned, day) else (task.id, replace(task, series_id=None))
-        for task, planned in stored
-        if not _keeps(task, planned, day) or (detach and task.status is TaskStatus.OPEN)
-    )
+    changes: list[tuple[str, Task | None]] = []
+    for task, planned in stored:
+        if not _keeps(task):
+            changes.append((task.id, None))
+        elif task.status is TaskStatus.OPEN and (covering is None or not covering.occurs_on(planned)):
+            changes.append((task.id, replace(task, series_id=None)))
+    return tuple(changes)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
