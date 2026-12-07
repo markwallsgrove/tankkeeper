@@ -23,6 +23,8 @@ PLAN_COLLECTIONS = frozenset({Collection.TASKS, Collection.SERIES})
 _DOSE = re.compile(r"(?P<product>.+?)\s+(?P<amount>[0-9]+(?:\.[0-9]+)?)\s*ml", re.IGNORECASE)
 _WATER_CHANGE = re.compile(r"\bwater change\b", re.IGNORECASE)
 _PERCENT = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*%")
+_STRICT_WATER_CHANGE = re.compile(r"water change [0-9]+(?:\.[0-9]+)?\s*%", re.IGNORECASE)
+_CHECKED_WORDS = re.compile(r"[0-9]\s*ml\b|%|\bwater\b|\bdos(?:e|ing)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +85,8 @@ def judge(
             return Ask(reason)
     first, last = today - timedelta(days=PLAN_DAYS), today + timedelta(days=PLAN_DAYS)
     before = _live(plan_tasks(records[Collection.TASKS], records[Collection.SERIES], first, last), today)
+    if reason := _series_reason(given, before, last):
+        return Ask(reason)
     after_records = _applied(records, given)
     after = _live(plan_tasks(after_records[Collection.TASKS], after_records[Collection.SERIES], first, last), today)
     return _plan_verdict(before, after)
@@ -102,6 +106,26 @@ def _record_reason(change: Change) -> str | None:
     if change.collection is Collection.SERIES and change.before is not None and _ends_sooner(change):
         return "It stops a routine"
     return None
+
+
+def _series_reason(changes: tuple[Change, ...], before: list[Task], last: date) -> str | None:
+    """Why a new or changed routine must wait, judged on the routine itself, as the plan shows only its start.
+
+    A routine that starts after the plan's window, or whose text is a new dose or a big water change, waits.
+    """
+    known_doses = _known_doses(before)
+    for change in changes:
+        if change.collection is not Collection.SERIES or change.after is None or change.after == change.before:
+            continue
+        if str(change.after.get("start", "")) > last.isoformat():
+            return "It starts a routine after the plan's 28 days"
+        if reason := _added_reason(str(change.after.get("text", "")), known_doses):
+            return reason
+    return None
+
+
+def _known_doses(tasks: list[Task]) -> set[Dose]:
+    return {dose for task in tasks if (dose := dose_of(task.text)) is not None}
 
 
 def _ends_sooner(change: Change) -> bool:
@@ -136,7 +160,7 @@ def _live(tasks: list[Task], today: date) -> list[Task]:
 
 
 def _plan_verdict(before: list[Task], after: list[Task]) -> Verdict:
-    known_doses = {dose for task in before if (dose := dose_of(task.text)) is not None}
+    known_doses = _known_doses(before)
     added = Counter(_key(task) for task in after) - Counter(_key(task) for task in before)
     reasons = (
         *(_added_reason(text, known_doses) for _, text in sorted(added)),
@@ -151,17 +175,25 @@ def _plan_verdict(before: list[Task], after: list[Task]) -> Verdict:
 
 
 def _added_reason(text: str, known_doses: set[Dose]) -> str | None:
-    """Why a task new to the plan must wait: a dose never planned before, or a big or unsized water change."""
+    """Why a task new to the plan must wait.
+
+    A dose never planned before, a big or unsized water change, or text that names an amount, water or a dosed
+    product in a form these checks can't read.
+    """
     dose = dose_of(text)
-    if dose is not None and dose not in known_doses:
-        return f"{text} is a new dose"
-    if not is_water_change(text):
-        return None
-    percent = water_change_percent(text)
-    if percent is None:
-        return f"{text} does not say how much water"
-    if percent > MAX_WATER_CHANGE_PERCENT:
-        return f"{text} is over {MAX_WATER_CHANGE_PERCENT:g}%"
+    if dose is not None:
+        return None if dose in known_doses else f"{text} is a new dose"
+    if is_water_change(text):
+        percent = water_change_percent(text)
+        if percent is None:
+            return f"{text} does not say how much water"
+        if percent > MAX_WATER_CHANGE_PERCENT:
+            return f"{text} is over {MAX_WATER_CHANGE_PERCENT:g}%"
+        if _STRICT_WATER_CHANGE.fullmatch(text.strip()):
+            return None
+    products = {known.product for known in known_doses}
+    if _CHECKED_WORDS.search(text) or any(product in text.casefold() for product in products):
+        return f"{text} is not a dose or water change TankKeeper can check"
     return None
 
 

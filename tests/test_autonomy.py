@@ -266,3 +266,31 @@ def test_judging_leaves_the_records_as_they_were(tc: hegel.TestCase) -> None:
     copied = deepcopy(records)
     _judge(records, tc.draw(plan_changes(tasks)), applied_today=tc.draw(gs.integers(min_value=0, max_value=12)))
     assert records == copied
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Bio-CO2 5 ml twice", "Water-change 50%", "Change 50% of the water", "Double dose", "Bio-CO2 top-up"],
+)
+def test_text_these_checks_cant_read_waits_for_the_owner(text: str) -> None:
+    records = _records({"t2": _task("Bio-CO2 3.6 ml", days=1)})
+
+    assert _judge(records, _add("t9", _task(text))) == Ask(f"{text} is not a dose or water change TankKeeper can check")
+
+
+@pytest.mark.parametrize(
+    ("series", "reason"),
+    [
+        (_series("Bio-CO2 3.6 ml") | {"start": (TODAY + timedelta(days=60)).isoformat()}, "after the plan's 28 days"),
+        (_series("Bio-CO2 9 ml"), "Bio-CO2 9 ml is a new dose"),
+        (_series("Water change 50%"), "Water change 50% is over 30%"),
+    ],
+    ids=["starts after the window", "a new dose", "a big water change"],
+)
+def test_a_new_routine_is_judged_on_its_own_text_and_start(series: Record, reason: str) -> None:
+    records = _records({"t2": _task("Bio-CO2 3.6 ml", days=1)})
+
+    verdict = _judge(records, _add("s9", series, Collection.SERIES))
+
+    assert isinstance(verdict, Ask)
+    assert reason in verdict.reason
