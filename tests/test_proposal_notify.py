@@ -257,3 +257,14 @@ async def test_an_owners_proposal_never_expires(
     proposal = await call.ok("set_tank", name="Big", reason="The owner asked")
     await _wait(hass, freezer, EXPIRE_AFTER * 2)
     assert (await _proposal(call, proposal["proposal_id"]))["state"] == "pending"
+
+
+async def test_expiring_a_proposal_the_owner_already_answered_leaves_it(
+    hass: HomeAssistant, call: Caller, loaded_entry: MockConfigEntry
+) -> None:
+    proposal = await call.ok("set_tank", name="Big", reason="The owner asked")
+    await call.ok("reject_change", proposal_id=proposal["proposal_id"])
+
+    await loaded_entry.runtime_data.async_expire([str_of(proposal["proposal_id"])])
+
+    assert (await _proposal(call, proposal["proposal_id"]))["state"] == "rejected"

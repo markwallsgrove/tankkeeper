@@ -49,6 +49,7 @@ class ProposalNotifier:
         self._hass = hass
         self._service = service
         self._shown = {proposal.id for proposal in service.pending_proposals() if proposal.notified}
+        self._checked: datetime | None = None
 
     @callback
     def start(self) -> CALLBACK_TYPE:
@@ -73,7 +74,10 @@ class ProposalNotifier:
             self._hass.async_create_task(self._service.async_expire(expired), eager_start=False)
         local = dt_util.as_local(now)
         resend = self._service.reminders().resend_time
-        if (local.hour, local.minute) == (resend.hour, resend.minute):
+        resend_at = local.replace(hour=resend.hour, minute=resend.minute, second=0, microsecond=0)
+        passed = self._checked is not None and self._checked < resend_at <= local
+        self._checked = local
+        if passed:
             again = [proposal for proposal in reviewed if proposal.notified and proposal.id not in expired]
             if again:
                 self._hass.async_create_task(self._async_send(again), eager_start=False)

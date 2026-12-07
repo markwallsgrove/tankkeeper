@@ -830,11 +830,19 @@ class TankkeeperService:
 
         Returns the proposals that applied.
         """
+        waiting = [
+            proposal
+            for proposal in map(self._state.proposal, proposal_ids)
+            if proposal.state is ProposalState.PENDING and proposal.changes
+        ]
+        if not waiting:
+            return []
         applied: list[Proposal] = []
-        for proposal_id in proposal_ids:
-            proposal = self._state.proposal(proposal_id)
+        applied_today = self.applied_today()
+        for proposal in waiting:
+            proposal_id = proposal.id
             verdict = judge(
-                self._state.records, proposal.changes, today=self.today(), applied_today=self.applied_today()
+                self._state.records, proposal.changes, today=self.today(), applied_today=applied_today + len(applied)
             )
             if isinstance(verdict, Ask):
                 self._state.proposals[proposal_id] = replace(proposal, ask_reason=verdict.reason)
@@ -877,7 +885,8 @@ class TankkeeperService:
     async def async_expire(self, proposal_ids: Iterable[str]) -> None:
         """Close the proposals nobody answered in time."""
         for proposal_id in proposal_ids:
-            expire_proposal(self._state, proposal_id, now=self._clock())
+            if self._state.proposal(proposal_id).state is ProposalState.PENDING:
+                expire_proposal(self._state, proposal_id, now=self._clock())
         await self._async_save()
 
     async def async_mark_notified(self, proposal_ids: Iterable[str]) -> None:

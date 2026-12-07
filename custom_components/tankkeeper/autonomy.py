@@ -13,9 +13,9 @@ from itertools import pairwise
 import re
 
 from .domain import Change, Collection, Record
-from .plan import Task, TaskStatus, parse_occurrence_id, plan_tasks
+from .plan import REPEAT_DAYS, Slot, Task, TaskStatus, parse_occurrence_id, plan_tasks
 
-PLAN_DAYS = 28
+PLAN_DAYS = REPEAT_DAYS
 MAX_AUTO_PER_DAY = 10
 MAX_WATER_CHANGE_PERCENT = 30.0
 WATER_CHANGE_GAP_DAYS = 2
@@ -84,15 +84,18 @@ def judge(
         if reason := _record_reason(change):
             return Ask(reason)
     first, last = today - timedelta(days=PLAN_DAYS), today + timedelta(days=2 * PLAN_DAYS)
-    before = _live(plan_tasks(records[Collection.TASKS], records[Collection.SERIES], first, last), today)
+    planned = plan_tasks(records[Collection.TASKS], records[Collection.SERIES], first, last)
+    before = _live(planned, today)
     known_doses = _known_doses(before)
     if reason := _task_reason(given, records[Collection.SERIES], known_doses, today) or _series_reason(
         given, known_doses
     ):
         return Ask(reason)
     after_records = _applied(records, given)
-    after = _live(plan_tasks(after_records[Collection.TASKS], after_records[Collection.SERIES], first, last), today)
-    return _plan_verdict(before, after)
+    planned_after = plan_tasks(after_records[Collection.TASKS], after_records[Collection.SERIES], first, last)
+    if _doses(_open_or_done(planned)) - _doses(_open_or_done(planned_after)):
+        return Ask("It drops a dose")
+    return _plan_verdict(before, _live(planned_after, today))
 
 
 def _record_reason(change: Change) -> str | None:
@@ -102,6 +105,8 @@ def _record_reason(change: Change) -> str | None:
     records = [record for record in (change.before, change.after) if record is not None]
     if any(record.get("pinned") is True for record in records):
         return "It changes a pinned task"
+    if any(_unreadable_dose(record) for record in records):
+        return "It changes a dose TankKeeper can't read"
     if change.collection is Collection.TASKS and any(
         record.get("state") != TaskStatus.OPEN.value for record in records
     ):
@@ -109,6 +114,11 @@ def _record_reason(change: Change) -> str | None:
     if change.collection is Collection.SERIES and change.before is not None and _ends_sooner(change):
         return "It stops a routine"
     return None
+
+
+def _unreadable_dose(record: Record) -> bool:
+    """Whether a task or routine is in the dose slot without text such as Bio-CO2 3.6 ml."""
+    return record.get("slot") == Slot.DOSE.value and dose_of(str(record.get("text", ""))) is None
 
 
 def _series_reason(changes: tuple[Change, ...], known_doses: set[Dose]) -> str | None:
@@ -192,12 +202,17 @@ def _live(tasks: list[Task], today: date) -> list[Task]:
     ]
 
 
+def _open_or_done(tasks: list[Task]) -> list[Task]:
+    """Every task not skipped, overdue ones too, so removing an overdue dose counts as dropping it."""
+    return [task for task in tasks if task.status is not TaskStatus.SKIP]
+
+
 def _plan_verdict(before: list[Task], after: list[Task]) -> Verdict:
     known_doses = _known_doses(before)
     added = Counter(_key(task) for task in after) - Counter(_key(task) for task in before)
     reasons = (
-        *(_added_reason(text, known_doses) for _, text in sorted(added)),
         "It drops a dose" if _doses(before) - _doses(after) else None,
+        *(_added_reason(text, known_doses) for _, text in sorted(added)),
         f"It puts water changes less than {WATER_CHANGE_GAP_DAYS} days apart"
         if _close_water_changes(after) > _close_water_changes(before)
         else None,

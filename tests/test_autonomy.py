@@ -33,7 +33,8 @@ def _task(text: str, days: int = 1, **fields: JsonValue) -> Record:
 
 
 def _series(text: str, until: date | None = None) -> Record:
-    return Series(id="", start=TODAY, slot=Slot.DOSE, text=text, every_days=1, until=until).to_record()
+    slot = Slot.TASK if dose_of(text) is None else Slot.DOSE
+    return Series(id="", start=TODAY, slot=slot, text=text, every_days=1, until=until).to_record()
 
 
 def _records(
@@ -346,3 +347,20 @@ def test_a_change_to_an_occurrence_of_a_routine_test_applies_itself() -> None:
     task_id = occurrence_id("s1", TODAY + timedelta(days=1))
 
     assert _judge(records, _add(task_id, _task("Test pH", days=2))) == Auto()
+
+
+def test_removing_an_overdue_dose_waits() -> None:
+    dose = _task("Bio-CO2 3.6 ml", days=-1)
+
+    verdict = _judge(
+        _records({"t2": dose}), Change(collection=Collection.TASKS, record_id="t2", before=dose, after=None)
+    )
+
+    assert verdict == Ask("It drops a dose")
+
+
+@pytest.mark.parametrize("collection", [Collection.TASKS, Collection.SERIES])
+def test_a_dose_slot_text_these_checks_cant_read_waits(collection: Collection) -> None:
+    record = _task("Flourish 2 tabs", slot=Slot.DOSE.value)
+
+    assert _judge(_records(), _add("x9", record, collection)) == Ask("It changes a dose TankKeeper can't read")
