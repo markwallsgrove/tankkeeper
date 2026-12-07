@@ -457,6 +457,9 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
     )
     if start == day and replace(changed, id=series.id, start=series.start, skipped=series.skipped) == series:
         raise NothingToChangeError("The records already look like that")
+    if in_place:
+        missed = (planned for task, planned in stored if _keeps(task) and not changed.occurs_on(planned))
+        changed = replace(changed, skipped=(*changed.skipped, *missed))
     changes: tuple[tuple[str, Series | None], ...] = (
         ((series.id, changed),) if in_place else ((series.id, _end_before(series, day)), (new_id, changed))
     )
@@ -500,7 +503,7 @@ def _refuse_pinned(series: Series, tasks: list[Task], day: date, start: date) ->
     """
     for task in tasks:
         parsed = parse_occurrence_id(task.id)
-        if parsed is None or parsed[0] != series.id or not task.pinned or task.status is not TaskStatus.OPEN:
+        if parsed is None or task.series_id != series.id or not task.pinned or task.status is not TaskStatus.OPEN:
             continue
         if parsed[1] in (day, start) or (start != day and task.day == start):
             raise InvalidInputError(f"{task.text} on {task.day.isoformat()} is pinned: unpin it first")
@@ -509,7 +512,8 @@ def _refuse_pinned(series: Series, tasks: list[Task], day: date, start: date) ->
 def _stored_changes(stored: list[tuple[Task, date]], covering: Series | None) -> tuple[tuple[str, Task | None], ...]:
     """The stored occurrences a change removes, and the pinned ones it turns into one-off tasks.
 
-    Open ones go. Pinned ones stay, part of the series while the covering one still has their day.
+    Open ones go. Pinned ones stay, part of the series while the covering one still has their day. The covering
+    series skips the days it detaches, so their ids stay the one-off tasks'.
     """
     changes: list[tuple[str, Task | None]] = []
     for task, planned in stored:

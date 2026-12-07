@@ -285,6 +285,13 @@ def test_edit_in_place_detaches_a_pinned_task_the_new_repeat_misses() -> None:
     update = edit_series(series, START, [pinned], TaskEdit(every_days=2), "s2")
 
     assert update.tasks == ((pinned.id, replace(pinned, series_id=None)),)
+    [(_, changed)] = update.series
+    assert changed is not None
+    assert changed.skipped == (date(2026, 12, 5),)
+    back = edit_series(changed, START, [], TaskEdit(every_days=3), "s3")
+    assert date(2026, 12, 5) not in [
+        day for _, edited in back.series if edited for day in edited.dates(START, date(2026, 12, 8))
+    ]
 
 
 @pytest.mark.parametrize(
