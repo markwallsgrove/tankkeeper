@@ -121,8 +121,23 @@ export class TkAnalyse extends TkView {
     this.lights = undefined;
     this.narrow = false;
     this.open = false;
-    this.addEventListener("mouseleave", () => (this.open = false));
-    this.addEventListener("focusout", () => (this.open = false));
+    this.addEventListener("mouseleave", () => {
+      this.close();
+    });
+    this.addEventListener("focusout", () => {
+      this.close();
+    });
+    this.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") this.close();
+    });
+  }
+
+  /** Counts each time the pointer or focus leaves, so a result that lands later does not reopen the notes. */
+  private left = 0;
+
+  private close(): void {
+    this.left += 1;
+    this.open = false;
   }
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
@@ -150,9 +165,11 @@ export class TkAnalyse extends TkView {
    * as the lights may have come on, and shows why it is still blocked.
    */
   private async analyse(lights: LightInfo): Promise<void> {
+    const left = this.left;
     if (this.blocked(lights) !== undefined) {
       if (!this.busy) await this.reload();
-      this.open = this.lights !== undefined && this.blocked(this.lights) !== undefined;
+      this.open =
+        left === this.left && this.lights !== undefined && this.blocked(this.lights) !== undefined;
       return;
     }
     this.open = false;
@@ -162,7 +179,7 @@ export class TkAnalyse extends TkView {
         new CustomEvent<PhotoCheck>(ANALYSED, { detail: check, bubbles: true, composed: true }),
       );
     });
-    this.open = !done;
+    this.open = !done && left === this.left;
   }
 
   override render(): TemplateResult | typeof nothing {

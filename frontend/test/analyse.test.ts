@@ -153,4 +153,31 @@ describe("tk-analyse", () => {
     await settle(element);
     expect(element.hasAttribute("open")).toBe(false);
   });
+
+  it("keeps the notes shut when the user leaves before a failed check returns", async () => {
+    let fail: (error: Error) => void = () => undefined;
+    const conn = connection().on(
+      "check_now",
+      () => new Promise<PhotoCheck>((_, reject) => (fail = reject)),
+    );
+    const element = await toolbar(conn);
+    button(element).click();
+    await settle(element);
+    element.dispatchEvent(new FocusEvent("focusout"));
+    fail(new Error("Every tank light is off"));
+    await settle(element);
+
+    expect(findAll(element, "#notes .error")).toHaveLength(1);
+    expect(element.open).toBe(false);
+  });
+
+  it("shuts the notes on Escape", async () => {
+    const element = await toolbar(connection().fail("check_now", "x", "Failed"));
+    button(element).click();
+    await settle(element);
+    expect(element.open).toBe(true);
+    element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await settle(element);
+    expect(element.open).toBe(false);
+  });
 });
