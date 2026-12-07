@@ -25,8 +25,8 @@ from .claude import Trigger
 from .const import DOMAIN, PANEL_URI, discuss_action
 from .domain import CODE_KEYS, Record, Source, without_keys
 from .reminders import ACTION_EVENT
-from .reviews import MAX_COMMENT, MAX_REVIEWS, Review, event_triggers, message, ordered, result_text
-from .rules import LEVEL_TITLES, Status
+from .reviews import MAX_COMMENT, MAX_REVIEWS, Review, event_triggers, light_level, message, ordered, result_text
+from .rules import LEVEL_ORDER, LEVEL_TITLES, Status
 from .service import Actor, TankkeeperService
 from .status import NOTIFY_DOMAIN, TAG
 from .tools import READ, SPECS, Spec, TankkeeperTool
@@ -67,6 +67,9 @@ TRIGGER_TEXT = {
     Trigger.TEST: "a test",
     Trigger.TASK: "a task completed or skipped",
     Trigger.STATUS: "a status change",
+    Trigger.CONTENTS: "a change to the tank's contents",
+    Trigger.PRODUCTS: "a change to the products",
+    Trigger.PROBLEM: "a light or sensor problem",
     Trigger.DAILY: "the daily review",
 }
 CAP_NOTE = "No comment: the daily cap of {cap} is reached."
@@ -141,7 +144,9 @@ class ReviewRunner:
         self._hass = hass
         self._service = service
         self._seen = len(service.state.history)
-        self._level = service.status().level
+        status = service.status()
+        self._level = status.level
+        self._light = light_level(status)
         self._pending: set[Trigger] = set()
         self._cancel_wait: CALLBACK_TYPE | None = None
         self._cancel_daily: CALLBACK_TYPE | None = None
@@ -174,10 +179,14 @@ class ReviewRunner:
         history = self._service.state.history
         found = event_triggers(history[self._seen :])
         self._seen = len(history)
-        level = self._service.status().level
-        if level is not self._level:
+        status = self._service.status()
+        if status.level is not self._level:
             found.add(Trigger.STATUS)
-        self._level = level
+        self._level = status.level
+        light = light_level(status)
+        if LEVEL_ORDER.index(light) > LEVEL_ORDER.index(self._light):
+            found.add(Trigger.PROBLEM)
+        self._light = light
         chosen = found.intersection(settings.review_on)
         if not chosen:
             return

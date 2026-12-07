@@ -36,7 +36,7 @@ CLOUD_AGENT = "conversation.nano_claude_tankkeeper_cloud"
 CLOUD_TASK = "ai_task.nano_claude_tankkeeper_cloud"
 LINK = {"installation_id": "inst_1", "key": "tk_live_key", "linked_on": "2026-12-03"}
 PANEL = Actor(source=Source.PANEL, user_id=None, conversation_id=None)
-REVIEWS = {"review_on": ["test"], "comments": True, "daily_time": "19:00:00", "daily_cap": 5}
+REVIEWS = {"review_on": ["test"], "comments": True, "daily_time": "19:00:00", "daily_cap": 12}
 
 
 def _cloud(aioclient_mock: AiohttpClientMocker, token_status: int = 200, token: Mapping[str, str] = LINKED) -> None:
@@ -92,7 +92,7 @@ async def test_setup_links_the_tank_and_keeps_the_key_out_of_the_history(
     assert form["type"] is FlowResultType.FORM
     assert form["step_id"] == "cloud_settings"
     result = await hass.config_entries.flow.async_configure(
-        form["flow_id"], {"chat_model": "opus", "review_model": "haiku", **REVIEWS}
+        form["flow_id"], {"chat_model": "opus", "review_model": "sonnet", **REVIEWS}
     )
     await hass.async_block_till_done()
 
@@ -137,7 +137,7 @@ async def test_setup_says_why_the_cloud_settings_cannot_be_stored(
     form = await _link(hass, await _claude_menu(hass))
 
     result = await hass.config_entries.flow.async_configure(
-        form["flow_id"], {"chat_model": "sonnet", "review_model": "haiku", **REVIEWS, "daily_time": "19:00:15"}
+        form["flow_id"], {"chat_model": "sonnet", "review_model": "sonnet", **REVIEWS, "daily_time": "19:00:15"}
     )
 
     assert result["type"] is FlowResultType.FORM
@@ -247,7 +247,7 @@ async def test_options_link_the_tank_even_when_the_settings_stay_the_same(
 
     form = await _link(hass, await _options(hass, loaded_entry), options=True)
     result = await hass.config_entries.options.async_configure(
-        form["flow_id"], {"chat_model": "sonnet", "review_model": "haiku", **_values(ClaudeSettings())}
+        form["flow_id"], {"chat_model": "sonnet", "review_model": "sonnet", **_values(ClaudeSettings())}
     )
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
@@ -312,7 +312,7 @@ async def test_options_with_the_same_models_change_nothing(hass: HomeAssistant, 
     form = await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": "cloud_settings"})
 
     result = await hass.config_entries.options.async_configure(
-        form["flow_id"], {"chat_model": "sonnet", "review_model": "haiku", **_values(ClaudeSettings())}
+        form["flow_id"], {"chat_model": "sonnet", "review_model": "sonnet", **_values(ClaudeSettings())}
     )
 
     assert result["type"] is FlowResultType.ABORT
@@ -327,7 +327,7 @@ async def test_options_say_why_the_cloud_settings_cannot_be_stored(
     form = await hass.config_entries.options.async_configure(menu["flow_id"], {"next_step_id": "cloud_settings"})
 
     result = await hass.config_entries.options.async_configure(
-        form["flow_id"], {"chat_model": "sonnet", "review_model": "haiku", **REVIEWS, "daily_time": "19:00:15"}
+        form["flow_id"], {"chat_model": "sonnet", "review_model": "sonnet", **REVIEWS, "daily_time": "19:00:15"}
     )
 
     assert result["type"] is FlowResultType.FORM

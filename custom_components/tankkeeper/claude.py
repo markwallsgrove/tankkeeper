@@ -46,10 +46,13 @@ class Trigger(StrEnum):
     TEST = "test"
     TASK = "task"
     STATUS = "status"
+    CONTENTS = "contents"
+    PRODUCTS = "products"
+    PROBLEM = "problem"
     DAILY = "daily"
 
 
-EVENT_TRIGGERS = (Trigger.TEST, Trigger.TASK, Trigger.STATUS)
+EVENT_TRIGGERS = (Trigger.TEST, Trigger.TASK, Trigger.STATUS, Trigger.CONTENTS, Trigger.PRODUCTS, Trigger.PROBLEM)
 
 
 class Model(StrEnum):
@@ -69,9 +72,9 @@ class ClaudeSettings:
     review_on: tuple[Trigger, ...] = EVENT_TRIGGERS
     comments: bool = False
     daily_time: time | None = None
-    daily_cap: int = 5
+    daily_cap: int = 12
     chat_model: Model = Model.SONNET
-    review_model: Model = Model.HAIKU
+    review_model: Model = Model.SONNET
 
     def to_json(self) -> Record:
         """Serialise for storage and tools."""
