@@ -1,5 +1,6 @@
 """Tasks, reminder settings, event titles and importing a plan, with no Home Assistant."""
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, time
 
 import pytest
@@ -20,6 +21,7 @@ from custom_components.tankkeeper.plan import (
     parse_action,
     parse_summary,
     parse_time,
+    parse_title,
     parse_todo_description,
     remove_summary,
     slot_for,
@@ -117,6 +119,22 @@ def test_task_round_trips_through_its_record() -> None:
     assert Task.from_record("t1", record) == task
 
 
+def test_only_a_pinned_task_stores_its_pin() -> None:
+    pinned = replace(_task(), pinned=True)
+
+    assert "pinned" not in _task().to_record()
+    assert pinned.to_record()["pinned"] is True
+    assert Task.from_record("t1", pinned.to_record()) == pinned
+
+
+def test_edit_pins_and_unpins() -> None:
+    pinned = _task().edit(now=NOW, pinned=True)
+
+    assert pinned.pinned
+    assert pinned.edit(now=NOW, text="Water change 30%").pinned
+    assert not pinned.edit(now=NOW, pinned=False).pinned
+
+
 def test_finish_records_the_state_note_and_time() -> None:
     done = _task().finish(TaskStatus.COMPLETE, "Used RO water", NOW)
 
@@ -172,6 +190,26 @@ def test_summary_shows_the_state_like_todays_calendar(status: TaskStatus, expect
 )
 def test_parse_summary_reads_the_state_prefix(summary: str, expected: tuple[TaskStatus, str]) -> None:
     assert parse_summary(summary) == expected
+
+
+def test_a_pinned_title_starts_with_a_pin() -> None:
+    task = replace(_task(status=TaskStatus.COMPLETE), pinned=True)
+
+    assert summary_for(task) == "📌 Complete: Water change 25%"
+
+
+@pytest.mark.parametrize(
+    ("summary", "expected"),
+    [
+        ("Water change", (TaskStatus.OPEN, False, "Water change")),
+        ("📌 Water change", (TaskStatus.OPEN, True, "Water change")),
+        ("📌Skip: Water change", (TaskStatus.SKIP, True, "Water change")),
+        ("Complete: 📌 Water change", (TaskStatus.COMPLETE, True, "Water change")),
+        ("Water change 📌", (TaskStatus.OPEN, False, "Water change 📌")),
+    ],
+)
+def test_parse_title_reads_the_state_and_pin(summary: str, expected: tuple[TaskStatus, bool, str]) -> None:
+    assert parse_title(summary) == expected
 
 
 def test_split_tasks_splits_on_comma_space() -> None:

@@ -15,6 +15,7 @@ function task(id: string, date: string, more: Partial<Task> = {}): Task {
     state: "open",
     note: null,
     series_id: null,
+    pinned: false,
     ...more,
   };
 }

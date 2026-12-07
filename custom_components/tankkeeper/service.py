@@ -283,7 +283,13 @@ class TankkeeperService:
         if edit.repeats:
             raise InvalidInputError("Change how a task repeats for this and future occurrences")
         changed = current.edit(
-            now=self._clock(), text=edit.text, day=edit.day, slot=edit.slot, status=edit.status, note=edit.note
+            now=self._clock(),
+            text=edit.text,
+            day=edit.day,
+            slot=edit.slot,
+            status=edit.status,
+            note=edit.note,
+            pinned=edit.pinned,
         )
         if changed == current:
             raise NothingToChangeError("The records already look like that")

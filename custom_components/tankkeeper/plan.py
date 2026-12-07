@@ -21,6 +21,7 @@ _PREFIX = re.compile(r"(complete|skip|to do):\s*", re.IGNORECASE)
 _AMOUNT = r" [0-9.]+ ml"
 _SKIP = re.compile(r"skip\b:?\s*", re.IGNORECASE)
 _TEST = re.compile(r"\btest", re.IGNORECASE)
+PIN = "📌"
 
 
 class Slot(StrEnum):
@@ -131,9 +132,10 @@ class Task:
     note: str = ""
     done_at: str | None = None
     series_id: str | None = None
+    pinned: bool = False
 
     def to_record(self) -> Record:
-        """Serialise for storage. An occurrence of a repeating task keeps its series id."""
+        """Serialise for storage. An occurrence of a repeating task keeps its series id; only a pin is stored."""
         record: Record = {
             "date": self.day.isoformat(),
             "slot": self.slot.value,
@@ -144,6 +146,8 @@ class Task:
         }
         if self.series_id is not None:
             record["series"] = self.series_id
+        if self.pinned:
+            record["pinned"] = True
         return record
 
     @classmethod
@@ -160,6 +164,7 @@ class Task:
             note=str(record.get("note") or ""),
             done_at=None if done_at is None else str(done_at),
             series_id=None if series_id is None else str(series_id),
+            pinned=record.get("pinned") is True,
         )
 
     def finish(self, status: TaskStatus, note: str | None, now: datetime) -> Task:
@@ -188,6 +193,7 @@ class Task:
         slot: Slot | None = None,
         status: TaskStatus | None = None,
         note: str | None = None,
+        pinned: bool | None = None,
     ) -> Task:
         """The task with the given fields changed. A new state sets the done time, or clears it when open."""
         new_status = self.status if status is None else status
@@ -203,6 +209,7 @@ class Task:
             status=new_status,
             note=self.note if note is None else note,
             done_at=done_at,
+            pinned=self.pinned if pinned is None else pinned,
         )
 
 
@@ -353,6 +360,7 @@ class TaskEdit:
     slot: Slot | None = None
     status: TaskStatus | None = None
     note: str | None = None
+    pinned: bool | None = None
     every_days: int | None = None
     weekdays: tuple[Weekday, ...] | None = None
     until: date | None = None
@@ -376,7 +384,8 @@ class PlanUpdate:
 def remove_from_series(series: Series, day: date, scope: Scope, tasks: Iterable[Task]) -> PlanUpdate:
     """Take one occurrence, or it and every later one, out of the plan.
 
-    Changed occurrences that are still open go too. Done ones stay as the record of what was done.
+    Changed occurrences that are still open go too. Done ones stay as the record of what was done, and pinned
+    ones stay because the owner fixed them.
     """
     if scope is Scope.FUTURE:
         _check_not_ended(series, day)
@@ -400,10 +409,12 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
 
     From the first occurrence the series changes in place. From a later one it ends the day before, and a new
     series with new_id starts on the occurrence's day, or on edit.day. Changed occurrences still open from that day
-    take the change; days already done stay done.
+    take the change; days already done or pinned stay as they are.
     """
     if edit.status is not None:
         raise InvalidInputError("Mark one occurrence done at a time, not this and future ones")
+    if edit.pinned is not None:
+        raise InvalidInputError("Pin one occurrence at a time, not this and future ones")
     if edit.every_days is not None and edit.weekdays is not None:
         raise InvalidInputError("A repeating task repeats every some days or on some weekdays, not both")
     _check_not_ended(series, day)
@@ -422,7 +433,7 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
         every_days, weekdays = None, edit.weekdays
     else:
         every_days, weekdays = series.every_days, series.weekdays
-    done = [] if in_place else [planned for _, planned in _occurrences(series, day, tasks, open_only=False)]
+    kept = [] if in_place else [planned for task, planned in _occurrences(series, day, tasks) if _keeps(task)]
     changed = Series(
         id=series.id if in_place else new_id,
         start=start,
@@ -434,7 +445,7 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
         until=None if edit.endless else series.until if edit.until is None else edit.until,
         skipped=(
             *(skipped for skipped in series.skipped if skipped >= start),
-            *(done_day for done_day in done if done_day >= start),
+            *(kept_day for kept_day in kept if kept_day >= start),
         ),
     )
     if start == day and replace(changed, id=series.id, start=series.start, skipped=series.skipped) == series:
@@ -460,20 +471,23 @@ def _end_before(series: Series, day: date) -> Series:
     )
 
 
-def _occurrences(series: Series, day: date, tasks: Iterable[Task], *, open_only: bool) -> list[tuple[Task, date]]:
+def _occurrences(series: Series, day: date, tasks: Iterable[Task]) -> list[tuple[Task, date]]:
     """Stored occurrences of the series from the day on, by the day they were planned for."""
     found: list[tuple[Task, date]] = []
     for task in tasks:
         parsed = parse_occurrence_id(task.id)
-        if parsed is None or parsed[0] != series.id or parsed[1] < day:
-            continue
-        if (task.status is TaskStatus.OPEN) == open_only:
+        if parsed is not None and parsed[0] == series.id and parsed[1] >= day:
             found.append((task, parsed[1]))
     return found
 
 
+def _keeps(task: Task) -> bool:
+    """Whether a change to its series keeps the stored occurrence: it is done, or the owner pinned it."""
+    return task.status is not TaskStatus.OPEN or task.pinned
+
+
 def _open_from(series: Series, day: date, tasks: Iterable[Task]) -> list[Task]:
-    return [task for task, _ in _occurrences(series, day, tasks, open_only=True)]
+    return [task for task, _ in _occurrences(series, day, tasks) if not _keeps(task)]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -534,10 +548,9 @@ def _task_event(task: Task) -> Record:
 
 
 def summary_for(task: Task) -> str:
-    """The event title: the text, with Complete: or Skip: in front once done, as in today's calendar."""
-    if task.status is TaskStatus.OPEN:
-        return task.text
-    return f"{task.status.value.capitalize()}: {task.text}"
+    """The event title: the text, with Complete: or Skip: in front once done, and 📌 in front when pinned."""
+    title = task.text if task.status is TaskStatus.OPEN else f"{task.status.value.capitalize()}: {task.text}"
+    return f"{PIN} {title}" if task.pinned else title
 
 
 def add_summary(task: Task) -> str:
@@ -580,6 +593,16 @@ def parse_summary(summary: str) -> tuple[TaskStatus, str]:
     prefix = match[1].casefold()
     status = TaskStatus.COMPLETE if prefix == "complete" else TaskStatus.SKIP if prefix == "skip" else TaskStatus.OPEN
     return status, stripped[match.end() :].strip()
+
+
+def parse_title(summary: str) -> tuple[TaskStatus, bool, str]:
+    """The state, whether it is pinned and the text from an event title. 📌 may come before or after the prefix."""
+    stripped = summary.strip()
+    pinned = stripped.startswith(PIN)
+    status, text = parse_summary(stripped.removeprefix(PIN))
+    if text.startswith(PIN):
+        pinned, text = True, text.removeprefix(PIN).strip()
+    return status, pinned, text
 
 
 def split_tasks(text: str) -> list[str]:

@@ -916,6 +916,7 @@ async def update_task(service: TankkeeperService, data: Record, actor: Actor) ->
         slot=None if slot is None else Slot(slot),
         status=None if state is None else TaskStatus(state),
         note=_optional_str(data, "note"),
+        pinned=cast(bool | None, data.get("pinned")),
         every_days=cast(int | None, data.get("every_days")),
         weekdays=_weekdays(data),
         until=_optional_day(data, "until"),
@@ -1706,6 +1707,7 @@ def _task_json(task: Task, reminders: Reminders) -> JsonObjectType:
         "note": record["note"],
         "done_at": record["done_at"],
         "series_id": task.series_id,
+        "pinned": task.pinned,
     }
 
 
@@ -2412,8 +2414,9 @@ SPECS: tuple[Spec, ...] = (
         handler=update_task,
         description="Propose changes to a task, such as a new day, text or state. For an occurrence of a repeating "
         "task, scope this changes only that one; scope future changes it and every later one, and is the only way "
-        "to change every_days, weekdays or until. A state is for one occurrence only. Returns a confirm code; "
-        "nothing changes until tankkeeper__apply_change.",
+        "to change every_days, weekdays or until. A state or pin is for one occurrence only. The owner pins a task "
+        "to fix it in place: leave a pinned task as it is unless the owner asks. Returns a confirm code; nothing "
+        "changes until tankkeeper__apply_change.",
         schema={
             p.Required("task_id"): NON_EMPTY,
             **SCOPE,
@@ -2424,6 +2427,7 @@ SPECS: tuple[Spec, ...] = (
             p.Optional("slot"): p.In(list(Slot)),
             p.Optional("state"): p.In(list(TaskStatus)),
             p.Optional("note"): str,
+            p.Optional("pinned", description="True pins the task, false unpins it"): bool,
             **REPEAT,
             p.Optional("until", description="ISO date the repeating task ends on. Empty to repeat with no end"): str,
             **REASON,

@@ -162,6 +162,8 @@ export interface Task {
   state: "open" | "complete" | "skip";
   note: string | null;
   series_id: string | null;
+  /** The owner fixed it in place: TankKeeper leaves it as it is. */
+  pinned: boolean;
 }
 
 /** A repeating task. Its occurrences are the tasks with its id as series_id. */

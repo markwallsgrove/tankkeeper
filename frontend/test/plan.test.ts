@@ -4,7 +4,7 @@ import "../src/views/plan";
 import type { TkWeek } from "../src/tk-week";
 import type { TkPlan } from "../src/views/plan";
 import type { TkMenu } from "../src/tk-menu";
-import { CHECK, DELETE, DOSE, HISTORY, PENCIL, SKIP, TEST } from "../src/buttons";
+import { CHECK, DELETE, DOSE, HISTORY, PENCIL, PIN, SKIP, TEST } from "../src/buttons";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
 
 const reminders = {
@@ -24,6 +24,7 @@ const tasks = [
     state: "open",
     note: null,
     series_id: null,
+    pinned: false,
   },
   {
     id: "t2",
@@ -34,6 +35,7 @@ const tasks = [
     state: "complete",
     note: "Done",
     series_id: null,
+    pinned: false,
   },
 ];
 const occurrence = {
@@ -45,6 +47,7 @@ const occurrence = {
   state: "open",
   note: null,
   series_id: "s1",
+  pinned: false,
 };
 const series = [
   {
@@ -253,7 +256,7 @@ describe("tk-plan", () => {
     expect(findAll(element, ".day")).toHaveLength(0);
   });
 
-  it("puts skip, edit, history and remove in each task's ⋮ menu, and remove asks first", async () => {
+  it("puts skip, edit, pin, history and remove in each task's ⋮ menu, and remove asks first", async () => {
     const conn = connection();
     const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
     await settle(element);
@@ -263,15 +266,36 @@ describe("tk-plan", () => {
     expect(items("t1")).toEqual([
       ["Skip", SKIP, undefined],
       ["Edit", PENCIL, undefined],
+      ["Pin", PIN, undefined],
       ["History", HISTORY, undefined],
       ["Remove", DELETE, "Remove this task?"],
     ]);
-    expect(items("t2").map(([label]) => label)).toEqual(["Edit", "History", "Remove"]);
+    expect(items("t2").map(([label]) => label)).toEqual(["Edit", "Pin", "History", "Remove"]);
     expect(findAll(element, "li[data-task=t1] details")).toEqual([]);
     expect(findAll(element, "li[data-task=t1] .detail")).toEqual([]);
 
     await pick(element, "t1", "skip");
     expect(conn.last("skip_task").args).toEqual({ task_id: "t1" });
+  });
+
+  it("pins a task from its ⋮ menu, shows the pin and unpins it", async () => {
+    const pinned = { ...tasks[0], pinned: true };
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-23",
+      tasks: [pinned],
+      series: [],
+      reminders,
+    });
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
+    await settle(element);
+
+    expect(findAll(element, "li[data-task=t1] .name ha-svg-icon.pinned")).toHaveLength(1);
+    expect(menuOf(element, "t1").items.find((item) => item.className === "pin")?.label).toBe(
+      "Unpin",
+    );
+    await pick(element, "t1", "pin");
+    expect(conn.last("update_task").args).toEqual({ task_id: "t1", pinned: false });
   });
 
   it("adds a repeating task", async () => {

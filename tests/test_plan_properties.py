@@ -25,6 +25,7 @@ from custom_components.tankkeeper.plan import (
     parse_occurrence_id,
     parse_summary,
     parse_time,
+    parse_title,
     split_tasks,
     summary_for,
     tasks_due,
@@ -68,6 +69,17 @@ def test_summary_round_trips_for_plain_text(tc: hegel.TestCase) -> None:
     task = Task(id="t", day=DAY, slot=Slot.TASK, text=text, status=status)
 
     assert parse_summary(summary_for(task)) == (status, text)
+
+
+@hegel.test
+def test_title_round_trips_the_state_and_pin(tc: hegel.TestCase) -> None:
+    text = tc.draw(words).strip()
+    tc.assume(parse_summary(text) == (TaskStatus.OPEN, text) and text != "")
+    status = tc.draw(statuses)
+    pinned = tc.draw(gs.booleans())
+    task = Task(id="t", day=DAY, slot=Slot.TASK, text=text, status=status, pinned=pinned)
+
+    assert parse_title(summary_for(task)) == (status, pinned, text)
 
 
 @hegel.test
