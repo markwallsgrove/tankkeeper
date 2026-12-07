@@ -22,10 +22,10 @@ from .plan import (
     Task,
     TaskEdit,
     add_summary,
-    parse_summary,
+    parse_title,
     slot_for,
     sort_tasks,
-    summary_for,
+    title_for,
 )
 from .service import Actor, Target
 
@@ -77,9 +77,9 @@ class TankkeeperCalendar(CalendarEntity):
         return [event for event in events if event.start < end_date and event.end > start_date]
 
     async def async_create_event(self, **kwargs: Any) -> None:
-        """Add a task. A Complete: or Skip: title adds it done."""
+        """Add a task. A Complete: or Skip: title adds it done, and 📌 adds it pinned."""
         _refuse_repeats(kwargs)
-        status, text = parse_summary(str(kwargs["summary"]))
+        status, pinned, text = parse_title(str(kwargs["summary"]))
         start: date = kwargs["dtstart"]
         task = Task(
             id=ulid_now(),
@@ -87,7 +87,7 @@ class TankkeeperCalendar(CalendarEntity):
             slot=_slot(start, self._service.reminders_on(_day(start)), slot_for(text, self._service.product_names())),
             text=text,
             note=str(kwargs.get("description") or ""),
-        ).edit(status=status, now=self._service.now())
+        ).edit(status=status, pinned=pinned, now=self._service.now())
         await self._async_set([(Collection.TASKS, task.id, task.to_record())], add_summary(task))
 
     async def async_update_event(
@@ -97,9 +97,9 @@ class TankkeeperCalendar(CalendarEntity):
         recurrence_id: str | None = None,
         recurrence_range: str | None = None,
     ) -> None:
-        """Change a task, or one occurrence of a repeating task. The title prefix sets its state."""
+        """Change a task, or one occurrence of a repeating task. The title prefix sets its state and 📌 its pin."""
         _refuse_repeats(event)
-        status, text = parse_summary(str(event["summary"]))
+        status, pinned, text = parse_title(str(event["summary"]))
         start: date = event["dtstart"]
         try:
             current = self._service.task(uid)
@@ -109,6 +109,7 @@ class TankkeeperCalendar(CalendarEntity):
                 slot=_slot(start, self._service.reminders_on(_day(start)), current.slot),
                 status=status,
                 note=str(event.get("description") or ""),
+                pinned=pinned,
             )
             targets, summary = self._service.task_change(uid, edit, Scope.THIS)
         except TankkeeperError as err:
@@ -140,7 +141,7 @@ def _event(task: Task, reminders: Reminders) -> CalendarEvent:
     return CalendarEvent(
         start=start,
         end=start + EVENT_LENGTH,
-        summary=summary_for(task),
+        summary=title_for(task),
         description=task.note or None,
         uid=task.id,
     )

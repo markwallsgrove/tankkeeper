@@ -72,6 +72,7 @@ async def test_get_plan_shows_the_next_week_with_slot_times(call: Caller) -> Non
             "note": "",
             "done_at": None,
             "series_id": None,
+            "pinned": False,
         },
         {
             "id": task,
@@ -83,6 +84,7 @@ async def test_get_plan_shows_the_next_week_with_slot_times(call: Caller) -> Non
             "note": "",
             "done_at": None,
             "series_id": None,
+            "pinned": False,
         },
     ]
     assert plan["reminders"] == {
@@ -155,6 +157,24 @@ async def test_update_task_can_mark_a_task_done(call: Caller) -> None:
     [task] = await _plan(call)
     assert (task["state"], task["done_at"]) == ("complete", "2026-11-26T12:00:00+00:00")
     assert await _log(call) == [_task_event(task_id, "Water change 25%", None)]
+
+
+async def test_update_task_pins_and_unpins(call: Caller) -> None:
+    task_id = await _task(call)
+
+    applied = await apply(
+        call, await call.ok("update_task", task_id=task_id, pinned=True, reason="Keep it on this day")
+    )
+
+    assert dict_of(applied["history"])["summary"] == "Pin the task Water change 25% on 2026-11-26"
+
+    [task] = await _plan(call)
+    assert task["pinned"] is True
+
+    await apply(call, await call.ok("update_task", task_id=task_id, pinned=False, reason="Free to move"))
+
+    [task] = await _plan(call)
+    assert task["pinned"] is False
 
 
 async def test_remove_task(call: Caller) -> None:

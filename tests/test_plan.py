@@ -1,5 +1,6 @@
 """Tasks, reminder settings, event titles and importing a plan, with no Home Assistant."""
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, time
 
 import pytest
@@ -20,6 +21,7 @@ from custom_components.tankkeeper.plan import (
     parse_action,
     parse_summary,
     parse_time,
+    parse_title,
     parse_todo_description,
     remove_summary,
     slot_for,
@@ -29,6 +31,7 @@ from custom_components.tankkeeper.plan import (
     tasks_due,
     tasks_open_on,
     tasks_overdue,
+    title_for,
     todo_description,
 )
 
@@ -117,6 +120,22 @@ def test_task_round_trips_through_its_record() -> None:
     assert Task.from_record("t1", record) == task
 
 
+def test_only_a_pinned_task_stores_its_pin() -> None:
+    pinned = replace(_task(), pinned=True)
+
+    assert "pinned" not in _task().to_record()
+    assert pinned.to_record()["pinned"] is True
+    assert Task.from_record("t1", pinned.to_record()) == pinned
+
+
+def test_edit_pins_and_unpins() -> None:
+    pinned = _task().edit(now=NOW, pinned=True)
+
+    assert pinned.pinned
+    assert pinned.edit(now=NOW, text="Water change 30%").pinned
+    assert not pinned.edit(now=NOW, pinned=False).pinned
+
+
 def test_finish_records_the_state_note_and_time() -> None:
     done = _task().finish(TaskStatus.COMPLETE, "Used RO water", NOW)
 
@@ -172,6 +191,28 @@ def test_summary_shows_the_state_like_todays_calendar(status: TaskStatus, expect
 )
 def test_parse_summary_reads_the_state_prefix(summary: str, expected: tuple[TaskStatus, str]) -> None:
     assert parse_summary(summary) == expected
+
+
+def test_a_pinned_title_starts_with_a_pin_and_its_summary_has_none() -> None:
+    task = replace(_task(status=TaskStatus.COMPLETE), pinned=True)
+
+    assert title_for(task) == "📌 Complete: Water change 25%"
+    assert title_for(replace(task, pinned=False)) == summary_for(task) == "Complete: Water change 25%"
+
+
+@pytest.mark.parametrize(
+    ("summary", "expected"),
+    [
+        ("Water change", (TaskStatus.OPEN, False, "Water change")),
+        ("📌 Water change", (TaskStatus.OPEN, True, "Water change")),
+        ("📌Skip: Water change", (TaskStatus.SKIP, True, "Water change")),
+        ("Complete: 📌 Water change", (TaskStatus.COMPLETE, True, "Water change")),
+        ("Water change 📌", (TaskStatus.OPEN, False, "Water change 📌")),
+        ("📌\N{VARIATION SELECTOR-16} Complete: Water change", (TaskStatus.COMPLETE, True, "Water change")),
+    ],
+)
+def test_parse_title_reads_the_state_and_pin(summary: str, expected: tuple[TaskStatus, bool, str]) -> None:
+    assert parse_title(summary) == expected
 
 
 def test_split_tasks_splits_on_comma_space() -> None:
@@ -331,6 +372,15 @@ def test_import_skips_tasks_already_in_the_plan() -> None:
     assert [(task.day, task.text) for task in imported] == [(DAY, "Test water")]
 
 
+def test_import_keeps_a_pin_out_of_the_text() -> None:
+    existing = [_task("old", text="Trim plants")]
+    events = [PlanEvent(day=DAY, summary="📌 Trim plants, Test water", description="")]
+
+    imported = import_tasks(existing, events, PRODUCTS, lambda: "new")
+
+    assert [(task.text, task.pinned) for task in imported] == [("Test water", True)]
+
+
 def test_edit_changes_only_the_fields_given() -> None:
     task = _task(status=TaskStatus.SKIP, note="Away", done_at="earlier")
 
@@ -355,6 +405,12 @@ def test_edit_sets_the_done_time_when_the_state_changes() -> None:
 def test_change_summaries_name_the_task_and_day() -> None:
     assert add_summary(_task()) == "Add the task Water change 25% on 2026-11-26"
     assert change_summary(_task()) == "Change the task Water change 25% on 2026-11-26"
+    pinned = replace(_task(), pinned=True)
+    assert change_summary(pinned, _task()) == "Pin the task Water change 25% on 2026-11-26"
+    assert change_summary(_task(), pinned) == "Unpin the task Water change 25% on 2026-11-26"
+    assert (
+        change_summary(replace(pinned, note="RO"), _task()) == "Change and pin the task Water change 25% on 2026-11-26"
+    )
     assert remove_summary(_task()) == "Remove the task Water change 25% on 2026-11-26"
 
 

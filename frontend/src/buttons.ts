@@ -34,6 +34,11 @@ export const CHATS =
   "M17,12V3A1,1 0 0,0 16,2H3A1,1 0 0,0 2,3V17L6,13H16A1,1 0 0,0 17,12M21,6H19V15H6V17A1,1 0 0,0 7,18H18L22,22V7A1,1 0 0,0 21,6Z";
 /** mdiSend from @mdi/js. */
 export const SEND = "M2,21L23,12L2,3V10L17,12L2,14V21Z";
+/** mdiPin from @mdi/js. */
+export const PIN = "M16,12V4H17V2H7V4H8V12L6,14V16H11.2V22H12.8V16H18V14L16,12Z";
+/** mdiPinOff from @mdi/js. */
+export const UNPIN =
+  "M2,5.27L3.28,4L20,20.72L18.73,22L12.8,16.07V22H11.2V16H6V14L8,12V11.27L2,5.27M16,12L18,14V16H17.82L8,6.18V4H7V2H17V4H16V12Z";
 /** mdiSkipNext from @mdi/js. */
 export const SKIP = "M16,18H18V6H16M6,18L14.5,12L6,6V18Z";
 /** mdiArrowLeft from @mdi/js. */

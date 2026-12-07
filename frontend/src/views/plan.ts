@@ -11,9 +11,11 @@ import {
   DOSE,
   HISTORY,
   PENCIL,
+  PIN,
   PLUS,
   SKIP,
   TEST,
+  UNPIN,
   icon,
   iconButton,
   textButton,
@@ -102,7 +104,8 @@ export class TkPlan extends TkView {
       .item.skip .name {
         text-decoration: line-through;
       }
-      .name ha-svg-icon.repeat {
+      .name ha-svg-icon.repeat,
+      .name ha-svg-icon.pinned {
         --mdc-icon-size: 16px;
         color: var(--secondary-text-color);
         vertical-align: -2px;
@@ -208,6 +211,12 @@ export class TkPlan extends TkView {
         },
       },
       {
+        icon: task.pinned ? UNPIN : PIN,
+        label: task.pinned ? "Unpin" : "Pin",
+        className: "pin",
+        onClick: () => void this.save("update_task", { pinned: !task.pinned }, task.id),
+      },
+      {
         icon: HISTORY,
         label: "History",
         className: "history",
@@ -258,6 +267,7 @@ export class TkPlan extends TkView {
                 ? nothing
                 : html`<ha-svg-icon class="repeat" .path=${REPEAT} title="Repeats"></ha-svg-icon>`
             }
+            ${task.pinned ? html`<ha-svg-icon class="pinned" .path=${PIN} title="Pinned"></ha-svg-icon>` : nothing}
           </div>
           ${detail.length === 0 ? nothing : html`<div class="muted detail">${detail.join(" · ")}</div>`}
           ${task.state === "open" ? nothing : html`<span class="state">${STATES[task.state]}</span>`}

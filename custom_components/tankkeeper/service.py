@@ -283,11 +283,17 @@ class TankkeeperService:
         if edit.repeats:
             raise InvalidInputError("Change how a task repeats for this and future occurrences")
         changed = current.edit(
-            now=self._clock(), text=edit.text, day=edit.day, slot=edit.slot, status=edit.status, note=edit.note
+            now=self._clock(),
+            text=edit.text,
+            day=edit.day,
+            slot=edit.slot,
+            status=edit.status,
+            note=edit.note,
+            pinned=edit.pinned,
         )
         if changed == current:
             raise NothingToChangeError("The records already look like that")
-        return [(Collection.TASKS, changed.id, changed.to_record())], change_summary(changed)
+        return [(Collection.TASKS, changed.id, changed.to_record())], change_summary(changed, current)
 
     def task_removal(self, task_id: str, scope: Scope) -> tuple[list[Target], str]:
         """The records that take a task, or an occurrence and every later one, out of the plan, and the summary."""

@@ -21,6 +21,8 @@ _PREFIX = re.compile(r"(complete|skip|to do):\s*", re.IGNORECASE)
 _AMOUNT = r" [0-9.]+ ml"
 _SKIP = re.compile(r"skip\b:?\s*", re.IGNORECASE)
 _TEST = re.compile(r"\btest", re.IGNORECASE)
+PIN = "📌"
+_PIN_MARK = re.compile(f"{PIN}\N{VARIATION SELECTOR-16}?\\s*")  # Keyboards often add the selector
 
 
 class Slot(StrEnum):
@@ -131,9 +133,10 @@ class Task:
     note: str = ""
     done_at: str | None = None
     series_id: str | None = None
+    pinned: bool = False
 
     def to_record(self) -> Record:
-        """Serialise for storage. An occurrence of a repeating task keeps its series id."""
+        """Serialise for storage. An occurrence of a repeating task keeps its series id; only a pin is stored."""
         record: Record = {
             "date": self.day.isoformat(),
             "slot": self.slot.value,
@@ -144,6 +147,8 @@ class Task:
         }
         if self.series_id is not None:
             record["series"] = self.series_id
+        if self.pinned:
+            record["pinned"] = True
         return record
 
     @classmethod
@@ -160,6 +165,7 @@ class Task:
             note=str(record.get("note") or ""),
             done_at=None if done_at is None else str(done_at),
             series_id=None if series_id is None else str(series_id),
+            pinned=record.get("pinned") is True,
         )
 
     def finish(self, status: TaskStatus, note: str | None, now: datetime) -> Task:
@@ -188,6 +194,7 @@ class Task:
         slot: Slot | None = None,
         status: TaskStatus | None = None,
         note: str | None = None,
+        pinned: bool | None = None,
     ) -> Task:
         """The task with the given fields changed. A new state sets the done time, or clears it when open."""
         new_status = self.status if status is None else status
@@ -203,6 +210,7 @@ class Task:
             status=new_status,
             note=self.note if note is None else note,
             done_at=done_at,
+            pinned=self.pinned if pinned is None else pinned,
         )
 
 
@@ -353,6 +361,7 @@ class TaskEdit:
     slot: Slot | None = None
     status: TaskStatus | None = None
     note: str | None = None
+    pinned: bool | None = None
     every_days: int | None = None
     weekdays: tuple[Weekday, ...] | None = None
     until: date | None = None
@@ -376,7 +385,8 @@ class PlanUpdate:
 def remove_from_series(series: Series, day: date, scope: Scope, tasks: Iterable[Task]) -> PlanUpdate:
     """Take one occurrence, or it and every later one, out of the plan.
 
-    Changed occurrences that are still open go too. Done ones stay as the record of what was done.
+    Changed occurrences that are still open go too. Done ones stay as the record of what was done. Pinned ones
+    after the day stay as one-off tasks, because the owner fixed them, and a pinned day refuses to go.
     """
     if scope is Scope.FUTURE:
         _check_not_ended(series, day)
@@ -387,10 +397,13 @@ def remove_from_series(series: Series, day: date, scope: Scope, tasks: Iterable[
             tasks=tuple((task_id, None) for task_id in stored),
             summary=remove_summary(series.occurrence(day)),
         )
+    tasks = list(tasks)
+    _refuse_pinned(series, tasks, day, day)
+    occurrences = _occurrences(series, day, tasks)
     kept = None if not series.dates(series.start, day - timedelta(days=1)) else _end_before(series, day)
     return PlanUpdate(
         series=((series.id, kept),),
-        tasks=tuple((task.id, None) for task in _open_from(series, day, tasks)),
+        tasks=_stored_changes(occurrences, None),
         summary=f"Remove the repeating task {series.text} from {day.isoformat()}",
     )
 
@@ -400,15 +413,20 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
 
     From the first occurrence the series changes in place. From a later one it ends the day before, and a new
     series with new_id starts on the occurrence's day, or on edit.day. Changed occurrences still open from that day
-    take the change; days already done stay done.
+    take the change; days already done stay as they are. Pinned days keep their task, as a one-off task once the
+    changed series no longer has their day, and the change refuses to start on or move onto one.
     """
     if edit.status is not None:
         raise InvalidInputError("Mark one occurrence done at a time, not this and future ones")
+    if edit.pinned is not None:
+        raise InvalidInputError("Pin one occurrence at a time, not this and future ones")
     if edit.every_days is not None and edit.weekdays is not None:
         raise InvalidInputError("A repeating task repeats every some days or on some weekdays, not both")
     _check_not_ended(series, day)
     tasks = list(tasks)
     start = day if edit.day is None else edit.day
+    _refuse_pinned(series, tasks, day, start)
+    stored = _occurrences(series, day, tasks)
     in_place = not series.dates(series.start, day - timedelta(days=1))
     if not in_place and start < day:
         raise InvalidInputError(
@@ -422,7 +440,7 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
         every_days, weekdays = None, edit.weekdays
     else:
         every_days, weekdays = series.every_days, series.weekdays
-    done = [] if in_place else [planned for _, planned in _occurrences(series, day, tasks, open_only=False)]
+    kept = [] if in_place else [planned for task, planned in stored if _keeps(task)]
     changed = Series(
         id=series.id if in_place else new_id,
         start=start,
@@ -434,17 +452,20 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
         until=None if edit.endless else series.until if edit.until is None else edit.until,
         skipped=(
             *(skipped for skipped in series.skipped if skipped >= start),
-            *(done_day for done_day in done if done_day >= start),
+            *(kept_day for kept_day in kept if kept_day >= start),
         ),
     )
     if start == day and replace(changed, id=series.id, start=series.start, skipped=series.skipped) == series:
         raise NothingToChangeError("The records already look like that")
+    if in_place:
+        missed = (planned for task, planned in stored if _keeps(task) and not changed.occurs_on(planned))
+        changed = replace(changed, skipped=(*changed.skipped, *missed))
     changes: tuple[tuple[str, Series | None], ...] = (
         ((series.id, changed),) if in_place else ((series.id, _end_before(series, day)), (new_id, changed))
     )
     return PlanUpdate(
         series=changes,
-        tasks=tuple((task.id, None) for task in _open_from(series, day, tasks)),
+        tasks=_stored_changes(stored, changed if in_place else None),
         summary=f"Change the repeating task {changed.text} from {start.isoformat()}",
     )
 
@@ -460,20 +481,47 @@ def _end_before(series: Series, day: date) -> Series:
     )
 
 
-def _occurrences(series: Series, day: date, tasks: Iterable[Task], *, open_only: bool) -> list[tuple[Task, date]]:
+def _occurrences(series: Series, day: date, tasks: Iterable[Task]) -> list[tuple[Task, date]]:
     """Stored occurrences of the series from the day on, by the day they were planned for."""
     found: list[tuple[Task, date]] = []
     for task in tasks:
         parsed = parse_occurrence_id(task.id)
-        if parsed is None or parsed[0] != series.id or parsed[1] < day:
-            continue
-        if (task.status is TaskStatus.OPEN) == open_only:
+        if task.series_id == series.id and parsed is not None and parsed[0] == series.id and parsed[1] >= day:
             found.append((task, parsed[1]))
     return found
 
 
-def _open_from(series: Series, day: date, tasks: Iterable[Task]) -> list[Task]:
-    return [task for task, _ in _occurrences(series, day, tasks, open_only=True)]
+def _keeps(task: Task) -> bool:
+    """Whether a change to its series keeps the stored occurrence: it is done, or the owner pinned it."""
+    return task.status is not TaskStatus.OPEN or task.pinned
+
+
+def _refuse_pinned(series: Series, tasks: list[Task], day: date, start: date) -> None:
+    """A this-and-later change from the day can't take a pinned occurrence, or move the start onto one.
+
+    The owner fixed it: that is the occurrence planned on the day or the start, or one moved onto a new start.
+    """
+    for task in tasks:
+        parsed = parse_occurrence_id(task.id)
+        if parsed is None or task.series_id != series.id or not task.pinned or task.status is not TaskStatus.OPEN:
+            continue
+        if parsed[1] in (day, start) or (start != day and task.day == start):
+            raise InvalidInputError(f"{task.text} on {task.day.isoformat()} is pinned: unpin it first")
+
+
+def _stored_changes(stored: list[tuple[Task, date]], covering: Series | None) -> tuple[tuple[str, Task | None], ...]:
+    """The stored occurrences a change removes, and the pinned ones it turns into one-off tasks.
+
+    Open ones go. Pinned ones stay, part of the series while the covering one still has their day. The covering
+    series skips the days it detaches, so their ids stay the one-off tasks'.
+    """
+    changes: list[tuple[str, Task | None]] = []
+    for task, planned in stored:
+        if not _keeps(task):
+            changes.append((task.id, None))
+        elif task.status is TaskStatus.OPEN and (covering is None or not covering.occurs_on(planned)):
+            changes.append((task.id, replace(task, series_id=None)))
+    return tuple(changes)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -534,10 +582,15 @@ def _task_event(task: Task) -> Record:
 
 
 def summary_for(task: Task) -> str:
-    """The event title: the text, with Complete: or Skip: in front once done, as in today's calendar."""
+    """The text, with Complete: or Skip: in front once done, as in today's calendar."""
     if task.status is TaskStatus.OPEN:
         return task.text
     return f"{task.status.value.capitalize()}: {task.text}"
+
+
+def title_for(task: Task) -> str:
+    """The event title: the summary, with 📌 in front when pinned."""
+    return f"{PIN} {summary_for(task)}" if task.pinned else summary_for(task)
 
 
 def add_summary(task: Task) -> str:
@@ -545,9 +598,15 @@ def add_summary(task: Task) -> str:
     return f"Add the task {task.text} on {task.day.isoformat()}"
 
 
-def change_summary(task: Task) -> str:
-    """The history summary for a changed task."""
-    return f"Change the task {task.text} on {task.day.isoformat()}"
+def change_summary(task: Task, before: Task | None = None) -> str:
+    """The history summary for a changed task, naming a pin or unpin when it was one."""
+    pin = "pin" if task.pinned else "unpin"
+    on = f"the task {task.text} on {task.day.isoformat()}"
+    if before is None or before.pinned == task.pinned:
+        return f"Change {on}"
+    if replace(task, pinned=before.pinned) == before:
+        return f"{pin.capitalize()} {on}"
+    return f"Change and {pin} {on}"
 
 
 def remove_summary(task: Task) -> str:
@@ -580,6 +639,15 @@ def parse_summary(summary: str) -> tuple[TaskStatus, str]:
     prefix = match[1].casefold()
     status = TaskStatus.COMPLETE if prefix == "complete" else TaskStatus.SKIP if prefix == "skip" else TaskStatus.OPEN
     return status, stripped[match.end() :].strip()
+
+
+def parse_title(summary: str) -> tuple[TaskStatus, bool, str]:
+    """The state, whether it is pinned and the text from an event title. 📌 may come before or after the prefix."""
+    stripped = summary.strip()
+    lead = _PIN_MARK.match(stripped)
+    status, text = parse_summary(stripped if lead is None else stripped[lead.end() :])
+    after = _PIN_MARK.match(text)
+    return status, lead is not None or after is not None, text if after is None else text[after.end() :].strip()
 
 
 def split_tasks(text: str) -> list[str]:
@@ -644,12 +712,12 @@ def parse_action(action: str) -> tuple[TaskStatus, str] | None:
 def import_tasks(
     existing: Iterable[Task], events: Iterable[PlanEvent], products: Iterable[str], new_id: Callable[[], str]
 ) -> list[Task]:
-    """Tasks from another calendar's events, keeping Complete: and Skip:. Tasks already planned are left out."""
+    """Tasks from another calendar's events, keeping Complete:, Skip: and 📌. Tasks already planned are left out."""
     names = list(products)
     seen = {(task.day, task.text.casefold()) for task in existing}
     imported: list[Task] = []
     for event in events:
-        status, text = parse_summary(event.summary)
+        status, pinned, text = parse_title(event.summary)
         for part in split_tasks(text):
             key = (event.day, part.casefold())
             if key in seen:
@@ -663,6 +731,7 @@ def import_tasks(
                     text=part,
                     status=status,
                     note=event.description,
+                    pinned=pinned,
                 )
             )
     return imported

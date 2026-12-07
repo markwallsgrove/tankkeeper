@@ -194,6 +194,29 @@ async def test_update_from_the_calendar_ui(
     assert (task["state"], task["done_at"], task["note"]) == ("open", None, "")
 
 
+async def test_a_pin_in_the_title_pins_the_task(
+    hass: HomeAssistant, loaded_entry: MockConfigEntry, call: Caller, hass_ws_client: WebSocketGenerator
+) -> None:
+    task_id = await _task(call, "Water change 25%")
+
+    async def retitle(summary: str) -> None:
+        event = {"summary": summary, "dtstart": "2026-11-26", "dtend": "2026-11-27"}
+        result = await _ws(hass_ws_client, hass, {"type": "calendar/event/update", "uid": task_id, "event": event})
+        assert result["success"], result
+
+    await retitle("📌 Water change 25%")
+
+    [task] = _tasks(loaded_entry)
+    assert (task["text"], task["pinned"]) == ("Water change 25%", True)
+    [event] = await _events(hass, "2026-11-26T00:00:00+00:00", "2026-11-27T00:00:00+00:00")
+    assert event["summary"] == "📌 Water change 25%"
+
+    await retitle("Water change 25%")
+
+    [task] = _tasks(loaded_entry)
+    assert "pinned" not in task
+
+
 async def test_update_keeps_the_done_time_while_the_state_stays(
     hass: HomeAssistant, loaded_entry: MockConfigEntry, call: Caller, hass_ws_client: WebSocketGenerator
 ) -> None:
