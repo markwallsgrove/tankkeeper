@@ -98,6 +98,7 @@ class ProposalState(StrEnum):
     PENDING = "pending"
     APPLIED = "applied"
     REJECTED = "rejected"
+    EXPIRED = "expired"
 
 
 class TankkeeperError(Exception):
@@ -336,6 +337,7 @@ class Proposal:
     steps: tuple[Step, ...] = ()
     notified: bool = False
     decided_by: str | None = None
+    ask_reason: str | None = None
 
     def last_change(self) -> datetime:
         """When a change was last added."""
@@ -383,6 +385,7 @@ class Proposal:
             "steps": [step.to_json() for step in self.steps],
             "notified": self.notified,
             "decided_by": self.decided_by,
+            "ask_reason": self.ask_reason,
         }
 
     @classmethod
@@ -412,6 +415,7 @@ class Proposal:
             steps=tuple(Step.from_json(_record(item)) for item in _list(data.get("steps", []))),
             notified=_bool(data.get("notified", False)),
             decided_by=_optional_str(data.get("decided_by")),
+            ask_reason=_optional_str(data.get("ask_reason")),
         )
 
 
@@ -817,6 +821,26 @@ def accept_proposal(
     if user_id is None:
         raise InvalidInputError("Accepting without a code needs a known person")
     return _apply(state, proposal, history_id=history_id, now=now, source=source, user_id=user_id)
+
+
+def apply_reviewed(state: TankState, proposal_id: str, *, history_id: str, now: datetime) -> HistoryEntry:
+    """Apply a review's pending proposal that the tiers let apply itself. Nobody accepted it."""
+    proposal = state.proposal(proposal_id)
+    if proposal.state is not ProposalState.PENDING:
+        raise ProposalClosedError(f"The proposal was already {proposal.state.value}")
+    if proposal.source is not Source.REVIEW:
+        raise InvalidInputError("Only a review's proposal applies itself")
+    return _apply(state, proposal, history_id=history_id, now=now, source=Source.REVIEW, user_id=None)
+
+
+def expire_proposal(state: TankState, proposal_id: str, *, now: datetime) -> Proposal:
+    """Close a pending proposal nobody answered in time, without applying it."""
+    proposal = state.proposal(proposal_id)
+    if proposal.state is not ProposalState.PENDING:
+        raise ProposalClosedError(f"The proposal was already {proposal.state.value}")
+    expired = replace(proposal, state=ProposalState.EXPIRED, decided=now)
+    state.proposals[proposal.id] = expired
+    return expired
 
 
 def _apply(

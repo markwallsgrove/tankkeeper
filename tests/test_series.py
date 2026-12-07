@@ -45,6 +45,12 @@ def _every(
     )
 
 
+def _detached(task: Task) -> tuple[tuple[str, Task | None], ...]:
+    """A pinned occurrence leaving its series: it goes, and comes back as a one-off with a new id."""
+    one_off = task.id.replace("@", "~")
+    return ((task.id, None), (one_off, replace(task, id=one_off, series_id=None)))
+
+
 def _weekly(*weekdays: Weekday, note: str = "") -> Series:
     return Series(id="s1", start=START, slot=Slot.DOSE, text="Bio-CO2 1.5 ml", note=note, weekdays=weekdays)
 
@@ -211,7 +217,7 @@ def test_remove_this_and_future_keeps_later_pinned_tasks_as_one_offs() -> None:
     for day in (START, date(2026, 11, 29)):
         update = remove_from_series(series, day, Scope.FUTURE, [pinned, open_change])
 
-        assert update.tasks == ((pinned.id, replace(pinned, series_id=None)), (open_change.id, None))
+        assert update.tasks == (*_detached(pinned), (open_change.id, None))
 
 
 def test_remove_this_and_future_refuses_from_a_pinned_occurrence() -> None:
@@ -220,6 +226,16 @@ def test_remove_this_and_future_refuses_from_a_pinned_occurrence() -> None:
 
     with pytest.raises(InvalidInputError, match="pinned"):
         remove_from_series(series, date(2026, 12, 2), Scope.FUTURE, [pinned])
+
+
+def test_a_detached_task_never_shares_an_id_with_an_occurrence() -> None:
+    series = _every(3)
+    pinned = series.occurrence(date(2026, 12, 5)).edit(now=NOW, pinned=True)
+
+    [_, (one_off_id, one_off)] = remove_from_series(series, START, Scope.FUTURE, [pinned]).tasks
+
+    assert one_off is not None
+    assert (parse_occurrence_id(one_off_id), one_off.id, one_off.series_id) == (None, one_off_id, None)
 
 
 def test_a_one_off_pinned_task_is_no_longer_part_of_its_old_series() -> None:
@@ -271,7 +287,7 @@ def test_edit_this_and_future_keeps_later_pinned_tasks_as_they_are() -> None:
     split = edit_series(series, date(2026, 12, 2), [pinned], TaskEdit(text="Water change 30%"), "s2")
     in_place = edit_series(series, START, [pinned], TaskEdit(text="Water change 30%"), "s2")
 
-    assert split.tasks == ((pinned.id, replace(pinned, series_id=None)),)
+    assert split.tasks == _detached(pinned)
     assert in_place.tasks == ()
     [_, (_, changed)] = split.series
     assert changed is not None
@@ -284,7 +300,7 @@ def test_edit_in_place_detaches_a_pinned_task_the_new_repeat_misses() -> None:
 
     update = edit_series(series, START, [pinned], TaskEdit(every_days=2), "s2")
 
-    assert update.tasks == ((pinned.id, replace(pinned, series_id=None)),)
+    assert update.tasks == _detached(pinned)
     [(_, changed)] = update.series
     assert changed is not None
     assert changed.skipped == (date(2026, 12, 5),)

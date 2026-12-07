@@ -448,6 +448,7 @@ export interface Review {
   comment: string | null;
   note: string | null;
   proposal_ids: string[];
+  applied_ids: string[];
 }
 
 export interface PhotoCheck {

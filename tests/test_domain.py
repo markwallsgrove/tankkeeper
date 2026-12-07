@@ -36,12 +36,14 @@ from custom_components.tankkeeper.domain import (
     TooManyAttemptsError,
     apply_changes,
     apply_proposal,
+    apply_reviewed,
     changes_in_conversation,
     check_code,
     check_delete,
     content_numbers,
     delete_conversation,
     dose_for_volume,
+    expire_proposal,
     merge_record,
     next_content_number,
     plan_changes,
@@ -58,7 +60,9 @@ NOW = datetime(2026, 11, 26, 12, 0, tzinfo=UTC)
 CODE = "ABC234"
 
 
-def _state_with_proposal(*, user_id: str | None = "u1", conversation_id: str | None = "c1") -> TankState:
+def _state_with_proposal(
+    *, user_id: str | None = "u1", conversation_id: str | None = "c1", source: Source = Source.MCP
+) -> TankState:
     state = TankState()
     propose(
         state,
@@ -66,7 +70,7 @@ def _state_with_proposal(*, user_id: str | None = "u1", conversation_id: str | N
         proposal_id="p1",
         code=CODE,
         now=NOW,
-        source=Source.MCP,
+        source=source,
         user_id=user_id,
         conversation_id=conversation_id,
         tool="add_note",
@@ -252,6 +256,37 @@ def test_check_code_on_a_rejected_proposal() -> None:
         check_code(rejected, CODE, now=NOW, user_id="u1", conversation_id="c1")
     with pytest.raises(ProposalClosedError):
         reject_proposal(state, "p1", now=NOW, user_id="u1")
+
+
+def test_a_reviews_proposal_applies_itself_once_with_nobody_as_the_person() -> None:
+    state = _state_with_proposal(user_id=None, conversation_id=None, source=Source.REVIEW)
+
+    entry = apply_reviewed(state, "p1", history_id="h1", now=NOW)
+
+    assert (entry.source, entry.user_id, entry.proposal_id) == (Source.REVIEW, None, "p1")
+    assert state.records[Collection.NOTES]["n1"] == {"text": "hello"}
+    assert state.proposal("p1").state is ProposalState.APPLIED
+    with pytest.raises(ProposalClosedError):
+        apply_reviewed(state, "p1", history_id="h2", now=NOW)
+
+
+def test_only_a_reviews_proposal_applies_itself() -> None:
+    state = _state_with_proposal()
+
+    with pytest.raises(InvalidInputError):
+        apply_reviewed(state, "p1", history_id="h1", now=NOW)
+    assert state.proposal("p1").state is ProposalState.PENDING
+
+
+def test_an_expired_proposal_is_closed_without_its_changes() -> None:
+    state = _state_with_proposal()
+
+    expired = expire_proposal(state, "p1", now=NOW + CODE_LIFETIME)
+
+    assert (expired.state, expired.decided) == (ProposalState.EXPIRED, NOW + CODE_LIFETIME)
+    assert Collection.NOTES not in state.records or "n1" not in state.records[Collection.NOTES]
+    with pytest.raises(ProposalClosedError):
+        expire_proposal(state, "p1", now=NOW)
 
 
 def test_only_the_person_who_proposed_can_reject() -> None:

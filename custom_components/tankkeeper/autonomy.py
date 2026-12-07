@@ -1,0 +1,184 @@
+"""Which plan changes a review may apply itself, and which wait for the owner. No Home Assistant imports.
+
+A review's change applies itself when it only moves, adds or drops routine tasks and stays inside the guardrails.
+Doses with a new product or amount, dropped doses, stopped routines, pinned or finished tasks, big water changes and
+anything outside the plan wait for the owner.
+"""
+
+from collections import Counter
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from datetime import date, timedelta
+from itertools import pairwise
+import re
+
+from .domain import Change, Collection, Record
+from .plan import Task, TaskStatus, plan_tasks
+
+PLAN_DAYS = 28
+MAX_AUTO_PER_DAY = 10
+MAX_WATER_CHANGE_PERCENT = 30.0
+WATER_CHANGE_GAP_DAYS = 2
+PLAN_COLLECTIONS = frozenset({Collection.TASKS, Collection.SERIES})
+_DOSE = re.compile(r"(?P<product>.+?)\s+(?P<amount>[0-9]+(?:\.[0-9]+)?)\s*ml", re.IGNORECASE)
+_WATER_CHANGE = re.compile(r"\bwater change\b", re.IGNORECASE)
+_PERCENT = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*%")
+
+
+@dataclass(frozen=True, slots=True)
+class Ask:
+    """The change waits for the owner, for this reason."""
+
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class Auto:
+    """The change may apply itself."""
+
+
+type Verdict = Auto | Ask
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Dose:
+    """A dose task's product and amount, from text such as Bio-CO2 3.6 ml."""
+
+    product: str
+    amount_ml: float
+
+
+def dose_of(text: str) -> Dose | None:
+    """The dose a task's text names, or None when it is not a dose."""
+    match = _DOSE.fullmatch(text.strip())
+    if match is None:
+        return None
+    return Dose(product=match["product"].strip().casefold(), amount_ml=float(match["amount"]))
+
+
+def is_water_change(text: str) -> bool:
+    """Whether a task's text is a water change."""
+    return _WATER_CHANGE.search(text) is not None
+
+
+def water_change_percent(text: str) -> float | None:
+    """The size of a water change from its text, such as 25 from Water change 25%, or None when not given."""
+    match = _PERCENT.search(text)
+    return None if match is None else float(match[1])
+
+
+def judge(
+    records: Mapping[Collection, Mapping[str, Record]],
+    changes: Iterable[Change],
+    *,
+    today: date,
+    applied_today: int,
+) -> Verdict:
+    """Whether a review's change may apply itself to the records, given how many already did today."""
+    given = tuple(changes)
+    if applied_today >= MAX_AUTO_PER_DAY:
+        return Ask(f"{MAX_AUTO_PER_DAY} changes already applied themselves today")
+    for change in given:
+        if reason := _record_reason(change):
+            return Ask(reason)
+    first, last = today - timedelta(days=PLAN_DAYS), today + timedelta(days=PLAN_DAYS)
+    before = _live(plan_tasks(records[Collection.TASKS], records[Collection.SERIES], first, last), today)
+    after_records = _applied(records, given)
+    after = _live(plan_tasks(after_records[Collection.TASKS], after_records[Collection.SERIES], first, last), today)
+    return _plan_verdict(before, after)
+
+
+def _record_reason(change: Change) -> str | None:
+    """Why one record change must wait, judged from the record alone."""
+    if change.collection not in PLAN_COLLECTIONS:
+        return f"It changes {change.collection.value}, not only the plan"
+    records = [record for record in (change.before, change.after) if record is not None]
+    if any(record.get("pinned") is True for record in records):
+        return "It changes a pinned task"
+    if change.collection is Collection.TASKS and any(
+        record.get("state") != TaskStatus.OPEN.value for record in records
+    ):
+        return "It changes a finished task"
+    if change.collection is Collection.SERIES and change.before is not None and _ends_sooner(change):
+        return "It stops a routine"
+    return None
+
+
+def _ends_sooner(change: Change) -> bool:
+    """Whether a routine is removed or now ends before it did."""
+    if change.after is None:
+        return True
+    before_until, after_until = change.before and change.before.get("until"), change.after.get("until")
+    if after_until is None:
+        return False
+    return before_until is None or str(after_until) < str(before_until)
+
+
+def _applied(
+    records: Mapping[Collection, Mapping[str, Record]], changes: tuple[Change, ...]
+) -> dict[Collection, dict[str, Record]]:
+    copied = {collection: dict(records[collection]) for collection in PLAN_COLLECTIONS}
+    for change in changes:
+        if change.after is None:
+            copied[change.collection].pop(change.record_id, None)
+        else:
+            copied[change.collection][change.record_id] = change.after
+    return copied
+
+
+def _live(tasks: list[Task], today: date) -> list[Task]:
+    """The tasks that count for the guardrails: not skipped, and open ones only from today."""
+    return [
+        task
+        for task in tasks
+        if task.status is TaskStatus.COMPLETE or (task.status is TaskStatus.OPEN and task.day >= today)
+    ]
+
+
+def _plan_verdict(before: list[Task], after: list[Task]) -> Verdict:
+    known_doses = {dose for task in before if (dose := dose_of(task.text)) is not None}
+    added = Counter(_key(task) for task in after) - Counter(_key(task) for task in before)
+    reasons = (
+        *(_added_reason(text, known_doses) for _, text in sorted(added)),
+        "It drops a dose" if _doses(before) - _doses(after) else None,
+        f"It puts water changes less than {WATER_CHANGE_GAP_DAYS} days apart"
+        if _close_water_changes(after) > _close_water_changes(before)
+        else None,
+        "It doses one product twice in a day" if _double_doses(after) > _double_doses(before) else None,
+    )
+    reason = next((reason for reason in reasons if reason is not None), None)
+    return Auto() if reason is None else Ask(reason)
+
+
+def _added_reason(text: str, known_doses: set[Dose]) -> str | None:
+    """Why a task new to the plan must wait: a dose never planned before, or a big or unsized water change."""
+    dose = dose_of(text)
+    if dose is not None and dose not in known_doses:
+        return f"{text} is a new dose"
+    if not is_water_change(text):
+        return None
+    percent = water_change_percent(text)
+    if percent is None:
+        return f"{text} does not say how much water"
+    if percent > MAX_WATER_CHANGE_PERCENT:
+        return f"{text} is over {MAX_WATER_CHANGE_PERCENT:g}%"
+    return None
+
+
+def _key(task: Task) -> tuple[date, str]:
+    return task.day, task.text
+
+
+def _doses(tasks: list[Task]) -> Counter[str]:
+    """How many doses of each kind there are, so a dose that only moves day is not counted as dropped."""
+    return Counter(task.text for task in tasks if dose_of(task.text) is not None)
+
+
+def _close_water_changes(tasks: list[Task]) -> int:
+    days = sorted(task.day for task in tasks if is_water_change(task.text))
+    return sum(1 for first, second in pairwise(days) if (second - first).days < WATER_CHANGE_GAP_DAYS)
+
+
+def _double_doses(tasks: list[Task]) -> int:
+    counts = Counter((task.day, dose.product) for task in tasks if (dose := dose_of(task.text)) is not None)
+    return sum(count - 1 for count in counts.values() if count > 1)

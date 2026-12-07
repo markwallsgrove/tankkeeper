@@ -1,6 +1,6 @@
 """The plan: tasks, reminder settings, event titles and importing, with no Home Assistant imports."""
 
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from enum import StrEnum
@@ -10,9 +10,10 @@ from .domain import Collection, InvalidInputError, JsonValue, NothingToChangeErr
 
 REMINDERS_ID = "reminders"
 FOLLOW_UP_DAYS = 7
-REPEAT_DAYS = 14
+REPEAT_DAYS = 28
 MAX_EVERY_DAYS = 365
 OCCURRENCE_SEPARATOR = "@"
+DETACHED_SEPARATOR = "~"
 ACTION_PREFIX = "TANKKEEPER_"
 TASK_SEPARATOR = ", "
 TASK_LOG_PREFIX = "task_"
@@ -512,16 +513,22 @@ def _refuse_pinned(series: Series, tasks: list[Task], day: date, start: date) ->
 def _stored_changes(stored: list[tuple[Task, date]], covering: Series | None) -> tuple[tuple[str, Task | None], ...]:
     """The stored occurrences a change removes, and the pinned ones it turns into one-off tasks.
 
-    Open ones go. Pinned ones stay, part of the series while the covering one still has their day. The covering
-    series skips the days it detaches, so their ids stay the one-off tasks'.
+    Open ones go. Pinned ones stay, part of the series while the covering one still has their day. A detached one
+    takes an id that is not an occurrence's, so no later occurrence of the series can take its place.
     """
     changes: list[tuple[str, Task | None]] = []
     for task, planned in stored:
         if not _keeps(task):
             changes.append((task.id, None))
         elif task.status is TaskStatus.OPEN and (covering is None or not covering.occurs_on(planned)):
-            changes.append((task.id, replace(task, series_id=None)))
+            detached = detached_id(task.id)
+            changes.extend(((task.id, None), (detached, replace(task, id=detached, series_id=None))))
     return tuple(changes)
+
+
+def detached_id(task_id: str) -> str:
+    """The id an occurrence takes once it leaves its series: a one-off task's, never an occurrence's."""
+    return task_id.replace(OCCURRENCE_SEPARATOR, DETACHED_SEPARATOR)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -653,6 +660,21 @@ def parse_title(summary: str) -> tuple[TaskStatus, bool, str]:
 def split_tasks(text: str) -> list[str]:
     """The tasks in an event title that lists several, split on comma and space."""
     return [part.strip() for part in text.split(TASK_SEPARATOR) if part.strip()]
+
+
+def plan_tasks(tasks: Mapping[str, Record], series: Mapping[str, Record], first: date, last: date) -> list[Task]:
+    """Every stored task, and the repeating tasks' occurrences from first to last.
+
+    A stored task with an occurrence's id is that occurrence changed, done or moved, and takes its place.
+    """
+    stored = {task_id: Task.from_record(task_id, record) for task_id, record in tasks.items()}
+    occurrences = [
+        occurrence
+        for found in (Series.from_record(series_id, record) for series_id, record in series.items())
+        for day in found.dates(first, last)
+        if (occurrence := found.occurrence(day)).id not in stored
+    ]
+    return [*stored.values(), *occurrences]
 
 
 def is_dose(text: str, products: Iterable[str]) -> bool:

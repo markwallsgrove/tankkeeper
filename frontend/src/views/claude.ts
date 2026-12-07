@@ -16,16 +16,24 @@ const TRIGGER_TEXT: Record<string, string> = {
 function reviewItem(review: Review): TemplateResult {
   const triggers = review.triggers.map((trigger) => TRIGGER_TEXT[trigger] ?? trigger).join(", ");
   const waiting = review.proposal_ids.length;
+  const applied = review.applied_ids.length;
   return html`<li class="review">
     <div class="muted">${shortTime(review.time)} · ${triggers}</div>
     <div>${review.result}</div>
     ${review.comment === null ? nothing : html`<div class="comment">Claude: ${review.comment}</div>`}
     ${review.note === null ? nothing : html`<div class="muted">${review.note}</div>`}
     ${
+      applied === 0
+        ? nothing
+        : html`<div class="muted">
+            ${applied} plan ${applied === 1 ? "change" : "changes"} applied
+          </div>`
+    }
+    ${
       waiting === 0
         ? nothing
         : html`<div class="muted">
-            ${waiting} plan ${waiting === 1 ? "change" : "changes"} proposed
+            ${waiting} plan ${waiting === 1 ? "change waits" : "changes wait"} for you
           </div>`
     }
   </li>`;

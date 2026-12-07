@@ -1,9 +1,10 @@
 """Reviews run after tests, finished tasks, status changes and once a day, against a real Home Assistant."""
 
 import asyncio
+from typing import cast
 
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import LLMContext
 from homeassistant.util.json import JsonObjectType, JsonValueType
@@ -11,7 +12,8 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
 from custom_components.tankkeeper import reviewer
-from custom_components.tankkeeper.reviewer import API_PROMPT, COMMENT, DELAY_SECONDS, MAX_TOOL_CALLS, ReviewAPI
+from custom_components.tankkeeper.reminders import ACTION_EVENT
+from custom_components.tankkeeper.reviewer import API_PROMPT, COMMENT, DELAY_SECONDS, MAX_TOOL_CALLS, UNDO, ReviewAPI
 from custom_components.tankkeeper.reviews import MAX_COMMENT
 from custom_components.tankkeeper.service import TankkeeperService
 from custom_components.tankkeeper.tools import READ, SPECS
@@ -56,6 +58,10 @@ async def _set_claude(call: Caller, **args: JsonValueType) -> None:
     await apply(call, await call.ok("set_claude", reason="Reviews", **args))
 
 
+def _undo_sent(calls: list[ServiceCall]) -> list[str]:
+    return [str(item.data["message"]) for item in calls if str(item.data["message"]).startswith("Undid")]
+
+
 def _reviews_sent(calls: list[ServiceCall]) -> list[dict[str, object]]:
     return [dict(item.data) for item in calls if "url" in dict_of(item.data["data"])]
 
@@ -80,6 +86,7 @@ async def test_a_test_starts_a_review_after_a_short_wait(
         "comment": None,
         "note": None,
         "proposal_ids": [],
+        "applied_ids": [],
     }
     assert _reviews_sent(tablet) == [
         {
@@ -181,32 +188,127 @@ async def test_claude_comments_on_a_review_when_turned_on(
     assert _reviews_sent(tablet)[0]["message"] == f"{WATCH}\nClaude: The cycle has started."
 
 
-async def test_a_plan_change_from_a_review_waits_for_the_owner(
+def _adds(*tasks: tuple[str, str]) -> Answer:
+    tools: list[tuple[str, dict[str, JsonValueType]]] = [("get_status", {})]
+    for text, day in tasks:
+        tools.append(("add_task", {"text": text, "date": day, "reason": f"{text} is due", "conversation_id": "x"}))
+    return Answer(tools=tools)
+
+
+def _actions(sent: dict[str, object]) -> list[JsonObjectType]:
+    return [dict_of(action) for action in list_of(dict_of(cast(JsonValueType, sent["data"]))["actions"])]
+
+
+async def _plan_texts(call: Caller) -> list[str]:
+    plan = await call.ok("get_plan", start="2026-11-26", end="2026-12-31")
+    return [str_of(dict_of(task)["text"]) for task in list_of(plan["tasks"])]
+
+
+async def _undo(hass: HomeAssistant, review_id: object, user_id: str | None = "u1") -> None:
+    hass.bus.async_fire(ACTION_EVENT, {"action": f"{UNDO}|{review_id}"}, context=Context(user_id=user_id))
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_a_routine_plan_change_from_a_review_applies_itself(
     hass: HomeAssistant, call: Caller, claude: FakeClaude, tablet: list[ServiceCall], freezer: FrozenDateTimeFactory
 ) -> None:
     await _set_claude(call, ai_task=AI_TASK, comments=True)
-    claude.ai_task.answers.append(
-        Answer(
-            tools=[
-                ("get_status", {}),
-                (
-                    "add_task",
-                    {"text": "Test pH", "date": "2026-11-28", "reason": "pH may fall", "conversation_id": "x"},
-                ),
-            ]
-        )
-    )
+    claude.ai_task.answers.append(_adds(("Test pH", "2026-11-28")))
+
+    await call.ok("record_test", values={"ph": 6.9})
+    await _wait(hass, freezer, DELAY_SECONDS)
+
+    [review] = await _reviews(call)
+    every = [dict_of(item) for item in list_of((await call.ok("list_proposals", state="all"))["proposals"])]
+    [proposal] = [item for item in every if item["source"] == "review"]
+    assert (review["proposal_ids"], review["applied_ids"]) == ([], [proposal["proposal_id"]])
+    assert (proposal["source"], proposal["state"]) == ("review", "applied")
+    assert "Test pH" in await _plan_texts(call)
+    [sent] = _reviews_sent(tablet)
+    assert str(sent["message"]).endswith("Changed: Add the task Test pH on 2026-11-28. Test pH is due")
+    assert _actions(sent)[0] == {"action": f"{UNDO}|{review['id']}", "title": "Undo"}
+
+
+async def test_a_new_dose_from_a_review_waits_for_the_owner_with_the_reason(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, tablet: list[ServiceCall], freezer: FrozenDateTimeFactory
+) -> None:
+    await _set_claude(call, ai_task=AI_TASK, comments=True)
+    claude.ai_task.answers.append(_adds(("Bio-CO2 5 ml", "2026-11-28")))
 
     await call.ok("record_test", values={"ph": 6.9})
     await _wait(hass, freezer, DELAY_SECONDS)
 
     [review] = await _reviews(call)
     [proposal] = [dict_of(item) for item in list_of((await call.ok("list_proposals"))["proposals"])]
-    assert review["proposal_ids"] == [proposal["proposal_id"]]
-    assert (proposal["source"], proposal["conversation_id"], proposal["state"]) == ("review", None, "pending")
+    assert (review["proposal_ids"], review["applied_ids"]) == ([proposal["proposal_id"]], [])
+    assert (proposal["state"], proposal["ask_reason"]) == ("pending", "Bio-CO2 5 ml is a new dose")
     assert [result.error for result in claude.ai_task.results] == [False, False]
     assert "code" not in str(claude.ai_task.results[1].data)
-    assert str(_reviews_sent(tablet)[0]["message"]).endswith("1 plan change waits for you in the panel.")
+    [sent] = _reviews_sent(tablet)
+    assert str(sent["message"]).endswith("1 plan change waits for you in the panel.")
+    assert [action["title"] for action in _actions(sent)] == ["Discuss"]
+
+
+async def test_undo_puts_back_every_change_a_review_applied(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, tablet: list[ServiceCall], freezer: FrozenDateTimeFactory
+) -> None:
+    await _set_claude(call, ai_task=AI_TASK, comments=True)
+    claude.ai_task.answers.append(_adds(("Test pH", "2026-11-28"), ("Test KH", "2026-11-29")))
+    await call.ok("record_test", values={"ph": 6.9})
+    await _wait(hass, freezer, DELAY_SECONDS)
+    [review] = await _reviews(call)
+    tablet.clear()
+
+    await _undo(hass, review["id"])
+
+    plan = await _plan_texts(call)
+    assert ("Test pH" in plan, "Test KH" in plan) == (False, False)
+    assert _undo_sent(tablet) == ["Undid 2 changes."]
+    [latest] = list_of((await call.ok("get_history", limit=1))["history"])
+    assert (dict_of(latest)["source"], dict_of(latest)["user_id"]) == ("notification", "u1")
+
+
+async def test_undo_leaves_a_change_made_since_and_says_so(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, tablet: list[ServiceCall], freezer: FrozenDateTimeFactory
+) -> None:
+    await _set_claude(call, ai_task=AI_TASK, comments=True)
+    claude.ai_task.answers.append(_adds(("Test pH", "2026-11-28"), ("Test KH", "2026-11-29")))
+    await call.ok("record_test", values={"ph": 6.9})
+    await _wait(hass, freezer, DELAY_SECONDS)
+    [review] = await _reviews(call)
+    plan = await call.ok("get_plan", start="2026-11-26", end="2026-12-31")
+    [ph] = [dict_of(task) for task in list_of(plan["tasks"]) if dict_of(task)["text"] == "Test pH"]
+    await call.ok("complete_task", task_id=ph["id"])
+    tablet.clear()
+
+    await _undo(hass, review["id"])
+
+    assert await _plan_texts(call) == ["Test pH"]
+    assert _undo_sent(tablet) == ["Undid 1 of 2 changes. The rest changed since: undo them in the panel."]
+
+
+@pytest.mark.parametrize("target", [("missing", "u1"), (None, None)])
+async def test_undo_needs_a_person_and_a_known_review(
+    hass: HomeAssistant,
+    *,
+    call: Caller,
+    claude: FakeClaude,
+    tablet: list[ServiceCall],
+    freezer: FrozenDateTimeFactory,
+    target: tuple[str | None, str | None],
+) -> None:
+    review_id, user_id = target
+    await _set_claude(call, ai_task=AI_TASK, comments=True)
+    claude.ai_task.answers.append(_adds(("Test pH", "2026-11-28")))
+    await call.ok("record_test", values={"ph": 6.9})
+    await _wait(hass, freezer, DELAY_SECONDS)
+    [review] = await _reviews(call)
+    tablet.clear()
+
+    await _undo(hass, review_id or review["id"], user_id)
+
+    assert "Test pH" in await _plan_texts(call)
+    assert _undo_sent(tablet) == []
 
 
 async def test_a_review_reads_everything_and_changes_only_the_plan(
