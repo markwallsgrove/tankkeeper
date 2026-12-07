@@ -848,7 +848,10 @@
       "options": {
         "test": "New tests",
         "task": "Completed or skipped tasks",
-        "status": "Status changes"
+        "status": "Status changes",
+        "contents": "Tank contents changes",
+        "products": "Product changes",
+        "problem": "Light or sensor problems"
       }
     },
     "zone": {

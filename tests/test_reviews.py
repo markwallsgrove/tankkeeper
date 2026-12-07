@@ -4,6 +4,7 @@ import asyncio
 from typing import cast
 
 from freezegun.api import FrozenDateTimeFactory
+from homeassistant.const import STATE_OFF, STATE_UNAVAILABLE
 from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.llm import LLMContext
@@ -19,7 +20,7 @@ from custom_components.tankkeeper.service import CHANGED_SINCE, TankkeeperServic
 from custom_components.tankkeeper.tools import READ, SPECS
 
 from .agents import AI_TASK, Answer, FakeClaude
-from .common import Caller, apply, dict_of, list_of, str_of
+from .common import PLUG, PLUG_HELPERS, Caller, Devices, apply, dict_of, list_of, str_of
 
 pytestmark = [pytest.mark.freeze_time("2026-11-26T08:00:00+00:00")]
 
@@ -28,6 +29,14 @@ WATCH = (
     "Watch: Ammonia 3 ppm on 26 Nov is above the 2 ppm watch limit. Test again within 2 days. Above 4 ppm, change "
     "water to bring it down."
 )
+
+LIGHT: dict[str, JsonValueType] = {
+    "entity_id": PLUG,
+    "model": "LED 10120",
+    "on": "12:00",
+    "off": "20:00",
+    **PLUG_HELPERS,
+}
 
 
 @pytest.fixture
@@ -149,6 +158,41 @@ async def test_only_the_chosen_events_start_a_review(
     [review] = await _reviews(call)
     assert review["triggers"] == ["status"]
     assert review["level"] == "watch"
+
+
+async def test_a_content_or_product_change_starts_a_review(
+    hass: HomeAssistant, call: Caller, freezer: FrozenDateTimeFactory
+) -> None:
+    await _set_claude(call, review_on=["contents", "products"])
+    content = await call.ok("add_content", type="plant", name="Java fern", count=2)
+    await apply(call, await call.ok("add_product", name="Plants Green", reason="New fertiliser"))
+    await _wait(hass, freezer, DELAY_SECONDS)
+
+    [review] = await _reviews(call)
+    assert review["triggers"] == ["contents", "products"]
+
+    await apply(call, await call.ok("remove_content", content_id=str_of(content["record_id"]), reason="It died"))
+    await _wait(hass, freezer, DELAY_SECONDS)
+
+    assert [review["triggers"] for review in await _reviews(call)] == [["contents"], ["contents", "products"]]
+
+
+async def test_a_light_problem_starts_a_review_once(
+    hass: HomeAssistant, call: Caller, plugs: Devices, freezer: FrozenDateTimeFactory
+) -> None:
+    plugs.add(PLUG)
+    await apply(call, await call.ok("set_light", action="add", reason="The tank light", **LIGHT))
+    await _set_claude(call, review_on=["problem"])
+    await _wait(hass, freezer, DELAY_SECONDS)
+    assert await _reviews(call) == []
+
+    plugs.add(PLUG, STATE_UNAVAILABLE)
+    await _wait(hass, freezer, DELAY_SECONDS)
+    plugs.add(PLUG, STATE_OFF)
+    await _wait(hass, freezer, DELAY_SECONDS)
+
+    [review] = await _reviews(call)
+    assert review["triggers"] == ["problem"]
 
 
 async def test_the_daily_review_runs_at_its_time_and_follows_changes(

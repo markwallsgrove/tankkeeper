@@ -184,7 +184,11 @@ const AGENT: Field = {
 const CLAUDE_FIELDS: Field[] = [
   AGENT,
   { name: "ai_task", label: "AI task entity for review comments", type: "text" },
-  { name: "review_on", label: "Review after: test, task or status, one a line", type: "list" },
+  {
+    name: "review_on",
+    label: "Review after: test, task, status, contents, products or problem, one a line",
+    type: "list",
+  },
   { name: "comments", label: "Claude comments on reviews", type: "checkbox" },
   { name: "daily_time", label: "Daily review at", type: "time" },
   {

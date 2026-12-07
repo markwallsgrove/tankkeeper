@@ -6,11 +6,12 @@ from datetime import date, datetime, tzinfo
 
 from .claude import Trigger
 from .domain import Collection, HistoryEntry, JsonValue, Record
-from .rules import LEVEL_TITLES, Level, Status
+from .rules import LEVEL_TITLES, Level, Rule, Status
 
 MAX_REVIEWS = 100
 MAX_COMMENT = 1000
 TASK_DONE = ("complete", "skip")
+RECORD_TRIGGERS = {Collection.CONTENTS: Trigger.CONTENTS, Collection.PRODUCTS: Trigger.PRODUCTS}
 TRIGGER_ORDER = tuple(Trigger)
 NO_RESULTS = "On course. No rule has the data it needs yet."
 ALL_INSIDE = "On course. Every rule is inside its limits."
@@ -75,10 +76,12 @@ def ordered(triggers: Iterable[Trigger]) -> tuple[Trigger, ...]:
 
 
 def event_triggers(entries: Iterable[HistoryEntry]) -> set[Trigger]:
-    """What the history entries start: a test recorded, or a task completed or skipped."""
+    """What the history entries start: a new test, a finished task, or any change to a content or product."""
     found: set[Trigger] = set()
     for entry in entries:
         for change in entry.changes:
+            if change.collection in RECORD_TRIGGERS:
+                found.add(RECORD_TRIGGERS[change.collection])
             after = change.after
             if after is None:
                 continue
@@ -92,6 +95,11 @@ def event_triggers(entries: Iterable[HistoryEntry]) -> set[Trigger]:
             ):
                 found.add(Trigger.TASK)
     return found
+
+
+def light_level(status: Status) -> Level:
+    """The light rule's level: it watches the light plugs and their automations, the sensors TankKeeper follows."""
+    return next((result.level for result in status.results if result.rule is Rule.LIGHT), Level.ON_COURSE)
 
 
 def result_text(status: Status) -> str:

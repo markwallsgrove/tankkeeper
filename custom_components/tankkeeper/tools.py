@@ -2506,9 +2506,9 @@ SPECS: tuple[Spec, ...] = (
         title="Get the reviews",
         annotations=READ,
         handler=get_reviews,
-        description="The newest reviews, newest first. Each has what started it (test, task, status or daily), the "
-        "rules' result, Claude's comment when there is one, a note on why there is none, and the ids of the plan "
-        "changes it proposed.",
+        description="The newest reviews, newest first. Each has what started it (test, task, status, contents, "
+        "products, problem or daily), the rules' result, Claude's comment when there is one, a note on why there is "
+        "none, and the ids of the plan changes it proposed.",
         schema={**LIMIT},
     ),
     Spec(
@@ -2524,9 +2524,9 @@ SPECS: tuple[Spec, ...] = (
                 None, str
             ),
             p.Optional("ai_task", description="The AI task entity that writes review comments"): p.Any(None, str),
-            p.Optional("review_on", description="What starts a review: test, task and status"): [
-                p.In([trigger.value for trigger in EVENT_TRIGGERS])
-            ],
+            p.Optional(
+                "review_on", description="What starts a review: test, task, status, contents, products and problem"
+            ): [p.In([trigger.value for trigger in EVENT_TRIGGERS])],
             p.Optional("comments", description="Whether reviews get a comment from Claude"): p.Boolean(),
             p.Optional("daily_time", description="A daily review at HH:MM, or empty for none"): p.Any(None, str),
             p.Optional("daily_cap", description="Most review comments in one day"): p.All(

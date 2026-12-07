@@ -19,12 +19,12 @@ from .common import Caller, apply
 DEFAULTS = {
     "agent": None,
     "ai_task": None,
-    "review_on": ["test", "task", "status"],
+    "review_on": ["test", "task", "status", "contents", "products", "problem"],
     "comments": False,
     "daily_time": None,
-    "daily_cap": 5,
+    "daily_cap": 12,
     "chat_model": "sonnet",
-    "review_model": "haiku",
+    "review_model": "sonnet",
 }
 
 
@@ -96,7 +96,7 @@ async def test_set_claude_is_a_proposal(call: Caller, claude: FakeClaude) -> Non
         "daily_time": "20:00",
         "daily_cap": 3,
         "chat_model": "sonnet",
-        "review_model": "haiku",
+        "review_model": "sonnet",
         "chat_agent": CLAUDE,
         "model_note": MODEL_NOTE,
     }
@@ -179,7 +179,11 @@ async def test_options_suggest_the_claude_settings(hass: HomeAssistant, loaded_e
     form = await _options_form(hass, loaded_entry)
 
     assert form["step_id"] == "set_claude"
-    assert _suggested(form) == {"review_on": ["test", "task", "status"], "comments": False, "daily_cap": 5}
+    assert _suggested(form) == {
+        "review_on": ["test", "task", "status", "contents", "products", "problem"],
+        "comments": False,
+        "daily_cap": 12,
+    }
 
 
 async def test_options_save_the_claude_settings(
@@ -214,9 +218,7 @@ async def test_options_with_the_same_claude_settings_change_nothing(
 ) -> None:
     form = await _options_form(hass, loaded_entry)
 
-    result = await hass.config_entries.options.async_configure(
-        form["flow_id"], {"review_on": ["test", "task", "status"], "comments": False, "daily_cap": 5}
-    )
+    result = await hass.config_entries.options.async_configure(form["flow_id"], _suggested(form))
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "nothing_changed"
