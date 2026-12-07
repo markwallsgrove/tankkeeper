@@ -13,7 +13,7 @@ from itertools import pairwise
 import re
 
 from .domain import Change, Collection, Record
-from .plan import Task, TaskStatus, plan_tasks
+from .plan import Task, TaskStatus, parse_occurrence_id, plan_tasks
 
 PLAN_DAYS = 28
 MAX_AUTO_PER_DAY = 10
@@ -85,7 +85,10 @@ def judge(
             return Ask(reason)
     first, last = today - timedelta(days=PLAN_DAYS), today + timedelta(days=2 * PLAN_DAYS)
     before = _live(plan_tasks(records[Collection.TASKS], records[Collection.SERIES], first, last), today)
-    if reason := _task_reason(given, today) or _series_reason(given, _known_doses(before)):
+    known_doses = _known_doses(before)
+    if reason := _task_reason(given, records[Collection.SERIES], known_doses, today) or _series_reason(
+        given, known_doses
+    ):
         return Ask(reason)
     after_records = _applied(records, given)
     after = _live(plan_tasks(after_records[Collection.TASKS], after_records[Collection.SERIES], first, last), today)
@@ -111,29 +114,46 @@ def _record_reason(change: Change) -> str | None:
 def _series_reason(changes: tuple[Change, ...], known_doses: set[Dose]) -> str | None:
     """Why a new or changed routine must wait.
 
-    A routine's days reach past any window the guardrails can check, so a routine that is, or was, a dose or a water
-    change always waits, as does one whose text names an amount, water or a dosed product in a form the checks can't
-    read.
+    A routine's days reach past any window the guardrails can check, so a routine that is, or was, a dose, a water
+    change or text the checks can't read always waits.
     """
     for change in changes:
         if change.collection is not Collection.SERIES or change.after == change.before:
             continue
-        texts = [str(record.get("text", "")) for record in (change.before, change.after) if record is not None]
-        if any(dose_of(text) is not None or is_water_change(text) for text in texts):
+        if any(_routine_matters(record, known_doses) for record in (change.before, change.after) if record is not None):
             return "It changes a routine dose or water change"
-        if change.after is not None and (reason := _added_reason(str(change.after.get("text", "")), known_doses)):
-            return reason
     return None
 
 
-def _task_reason(changes: tuple[Change, ...], today: date) -> str | None:
-    """Why a one-off task change must wait: it is dated past the plan's 28 days, where the guardrails can't see."""
-    last = (today + timedelta(days=PLAN_DAYS)).isoformat()
+def _routine_matters(record: Record, known_doses: set[Dose]) -> bool:
+    """Whether a routine is a dose, a water change, or names an amount, water or a dosed product."""
+    text = str(record.get("text", ""))
+    return dose_of(text) is not None or is_water_change(text) or _added_reason(text, known_doses) is not None
+
+
+def _task_reason(
+    changes: tuple[Change, ...], series: Mapping[str, Record], known_doses: set[Dose], today: date
+) -> str | None:
+    """Why a one-off task change must wait.
+
+    It is dated past the plan's 28 days, where the guardrails can't see, or it changes an occurrence of a routine
+    that matters: a routine's occurrences are the routine's to change.
+    """
+    last = today + timedelta(days=PLAN_DAYS)
     for change in changes:
         if change.collection is not Collection.TASKS:
             continue
-        if any(str(record.get("date", "")) > last for record in (change.before, change.after) if record is not None):
+        if any(str(record.get("date", "")) > last.isoformat() for record in (change.before, change.after) if record):
             return "It changes a task after the plan's 28 days"
+        occurrence = parse_occurrence_id(change.record_id)
+        if occurrence is None:
+            continue
+        series_id, day = occurrence
+        if day > last:
+            return "It changes a task after the plan's 28 days"
+        routine = series.get(series_id)
+        if routine is not None and _routine_matters(routine, known_doses):
+            return "It changes a routine dose or water change"
     return None
 
 

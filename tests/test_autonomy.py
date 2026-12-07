@@ -23,7 +23,7 @@ from custom_components.tankkeeper.autonomy import (
     water_change_percent,
 )
 from custom_components.tankkeeper.domain import Change, Collection, Record
-from custom_components.tankkeeper.plan import Series, Slot, Task, TaskStatus
+from custom_components.tankkeeper.plan import Series, Slot, Task, TaskStatus, occurrence_id
 
 TODAY = date(2026, 11, 26)
 
@@ -286,8 +286,9 @@ def test_text_these_checks_cant_read_waits_for_the_owner(text: str) -> None:
         (None, _series("Water change 20%")),
         (_series("Water change 20%"), _series("Water change 20%") | {"skipped": [TODAY.isoformat()]}),
         (_series("Water change 20%"), _series("Test pH")),
+        (_series("Bio-CO2 5 ml twice"), _series("Test pH")),
     ],
-    ids=["a dose", "a water change", "skips a water change", "was a water change"],
+    ids=["a dose", "a water change", "skips a water change", "was a water change", "was text the checks can't read"],
 )
 def test_a_routine_dose_or_water_change_always_waits(before: Record | None, after: Record) -> None:
     records = _records(series={} if before is None else {"s9": before})
@@ -314,3 +315,20 @@ def test_a_water_change_next_to_a_routine_one_just_past_the_window_waits() -> No
     verdict = _judge(records, _add("t9", _task("Water change 20%", days=PLAN_DAYS)))
 
     assert verdict == Ask(f"It puts water changes less than {WATER_CHANGE_GAP_DAYS} days apart")
+
+
+@pytest.mark.parametrize(
+    ("series", "days", "reason"),
+    [
+        ("Bio-CO2 3.6 ml", 1, "It changes a routine dose or water change"),
+        ("Test pH", PLAN_DAYS + 5, "It changes a task after the plan's 28 days"),
+    ],
+    ids=["of a routine dose", "after the window"],
+)
+def test_a_change_to_a_routines_occurrence_waits(series: str, days: int, reason: str) -> None:
+    records = _records(series={"s1": _series(series)})
+    task_id = occurrence_id("s1", TODAY + timedelta(days=days))
+
+    verdict = _judge(records, _add(task_id, _task(series, days=1)))
+
+    assert verdict == Ask(reason)
