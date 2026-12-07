@@ -397,8 +397,9 @@ def remove_from_series(series: Series, day: date, scope: Scope, tasks: Iterable[
             tasks=tuple((task_id, None) for task_id in stored),
             summary=remove_summary(series.occurrence(day)),
         )
+    tasks = list(tasks)
+    _refuse_pinned(series, tasks, day)
     occurrences = _occurrences(series, day, tasks)
-    _refuse_pinned(occurrences, day)
     kept = None if not series.dates(series.start, day - timedelta(days=1)) else _end_before(series, day)
     return PlanUpdate(
         series=((series.id, kept),),
@@ -422,9 +423,10 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
     if edit.every_days is not None and edit.weekdays is not None:
         raise InvalidInputError("A repeating task repeats every some days or on some weekdays, not both")
     _check_not_ended(series, day)
-    stored = _occurrences(series, day, tasks)
+    tasks = list(tasks)
     start = day if edit.day is None else edit.day
-    _refuse_pinned(stored, day, start)
+    _refuse_pinned(series, tasks, day, start)
+    stored = _occurrences(series, day, tasks)
     in_place = not series.dates(series.start, day - timedelta(days=1))
     if not in_place and start < day:
         raise InvalidInputError(
@@ -491,11 +493,13 @@ def _keeps(task: Task) -> bool:
     return task.status is not TaskStatus.OPEN or task.pinned
 
 
-def _refuse_pinned(stored: list[tuple[Task, date]], *days: date) -> None:
-    """A this-and-later change can't start on or move onto a pinned day: the owner fixed it."""
-    for task, planned in stored:
-        if planned in days and task.pinned and task.status is TaskStatus.OPEN:
-            raise InvalidInputError(f"{task.text} on {planned.isoformat()} is pinned: unpin it first")
+def _refuse_pinned(series: Series, tasks: list[Task], day: date, *onto: date) -> None:
+    """A this-and-later change can't start from a pinned occurrence or land on a day with one: the owner fixed it."""
+    for task in tasks:
+        if task.series_id != series.id or not task.pinned or task.status is not TaskStatus.OPEN:
+            continue
+        if task.id == occurrence_id(series.id, day) or task.day in (day, *onto):
+            raise InvalidInputError(f"{task.text} on {task.day.isoformat()} is pinned: unpin it first")
 
 
 def _stored_changes(stored: list[tuple[Task, date]], covering: Series | None) -> tuple[tuple[str, Task | None], ...]:

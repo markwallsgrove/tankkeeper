@@ -303,6 +303,33 @@ def test_edit_this_and_future_refuses_to_start_on_a_pinned_occurrence(day: date,
         edit_series(series, day, pinned, edit, "s2")
 
 
+@pytest.mark.parametrize(
+    ("planned", "moved_to", "day", "start"),
+    [
+        (date(2026, 12, 5), date(2026, 12, 6), date(2026, 12, 2), date(2026, 12, 6)),
+        (date(2026, 11, 29), date(2026, 12, 4), date(2026, 12, 2), date(2026, 12, 4)),
+        (date(2026, 12, 2), date(2026, 12, 10), date(2026, 12, 2), date(2026, 12, 2)),
+    ],
+)
+def test_edit_this_and_future_refuses_a_moved_pinned_occurrence(
+    planned: date, moved_to: date, day: date, start: date
+) -> None:
+    series = _every(3)
+    pinned = series.occurrence(planned).edit(now=NOW, day=moved_to, pinned=True)
+
+    with pytest.raises(InvalidInputError, match="pinned"):
+        edit_series(series, day, [pinned], TaskEdit(day=start), "s2")
+
+
+def test_edit_this_and_future_moves_onto_a_day_a_pinned_occurrence_left() -> None:
+    series = _every(3)
+    pinned = series.occurrence(date(2026, 12, 2)).edit(now=NOW, day=date(2026, 12, 10), pinned=True)
+
+    update = edit_series(series, date(2026, 11, 29), [pinned], TaskEdit(day=date(2026, 12, 2)), "s2")
+
+    assert update.tasks == ((pinned.id, replace(pinned, series_id=None)),)
+
+
 def test_edit_this_and_future_starts_on_a_done_pinned_occurrence() -> None:
     series = _every(3)
     done = replace(_done(series, date(2026, 12, 2)), pinned=True)
