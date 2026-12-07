@@ -162,7 +162,11 @@ async def test_update_task_can_mark_a_task_done(call: Caller) -> None:
 async def test_update_task_pins_and_unpins(call: Caller) -> None:
     task_id = await _task(call)
 
-    await apply(call, await call.ok("update_task", task_id=task_id, pinned=True, reason="Keep it on this day"))
+    applied = await apply(
+        call, await call.ok("update_task", task_id=task_id, pinned=True, reason="Keep it on this day")
+    )
+
+    assert dict_of(applied["history"])["summary"] == "Pin the task Water change 25% on 2026-11-26"
 
     [task] = await _plan(call)
     assert task["pinned"] is True

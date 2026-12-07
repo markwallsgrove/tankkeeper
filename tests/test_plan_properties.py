@@ -30,6 +30,7 @@ from custom_components.tankkeeper.plan import (
     summary_for,
     tasks_due,
     tasks_overdue,
+    title_for,
 )
 
 DAY = date(2026, 11, 26)
@@ -79,7 +80,7 @@ def test_title_round_trips_the_state_and_pin(tc: hegel.TestCase) -> None:
     pinned = tc.draw(gs.booleans())
     task = Task(id="t", day=DAY, slot=Slot.TASK, text=text, status=status, pinned=pinned)
 
-    assert parse_title(summary_for(task)) == (status, pinned, text)
+    assert parse_title(title_for(task)) == (status, pinned, text)
 
 
 @hegel.test

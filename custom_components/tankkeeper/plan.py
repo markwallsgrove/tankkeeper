@@ -22,6 +22,7 @@ _AMOUNT = r" [0-9.]+ ml"
 _SKIP = re.compile(r"skip\b:?\s*", re.IGNORECASE)
 _TEST = re.compile(r"\btest", re.IGNORECASE)
 PIN = "📌"
+_PIN_MARK = re.compile(f"{PIN}️?\\s*")  # Keyboards often add the emoji variation selector
 
 
 class Slot(StrEnum):
@@ -384,8 +385,8 @@ class PlanUpdate:
 def remove_from_series(series: Series, day: date, scope: Scope, tasks: Iterable[Task]) -> PlanUpdate:
     """Take one occurrence, or it and every later one, out of the plan.
 
-    Changed occurrences that are still open go too. Done ones stay as the record of what was done, and pinned
-    ones stay because the owner fixed them.
+    Changed occurrences that are still open go too. Done ones stay as the record of what was done. Pinned ones
+    after the day stay as one-off tasks, because the owner fixed them.
     """
     if scope is Scope.FUTURE:
         _check_not_ended(series, day)
@@ -399,7 +400,7 @@ def remove_from_series(series: Series, day: date, scope: Scope, tasks: Iterable[
     kept = None if not series.dates(series.start, day - timedelta(days=1)) else _end_before(series, day)
     return PlanUpdate(
         series=((series.id, kept),),
-        tasks=tuple((task.id, None) for task in _open_from(series, day, tasks)),
+        tasks=(*((task.id, None) for task in _open_from(series, day, tasks)), *_detach_pinned(series, day, tasks)),
         summary=f"Remove the repeating task {series.text} from {day.isoformat()}",
     )
 
@@ -409,7 +410,8 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
 
     From the first occurrence the series changes in place. From a later one it ends the day before, and a new
     series with new_id starts on the occurrence's day, or on edit.day. Changed occurrences still open from that day
-    take the change; days already done or pinned stay as they are.
+    take the change; days already done stay as they are. Days pinned after it keep their task: in place it still
+    overrides its occurrence, and after a split it is a one-off task.
     """
     if edit.status is not None:
         raise InvalidInputError("Mark one occurrence done at a time, not this and future ones")
@@ -433,7 +435,7 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
         every_days, weekdays = None, edit.weekdays
     else:
         every_days, weekdays = series.every_days, series.weekdays
-    kept = [] if in_place else [planned for task, planned in _occurrences(series, day, tasks) if _keeps(task)]
+    kept = [] if in_place else [planned for task, planned in _occurrences(series, day, tasks) if _keeps(task, day)]
     changed = Series(
         id=series.id if in_place else new_id,
         start=start,
@@ -455,7 +457,10 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
     )
     return PlanUpdate(
         series=changes,
-        tasks=tuple((task.id, None) for task in _open_from(series, day, tasks)),
+        tasks=(
+            *((task.id, None) for task in _open_from(series, day, tasks)),
+            *(() if in_place else _detach_pinned(series, day, tasks)),
+        ),
         summary=f"Change the repeating task {changed.text} from {start.isoformat()}",
     )
 
@@ -476,18 +481,31 @@ def _occurrences(series: Series, day: date, tasks: Iterable[Task]) -> list[tuple
     found: list[tuple[Task, date]] = []
     for task in tasks:
         parsed = parse_occurrence_id(task.id)
-        if parsed is not None and parsed[0] == series.id and parsed[1] >= day:
+        if task.series_id == series.id and parsed is not None and parsed[0] == series.id and parsed[1] >= day:
             found.append((task, parsed[1]))
     return found
 
 
-def _keeps(task: Task) -> bool:
-    """Whether a change to its series keeps the stored occurrence: it is done, or the owner pinned it."""
-    return task.status is not TaskStatus.OPEN or task.pinned
+def _keeps(task: Task, day: date) -> bool:
+    """Whether a change to its series from the day keeps the stored occurrence: it is done, or pinned after the day.
+
+    The day's own occurrence takes the change even when pinned, because the owner asked for it there.
+    """
+    planned = parse_occurrence_id(task.id)
+    return task.status is not TaskStatus.OPEN or (task.pinned and planned is not None and planned[1] > day)
 
 
 def _open_from(series: Series, day: date, tasks: Iterable[Task]) -> list[Task]:
-    return [task for task, _ in _occurrences(series, day, tasks) if not _keeps(task)]
+    return [task for task, _ in _occurrences(series, day, tasks) if not _keeps(task, day)]
+
+
+def _detach_pinned(series: Series, day: date, tasks: Iterable[Task]) -> list[tuple[str, Task]]:
+    """The open occurrences pinned after the day, as one-off tasks for when the series stops before them."""
+    return [
+        (task.id, replace(task, series_id=None))
+        for task, planned in _occurrences(series, day, tasks)
+        if task.status is TaskStatus.OPEN and task.pinned and planned > day
+    ]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -548,9 +566,15 @@ def _task_event(task: Task) -> Record:
 
 
 def summary_for(task: Task) -> str:
-    """The event title: the text, with Complete: or Skip: in front once done, and 📌 in front when pinned."""
-    title = task.text if task.status is TaskStatus.OPEN else f"{task.status.value.capitalize()}: {task.text}"
-    return f"{PIN} {title}" if task.pinned else title
+    """The text, with Complete: or Skip: in front once done, as in today's calendar."""
+    if task.status is TaskStatus.OPEN:
+        return task.text
+    return f"{task.status.value.capitalize()}: {task.text}"
+
+
+def title_for(task: Task) -> str:
+    """The event title: the summary, with 📌 in front when pinned."""
+    return f"{PIN} {summary_for(task)}" if task.pinned else summary_for(task)
 
 
 def add_summary(task: Task) -> str:
@@ -561,6 +585,11 @@ def add_summary(task: Task) -> str:
 def change_summary(task: Task) -> str:
     """The history summary for a changed task."""
     return f"Change the task {task.text} on {task.day.isoformat()}"
+
+
+def pin_summary(task: Task) -> str:
+    """The history summary for a task pinned or unpinned, and nothing else changed."""
+    return f"{'Pin' if task.pinned else 'Unpin'} the task {task.text} on {task.day.isoformat()}"
 
 
 def remove_summary(task: Task) -> str:
@@ -598,11 +627,10 @@ def parse_summary(summary: str) -> tuple[TaskStatus, str]:
 def parse_title(summary: str) -> tuple[TaskStatus, bool, str]:
     """The state, whether it is pinned and the text from an event title. 📌 may come before or after the prefix."""
     stripped = summary.strip()
-    pinned = stripped.startswith(PIN)
-    status, text = parse_summary(stripped.removeprefix(PIN))
-    if text.startswith(PIN):
-        pinned, text = True, text.removeprefix(PIN).strip()
-    return status, pinned, text
+    lead = _PIN_MARK.match(stripped)
+    status, text = parse_summary(stripped if lead is None else stripped[lead.end() :])
+    after = _PIN_MARK.match(text)
+    return status, lead is not None or after is not None, text if after is None else text[after.end() :].strip()
 
 
 def split_tasks(text: str) -> list[str]:
@@ -667,12 +695,12 @@ def parse_action(action: str) -> tuple[TaskStatus, str] | None:
 def import_tasks(
     existing: Iterable[Task], events: Iterable[PlanEvent], products: Iterable[str], new_id: Callable[[], str]
 ) -> list[Task]:
-    """Tasks from another calendar's events, keeping Complete: and Skip:. Tasks already planned are left out."""
+    """Tasks from another calendar's events, keeping Complete:, Skip: and 📌. Tasks already planned are left out."""
     names = list(products)
     seen = {(task.day, task.text.casefold()) for task in existing}
     imported: list[Task] = []
     for event in events:
-        status, text = parse_summary(event.summary)
+        status, pinned, text = parse_title(event.summary)
         for part in split_tasks(text):
             key = (event.day, part.casefold())
             if key in seen:
@@ -686,6 +714,7 @@ def import_tasks(
                     text=part,
                     status=status,
                     note=event.description,
+                    pinned=pinned,
                 )
             )
     return imported

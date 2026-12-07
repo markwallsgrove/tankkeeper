@@ -203,14 +203,33 @@ def test_remove_this_and_future_ends_the_series_and_keeps_done_tasks() -> None:
     assert update.summary == "Remove the repeating task Water change 25% from 2026-11-29"
 
 
-def test_remove_this_and_future_keeps_pinned_tasks() -> None:
+def test_remove_this_and_future_keeps_later_pinned_tasks_as_one_offs() -> None:
     series = _every(3)
     pinned = series.occurrence(date(2026, 12, 2)).edit(now=NOW, pinned=True)
     open_change = series.occurrence(date(2026, 12, 5)).edit(now=NOW, note="Use RO")
 
-    update = remove_from_series(series, date(2026, 11, 29), Scope.FUTURE, [pinned, open_change])
+    for day in (START, date(2026, 11, 29)):
+        update = remove_from_series(series, day, Scope.FUTURE, [pinned, open_change])
 
-    assert update.tasks == ((open_change.id, None),)
+        assert update.tasks == ((open_change.id, None), (pinned.id, replace(pinned, series_id=None)))
+
+
+def test_remove_this_and_future_removes_the_pinned_task_it_starts_from() -> None:
+    series = _every(3)
+    pinned = series.occurrence(date(2026, 12, 2)).edit(now=NOW, pinned=True)
+
+    update = remove_from_series(series, date(2026, 12, 2), Scope.FUTURE, [pinned])
+
+    assert update.tasks == ((pinned.id, None),)
+
+
+def test_a_one_off_pinned_task_is_no_longer_part_of_its_old_series() -> None:
+    series = _every(3)
+    one_off = replace(series.occurrence(date(2026, 12, 2)).edit(now=NOW, pinned=True), series_id=None)
+
+    update = remove_from_series(series, START, Scope.FUTURE, [one_off])
+
+    assert update.tasks == ()
 
 
 def test_remove_this_and_future_from_the_first_removes_the_series() -> None:
@@ -246,17 +265,30 @@ def test_edit_this_and_future_splits_the_series() -> None:
     assert update.summary == "Change the repeating task Water change 30% from 2026-12-02"
 
 
-def test_edit_this_and_future_keeps_pinned_tasks_as_they_are() -> None:
+def test_edit_this_and_future_keeps_later_pinned_tasks_as_they_are() -> None:
     series = _every(3)
     pinned = series.occurrence(date(2026, 12, 5)).edit(now=NOW, pinned=True)
 
     split = edit_series(series, date(2026, 12, 2), [pinned], TaskEdit(text="Water change 30%"), "s2")
     in_place = edit_series(series, START, [pinned], TaskEdit(text="Water change 30%"), "s2")
 
-    assert split.tasks == in_place.tasks == ()
+    assert split.tasks == ((pinned.id, replace(pinned, series_id=None)),)
+    assert in_place.tasks == ()
     [_, (_, changed)] = split.series
     assert changed is not None
     assert changed.skipped == (date(2026, 12, 5),)
+
+
+def test_edit_this_and_future_changes_the_pinned_task_it_starts_from() -> None:
+    series = _every(3)
+    pinned = series.occurrence(date(2026, 12, 2)).edit(now=NOW, pinned=True)
+
+    update = edit_series(series, date(2026, 12, 2), [pinned], TaskEdit(text="Water change 30%"), "s2")
+
+    assert update.tasks == ((pinned.id, None),)
+    [_, (_, changed)] = update.series
+    assert changed is not None
+    assert changed.skipped == ()
 
 
 def test_edit_this_and_future_from_the_first_changes_the_series_in_place() -> None:

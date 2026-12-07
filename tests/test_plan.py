@@ -23,6 +23,7 @@ from custom_components.tankkeeper.plan import (
     parse_time,
     parse_title,
     parse_todo_description,
+    pin_summary,
     remove_summary,
     slot_for,
     sort_tasks,
@@ -31,6 +32,7 @@ from custom_components.tankkeeper.plan import (
     tasks_due,
     tasks_open_on,
     tasks_overdue,
+    title_for,
     todo_description,
 )
 
@@ -192,10 +194,11 @@ def test_parse_summary_reads_the_state_prefix(summary: str, expected: tuple[Task
     assert parse_summary(summary) == expected
 
 
-def test_a_pinned_title_starts_with_a_pin() -> None:
+def test_a_pinned_title_starts_with_a_pin_and_its_summary_has_none() -> None:
     task = replace(_task(status=TaskStatus.COMPLETE), pinned=True)
 
-    assert summary_for(task) == "📌 Complete: Water change 25%"
+    assert title_for(task) == "📌 Complete: Water change 25%"
+    assert title_for(replace(task, pinned=False)) == summary_for(task) == "Complete: Water change 25%"
 
 
 @pytest.mark.parametrize(
@@ -206,6 +209,7 @@ def test_a_pinned_title_starts_with_a_pin() -> None:
         ("📌Skip: Water change", (TaskStatus.SKIP, True, "Water change")),
         ("Complete: 📌 Water change", (TaskStatus.COMPLETE, True, "Water change")),
         ("Water change 📌", (TaskStatus.OPEN, False, "Water change 📌")),
+        ("📌\N{VARIATION SELECTOR-16} Complete: Water change", (TaskStatus.COMPLETE, True, "Water change")),
     ],
 )
 def test_parse_title_reads_the_state_and_pin(summary: str, expected: tuple[TaskStatus, bool, str]) -> None:
@@ -369,6 +373,15 @@ def test_import_skips_tasks_already_in_the_plan() -> None:
     assert [(task.day, task.text) for task in imported] == [(DAY, "Test water")]
 
 
+def test_import_keeps_a_pin_out_of_the_text() -> None:
+    existing = [_task("old", text="Trim plants")]
+    events = [PlanEvent(day=DAY, summary="📌 Trim plants, Test water", description="")]
+
+    imported = import_tasks(existing, events, PRODUCTS, lambda: "new")
+
+    assert [(task.text, task.pinned) for task in imported] == [("Test water", True)]
+
+
 def test_edit_changes_only_the_fields_given() -> None:
     task = _task(status=TaskStatus.SKIP, note="Away", done_at="earlier")
 
@@ -393,6 +406,8 @@ def test_edit_sets_the_done_time_when_the_state_changes() -> None:
 def test_change_summaries_name_the_task_and_day() -> None:
     assert add_summary(_task()) == "Add the task Water change 25% on 2026-11-26"
     assert change_summary(_task()) == "Change the task Water change 25% on 2026-11-26"
+    assert pin_summary(replace(_task(), pinned=True)) == "Pin the task Water change 25% on 2026-11-26"
+    assert pin_summary(_task()) == "Unpin the task Water change 25% on 2026-11-26"
     assert remove_summary(_task()) == "Remove the task Water change 25% on 2026-11-26"
 
 

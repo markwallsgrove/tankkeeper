@@ -25,7 +25,7 @@ from .plan import (
     parse_title,
     slot_for,
     sort_tasks,
-    summary_for,
+    title_for,
 )
 from .service import Actor, Target
 
@@ -141,7 +141,7 @@ def _event(task: Task, reminders: Reminders) -> CalendarEvent:
     return CalendarEvent(
         start=start,
         end=start + EVENT_LENGTH,
-        summary=summary_for(task),
+        summary=title_for(task),
         description=task.note or None,
         uid=task.id,
     )
