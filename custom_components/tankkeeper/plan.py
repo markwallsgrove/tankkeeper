@@ -398,7 +398,7 @@ def remove_from_series(series: Series, day: date, scope: Scope, tasks: Iterable[
             summary=remove_summary(series.occurrence(day)),
         )
     tasks = list(tasks)
-    _refuse_pinned(series, tasks, day)
+    _refuse_pinned(series, tasks, day, day)
     occurrences = _occurrences(series, day, tasks)
     kept = None if not series.dates(series.start, day - timedelta(days=1)) else _end_before(series, day)
     return PlanUpdate(
@@ -493,12 +493,16 @@ def _keeps(task: Task) -> bool:
     return task.status is not TaskStatus.OPEN or task.pinned
 
 
-def _refuse_pinned(series: Series, tasks: list[Task], day: date, *onto: date) -> None:
-    """A this-and-later change can't start from a pinned occurrence or land on a day with one: the owner fixed it."""
+def _refuse_pinned(series: Series, tasks: list[Task], day: date, start: date) -> None:
+    """A this-and-later change from the day can't take a pinned occurrence, or move the start onto one.
+
+    The owner fixed it: that is the occurrence planned on the day or the start, or one moved onto a new start.
+    """
     for task in tasks:
-        if task.series_id != series.id or not task.pinned or task.status is not TaskStatus.OPEN:
+        parsed = parse_occurrence_id(task.id)
+        if parsed is None or parsed[0] != series.id or not task.pinned or task.status is not TaskStatus.OPEN:
             continue
-        if task.id == occurrence_id(series.id, day) or task.day in (day, *onto):
+        if parsed[1] in (day, start) or (start != day and task.day == start):
             raise InvalidInputError(f"{task.text} on {task.day.isoformat()} is pinned: unpin it first")
 
 

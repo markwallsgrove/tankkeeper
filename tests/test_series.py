@@ -309,6 +309,8 @@ def test_edit_this_and_future_refuses_to_start_on_a_pinned_occurrence(day: date,
         (date(2026, 12, 5), date(2026, 12, 6), date(2026, 12, 2), date(2026, 12, 6)),
         (date(2026, 11, 29), date(2026, 12, 4), date(2026, 12, 2), date(2026, 12, 4)),
         (date(2026, 12, 2), date(2026, 12, 10), date(2026, 12, 2), date(2026, 12, 2)),
+        (date(2026, 12, 8), date(2026, 12, 20), date(2026, 12, 2), date(2026, 12, 8)),
+        (date(2026, 12, 2), date(2026, 12, 10), date(2026, 11, 29), date(2026, 12, 2)),
     ],
 )
 def test_edit_this_and_future_refuses_a_moved_pinned_occurrence(
@@ -321,13 +323,14 @@ def test_edit_this_and_future_refuses_a_moved_pinned_occurrence(
         edit_series(series, day, [pinned], TaskEdit(day=start), "s2")
 
 
-def test_edit_this_and_future_moves_onto_a_day_a_pinned_occurrence_left() -> None:
+def test_this_and_future_ignores_an_earlier_pinned_occurrence_moved_onto_the_day() -> None:
     series = _every(3)
-    pinned = series.occurrence(date(2026, 12, 2)).edit(now=NOW, day=date(2026, 12, 10), pinned=True)
+    pinned = series.occurrence(date(2026, 11, 29)).edit(now=NOW, day=date(2026, 12, 2), pinned=True)
 
-    update = edit_series(series, date(2026, 11, 29), [pinned], TaskEdit(day=date(2026, 12, 2)), "s2")
+    removed = remove_from_series(series, date(2026, 12, 2), Scope.FUTURE, [pinned])
+    edited = edit_series(series, date(2026, 12, 2), [pinned], TaskEdit(day=date(2026, 12, 4)), "s2")
 
-    assert update.tasks == ((pinned.id, replace(pinned, series_id=None)),)
+    assert removed.tasks == edited.tasks == ()
 
 
 def test_edit_this_and_future_starts_on_a_done_pinned_occurrence() -> None:
