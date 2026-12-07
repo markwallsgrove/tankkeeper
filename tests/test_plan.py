@@ -23,7 +23,6 @@ from custom_components.tankkeeper.plan import (
     parse_time,
     parse_title,
     parse_todo_description,
-    pin_summary,
     remove_summary,
     slot_for,
     sort_tasks,
@@ -406,8 +405,12 @@ def test_edit_sets_the_done_time_when_the_state_changes() -> None:
 def test_change_summaries_name_the_task_and_day() -> None:
     assert add_summary(_task()) == "Add the task Water change 25% on 2026-11-26"
     assert change_summary(_task()) == "Change the task Water change 25% on 2026-11-26"
-    assert pin_summary(replace(_task(), pinned=True)) == "Pin the task Water change 25% on 2026-11-26"
-    assert pin_summary(_task()) == "Unpin the task Water change 25% on 2026-11-26"
+    pinned = replace(_task(), pinned=True)
+    assert change_summary(pinned, _task()) == "Pin the task Water change 25% on 2026-11-26"
+    assert change_summary(_task(), pinned) == "Unpin the task Water change 25% on 2026-11-26"
+    assert (
+        change_summary(replace(pinned, note="RO"), _task()) == "Change and pin the task Water change 25% on 2026-11-26"
+    )
     assert remove_summary(_task()) == "Remove the task Water change 25% on 2026-11-26"
 
 

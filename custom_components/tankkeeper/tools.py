@@ -1277,7 +1277,7 @@ def _log_records(service: TankkeeperService, value: JsonValue) -> list[Record]:
 
 
 async def import_plan(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
-    """Propose importing tasks from another calendar, keeping Complete: and Skip:."""
+    """Propose importing tasks from another calendar, keeping Complete:, Skip: and 📌."""
     calendar = _str(data, "calendar")
     if not calendar.startswith("calendar.") or service.hass.states.get(calendar) is None:
         raise InvalidInputError(f"No calendar {calendar}")
@@ -2363,8 +2363,9 @@ SPECS: tuple[Spec, ...] = (
         annotations=READ,
         handler=get_plan,
         description="Tasks from start to end, by day and slot time, with their state and note, the repeating tasks "
-        "and the reminder settings. An occurrence of a repeating task has a series_id and an id of the series id, @ "
-        "and its planned day. start defaults to today and end to six days later.",
+        "and the reminder settings. An occurrence of a repeating task has a series_id, and an id of the series id, @ "
+        "and its planned day; a task with such an id and no series_id is a one-off kept from an ended repeat. "
+        "start defaults to today and end to six days later.",
         schema={
             p.Optional("start", description="ISO date"): NON_EMPTY,
             p.Optional("end", description="ISO date"): NON_EMPTY,
@@ -2440,8 +2441,9 @@ SPECS: tuple[Spec, ...] = (
         annotations=PROPOSE,
         handler=remove_task,
         description="Propose taking a task out of the plan. For an occurrence of a repeating task, scope this takes "
-        "out only that one; scope future ends the repeat the day before, keeping the ones already done. Returns a "
-        "confirm code; nothing changes until tankkeeper__apply_change.",
+        "out only that one; scope future ends the repeat the day before, keeping the ones "
+        "already done and, as one-off tasks, the pinned ones after it. Returns a confirm code; "
+        "nothing changes until tankkeeper__apply_change.",
         schema={p.Required("task_id"): NON_EMPTY, **SCOPE, **REASON, **CONVERSATION},
     ),
     Spec(
@@ -2765,8 +2767,9 @@ SPECS: tuple[Spec, ...] = (
         annotations=PROPOSE,
         handler=import_plan,
         description="Propose importing tasks from another calendar entity, such as calendar.fish_tank. Titles "
-        "that start Complete: or Skip: keep that state, and a title that lists tasks split on comma and space "
-        "makes one task each. Tasks already in the plan are left out. start defaults to a week ago and end to 30 "
+        "that start Complete: or Skip: keep that state, a 📌 pins the task, and a title that lists tasks "
+        "split on comma and space makes one task each. "
+        "Tasks already in the plan are left out. start defaults to a week ago and end to 30 "
         "days ahead. Returns a confirm code; nothing changes until tankkeeper__apply_change.",
         schema={
             p.Required("calendar"): NON_EMPTY,

@@ -116,7 +116,6 @@ from .plan import (
     change_summary,
     edit_series,
     parse_occurrence_id,
-    pin_summary,
     remove_from_series,
     remove_summary,
     summary_for,
@@ -294,10 +293,7 @@ class TankkeeperService:
         )
         if changed == current:
             raise NothingToChangeError("The records already look like that")
-        summary = (
-            pin_summary(changed) if replace(changed, pinned=current.pinned) == current else change_summary(changed)
-        )
-        return [(Collection.TASKS, changed.id, changed.to_record())], summary
+        return [(Collection.TASKS, changed.id, changed.to_record())], change_summary(changed, current)
 
     def task_removal(self, task_id: str, scope: Scope) -> tuple[list[Target], str]:
         """The records that take a task, or an occurrence and every later one, out of the plan, and the summary."""

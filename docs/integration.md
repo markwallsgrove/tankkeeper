@@ -106,7 +106,7 @@ Every tool name starts with `tankkeeper__`.
 | `list_photos` | The photo checks kept, newest first, with what Claude saw. Listed only when a camera is set. |
 | `get_photo_check` | One photo check by its id, with a fresh `photo_url`. Listed only when a camera is set. |
 | `dismiss_finding` | Close an issue the camera found as not a problem. Listed only when a camera is set. |
-| `import_plan` | Propose tasks copied from another calendar, such as `calendar.fish_tank`. `Complete:` and `Skip:` titles keep their state. 7 days back to 30 days ahead by default. |
+| `import_plan` | Propose tasks copied from another calendar, such as `calendar.fish_tank`. `Complete:` and `Skip:` titles keep their state, and a 📌 pins the task. 7 days back to 30 days ahead by default. |
 
 ### Panel
 

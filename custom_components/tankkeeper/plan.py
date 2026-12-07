@@ -22,7 +22,7 @@ _AMOUNT = r" [0-9.]+ ml"
 _SKIP = re.compile(r"skip\b:?\s*", re.IGNORECASE)
 _TEST = re.compile(r"\btest", re.IGNORECASE)
 PIN = "📌"
-_PIN_MARK = re.compile(f"{PIN}️?\\s*")  # Keyboards often add the emoji variation selector
+_PIN_MARK = re.compile(f"{PIN}\N{VARIATION SELECTOR-16}?\\s*")  # Keyboards often add the selector
 
 
 class Slot(StrEnum):
@@ -400,7 +400,7 @@ def remove_from_series(series: Series, day: date, scope: Scope, tasks: Iterable[
     kept = None if not series.dates(series.start, day - timedelta(days=1)) else _end_before(series, day)
     return PlanUpdate(
         series=((series.id, kept),),
-        tasks=(*((task.id, None) for task in _open_from(series, day, tasks)), *_detach_pinned(series, day, tasks)),
+        tasks=_stored_changes(_occurrences(series, day, tasks), day, None),
         summary=f"Remove the repeating task {series.text} from {day.isoformat()}",
     )
 
@@ -410,8 +410,8 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
 
     From the first occurrence the series changes in place. From a later one it ends the day before, and a new
     series with new_id starts on the occurrence's day, or on edit.day. Changed occurrences still open from that day
-    take the change; days already done stay as they are. Days pinned after it keep their task: in place it still
-    overrides its occurrence, and after a split it is a one-off task.
+    take the change, and a pin on the occurrence's day moves to the changed one. Days already done stay as they
+    are. Days pinned after it keep their task, as a one-off task once the changed series no longer has their day.
     """
     if edit.status is not None:
         raise InvalidInputError("Mark one occurrence done at a time, not this and future ones")
@@ -435,7 +435,8 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
         every_days, weekdays = None, edit.weekdays
     else:
         every_days, weekdays = series.every_days, series.weekdays
-    kept = [] if in_place else [planned for task, planned in _occurrences(series, day, tasks) if _keeps(task, day)]
+    stored = _occurrences(series, day, tasks)
+    kept = [] if in_place else [planned for task, planned in stored if _keeps(task, planned, day)]
     changed = Series(
         id=series.id if in_place else new_id,
         start=start,
@@ -455,12 +456,15 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
     changes: tuple[tuple[str, Series | None], ...] = (
         ((series.id, changed),) if in_place else ((series.id, _end_before(series, day)), (new_id, changed))
     )
+    pinned = any(task.pinned and task.status is TaskStatus.OPEN for task, planned in stored if planned == day)
+    moved_pin = (
+        ((occurrence_id(changed.id, start), replace(changed.occurrence(start), pinned=True)),)
+        if pinned and changed.occurs_on(start)
+        else ()
+    )
     return PlanUpdate(
         series=changes,
-        tasks=(
-            *((task.id, None) for task in _open_from(series, day, tasks)),
-            *(() if in_place else _detach_pinned(series, day, tasks)),
-        ),
+        tasks=_stored_changes(stored, day, changed if in_place else None, moved_pin),
         summary=f"Change the repeating task {changed.text} from {start.isoformat()}",
     )
 
@@ -486,26 +490,32 @@ def _occurrences(series: Series, day: date, tasks: Iterable[Task]) -> list[tuple
     return found
 
 
-def _keeps(task: Task, day: date) -> bool:
+def _keeps(task: Task, planned: date, day: date) -> bool:
     """Whether a change to its series from the day keeps the stored occurrence: it is done, or pinned after the day.
 
     The day's own occurrence takes the change even when pinned, because the owner asked for it there.
     """
-    planned = parse_occurrence_id(task.id)
-    return task.status is not TaskStatus.OPEN or (task.pinned and planned is not None and planned[1] > day)
+    return task.status is not TaskStatus.OPEN or (task.pinned and planned > day)
 
 
-def _open_from(series: Series, day: date, tasks: Iterable[Task]) -> list[Task]:
-    return [task for task, _ in _occurrences(series, day, tasks) if not _keeps(task, day)]
+def _stored_changes(
+    stored: list[tuple[Task, date]],
+    day: date,
+    covering: Series | None,
+    extra: tuple[tuple[str, Task], ...] = (),
+) -> tuple[tuple[str, Task | None], ...]:
+    """The stored occurrences a change from the day removes, and the pinned ones it turns into one-off tasks.
 
-
-def _detach_pinned(series: Series, day: date, tasks: Iterable[Task]) -> list[tuple[str, Task]]:
-    """The open occurrences pinned after the day, as one-off tasks for when the series stops before them."""
-    return [
-        (task.id, replace(task, series_id=None))
-        for task, planned in _occurrences(series, day, tasks)
-        if task.status is TaskStatus.OPEN and task.pinned and planned > day
-    ]
+    Open ones go. Pinned open ones after the day stay, attached while the covering series still has their day.
+    """
+    changes: dict[str, Task | None] = {}
+    for task, planned in stored:
+        if not _keeps(task, planned, day):
+            changes[task.id] = None
+        elif task.status is TaskStatus.OPEN and (covering is None or not covering.occurs_on(planned)):
+            changes[task.id] = replace(task, series_id=None)
+    changes.update(extra)
+    return tuple(changes.items())
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -582,14 +592,15 @@ def add_summary(task: Task) -> str:
     return f"Add the task {task.text} on {task.day.isoformat()}"
 
 
-def change_summary(task: Task) -> str:
-    """The history summary for a changed task."""
-    return f"Change the task {task.text} on {task.day.isoformat()}"
-
-
-def pin_summary(task: Task) -> str:
-    """The history summary for a task pinned or unpinned, and nothing else changed."""
-    return f"{'Pin' if task.pinned else 'Unpin'} the task {task.text} on {task.day.isoformat()}"
+def change_summary(task: Task, before: Task | None = None) -> str:
+    """The history summary for a changed task, naming a pin or unpin when it was one."""
+    pin = "pin" if task.pinned else "unpin"
+    on = f"the task {task.text} on {task.day.isoformat()}"
+    if before is None or before.pinned == task.pinned:
+        return f"Change {on}"
+    if replace(task, pinned=before.pinned) == before:
+        return f"{pin.capitalize()} {on}"
+    return f"Change and {pin} {on}"
 
 
 def remove_summary(task: Task) -> str:
