@@ -457,6 +457,8 @@ describe("tankkeeper-panel", () => {
 
     await openPage(element, "plan");
     expect(findAll(element, "header tk-analyse")).toEqual([]);
+    await openPage(element, "today");
+    expect((find(element, "tk-overview") as TkOverview).result).toBeUndefined();
     history.replaceState(null, "", "/");
   });
 

@@ -36,7 +36,6 @@ import type {
 } from "../types";
 
 export const WEEK_DAYS = 7;
-export const LIGHT_DAYS = 30;
 export const CHART_DAYS = 60;
 
 /** The icon of each kind of task. */

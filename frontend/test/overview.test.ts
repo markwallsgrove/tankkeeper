@@ -259,7 +259,7 @@ describe("tk-overview", () => {
     expect(find(row, ".badge").classList.contains("worse")).toBe(true);
     expect(find(row, ".meter i").getAttribute("style")).toBe("width:75%");
     expect(findAll(row, ".sub").map(text)).toEqual([
-      "Limit 4 ppm · tested 25 Nov",
+      "Over 2 ppm · Act over 4 ppm · tested 25 Nov",
       "Change 30% of the water",
     ]);
     expect(findAll(why, "li").length).toBe(1);

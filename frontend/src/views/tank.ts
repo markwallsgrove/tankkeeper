@@ -31,9 +31,11 @@ import {
 } from "../filters";
 import { isoDate } from "../format";
 import { facts } from "../settings";
-import { LIGHT_DAYS } from "./overview";
 import "../tank-map";
 import { type MoveDetail, ZONES, zoneLabel } from "../tank-map";
+
+/** How many days of the light log the Light card charts. */
+export const LIGHT_DAYS = 30;
 import "../tk-cloud";
 import "../tk-form";
 import "../tk-history";

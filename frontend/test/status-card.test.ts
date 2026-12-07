@@ -82,6 +82,11 @@ describe("whyRows", () => {
         expect(shown.length + hidden).toBe(all.length);
         expect(shown.every((item) => all.includes(item))).toBe(true);
         if (open) expect(hidden).toBe(0);
+        const problems = all.filter((item) => item.level !== "on_course").length;
+        expect(whyRows(all, open).problems).toBe(problems);
+        expect(whyRows(all, open).toggles).toBe(
+          problems > 0 ? problems < all.length : all.length > CHECKS_SHOWN,
+        );
       }),
     );
   });
@@ -104,7 +109,12 @@ describe("whyRows", () => {
     const all = Array.from({ length: CHECKS_SHOWN + 2 }, (_, index) =>
       rule(`r${String(index)}`, "on_course"),
     );
-    expect(whyRows(all, false)).toEqual({ shown: all.slice(0, CHECKS_SHOWN), hidden: 2 });
+    expect(whyRows(all, false)).toEqual({
+      shown: all.slice(0, CHECKS_SHOWN),
+      hidden: 2,
+      problems: 0,
+      toggles: true,
+    });
   });
 });
 

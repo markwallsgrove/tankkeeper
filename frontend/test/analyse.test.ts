@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { TankkeeperApi } from "../src/api";
-import { CHANGED } from "../src/base";
 import { CAMERA } from "../src/buttons";
 import "../src/views/analyse";
 import { ANALYSED, type TkAnalyse } from "../src/views/analyse";
@@ -38,7 +37,7 @@ describe("tk-analyse", () => {
   it("is a camera pill with its label, and no notes while a check can run", async () => {
     const element = await toolbar(connection());
 
-    expect(button(element).disabled).toBe(false);
+    expect(button(element).getAttribute("aria-disabled")).toBe("false");
     expect(button(element).getAttribute("aria-label")).toBe("Analyse tank now");
     expect(text(button(element))).toBe("Analyse now");
     expect(button(element).querySelector("svg.icon path")?.getAttribute("d")).toBe(CAMERA);
@@ -58,7 +57,7 @@ describe("tk-analyse", () => {
     ] as Light[];
     const element = await toolbar(connection(off));
 
-    expect(button(element).disabled).toBe(true);
+    expect(button(element).getAttribute("aria-disabled")).toBe("true");
     expect(findAll(element, ".dot")).toHaveLength(1);
     expect(button(element).getAttribute("aria-describedby")).toBe("notes");
     expect(find(element, "#notes").getAttribute("role")).toBe("tooltip");
@@ -67,16 +66,49 @@ describe("tk-analyse", () => {
     );
   });
 
+  it("loads again on a tap while dark, and shows why it is still blocked", async () => {
+    const off = [{ ...light, state: "off" }] as Light[];
+    const conn = connection(off);
+    const element = await toolbar(conn);
+    button(element).click();
+    await settle(element);
+
+    expect(conn.types().filter((type) => type === "tankkeeper/get_light")).toHaveLength(2);
+    expect(conn.types()).not.toContain("tankkeeper/check_now");
+    expect(element.hasAttribute("open")).toBe(true);
+    element.dispatchEvent(new FocusEvent("focusout"));
+    await settle(element);
+    expect(element.open).toBe(false);
+  });
+
+  it("runs the check once a tap finds the lights on", async () => {
+    let lights = [{ ...light, state: "off" }] as Light[];
+    const conn = connection()
+      .on("get_light", () => ({ today: "2026-11-26", lights, next_change: null }))
+      .on("check_now", check);
+    const element = await toolbar(conn);
+    lights = [light];
+    button(element).click();
+    await settle(element);
+
+    expect(button(element).getAttribute("aria-disabled")).toBe("false");
+    expect(element.open).toBe(false);
+    expect(conn.types()).not.toContain("tankkeeper/check_now");
+    button(element).click();
+    await settle(element);
+    expect(conn.types()).toContain("tankkeeper/check_now");
+  });
+
   it("can check with no lights, and with one light on", async () => {
-    expect(button(await toolbar(connection([]))).disabled).toBe(false);
+    expect(button(await toolbar(connection([]))).getAttribute("aria-disabled")).toBe("false");
     const some = [{ ...light, state: "off" }, light] as Light[];
-    expect(button(await toolbar(connection(some))).disabled).toBe(false);
+    expect(button(await toolbar(connection(some))).getAttribute("aria-disabled")).toBe("false");
   });
 
   it("notes that Claude does not look while no AI task entity is set", async () => {
     const element = await toolbar(connection().on("get_claude", { ...claude, ai_task: null }));
 
-    expect(button(element).disabled).toBe(false);
+    expect(button(element).getAttribute("aria-disabled")).toBe("false");
     expect(text(find(element, "#notes .no-ai-task"))).toBe(
       "No AI task entity is set, so a check takes a photo but Claude does not look at it.",
     );
@@ -90,24 +122,22 @@ describe("tk-analyse", () => {
     );
     const element = await toolbar(conn);
     const analysed: unknown[] = [];
-    let changed = 0;
     document.body.addEventListener(ANALYSED, (event) => {
       analysed.push((event as CustomEvent).detail);
     });
-    document.body.addEventListener(CHANGED, () => (changed += 1));
     button(element).click();
     await settle(element);
 
-    expect(button(element).disabled).toBe(true);
+    expect(button(element).getAttribute("aria-disabled")).toBe("true");
     expect(text(find(element, "#notes .reason"))).toBe("A check is running.");
 
     finish(check);
     await settle(element);
 
-    expect(button(element).disabled).toBe(false);
+    expect(button(element).getAttribute("aria-disabled")).toBe("false");
     expect(findAll(element, ".pop")).toEqual([]);
     expect(analysed).toEqual([check]);
-    expect(changed).toBe(1);
+    expect(element.open).toBe(false);
   });
 
   it("notes why a check failed", async () => {
@@ -118,5 +148,9 @@ describe("tk-analyse", () => {
 
     expect(text(find(element, "#notes .error"))).toBe("Every tank light is off");
     expect(findAll(element, ".dot")).toHaveLength(1);
+    expect(element.open).toBe(true);
+    element.dispatchEvent(new MouseEvent("mouseleave"));
+    await settle(element);
+    expect(element.hasAttribute("open")).toBe(false);
   });
 });

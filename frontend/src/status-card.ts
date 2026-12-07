@@ -70,18 +70,24 @@ function betterWay(name: string, reading: RuleReading | null): Move | null {
 export function whyRows(
   rules: readonly RuleResult[],
   open: boolean,
-): { shown: RuleResult[]; hidden: number } {
+): { shown: RuleResult[]; hidden: number; problems: number; toggles: boolean } {
   const problems = rules
     .filter((rule) => rule.level !== "on_course")
     .sort((a, b) => SEVERITY[a.level] - SEVERITY[b.level]);
   const onCourse = rules.filter((rule) => rule.level === "on_course");
   if (problems.length > 0) {
+    const toggles = onCourse.length > 0;
     return open
-      ? { shown: [...problems, ...onCourse], hidden: 0 }
-      : { shown: problems, hidden: onCourse.length };
+      ? { shown: [...problems, ...onCourse], hidden: 0, problems: problems.length, toggles }
+      : { shown: problems, hidden: onCourse.length, problems: problems.length, toggles };
   }
   const shown = open ? [...rules] : rules.slice(0, CHECKS_SHOWN);
-  return { shown, hidden: rules.length - shown.length };
+  return {
+    shown,
+    hidden: rules.length - shown.length,
+    problems: 0,
+    toggles: rules.length > CHECKS_SHOWN,
+  };
 }
 
 /** How full a max limit's meter is: the value as a share of the act limit, from 0 to 1. */
@@ -116,7 +122,7 @@ function badge(mark: Move | Level, tone: string): TemplateResult {
 }
 
 function valueName(name: string): [string, string] {
-  return name in LABELS ? nameAndUnit(name as TestValue) : [name, ""];
+  return Object.hasOwn(LABELS, name) ? nameAndUnit(name as TestValue) : [name, ""];
 }
 
 /** What the newest water test changed: the status, and each value with how it moved. */
@@ -165,18 +171,15 @@ export function renderWhyPanel(
   open: boolean,
   onToggle: () => void,
 ): TemplateResult {
-  const { shown, hidden } = whyRows(rules, open);
-  const onCourse = rules.filter((rule) => rule.level === "on_course").length;
-  const problems = rules.length - onCourse;
-  const toggle =
-    hidden === 0 && !open
-      ? nothing
-      : html`<button class="more" type="button" aria-expanded=${String(open)} @click=${onToggle}>
-          ${toggleText(open, hidden, problems > 0)}
-          <svg viewBox="0 0 24 24" class=${open ? "up" : ""}>
-            ${svg`<path d=${CHEVRON} style=${STROKE}></path>`}
-          </svg>
-        </button>`;
+  const { shown, hidden, problems, toggles } = whyRows(rules, open);
+  const toggle = !toggles
+    ? nothing
+    : html`<button class="more" type="button" aria-expanded=${String(open)} @click=${onToggle}>
+        ${toggleText(open, hidden, problems > 0)}
+        <svg viewBox="0 0 24 24" class=${open ? "up" : ""}>
+          ${svg`<path d=${CHEVRON} style=${STROKE}></path>`}
+        </svg>
+      </button>`;
   return html`<div class="panel why">
     <p class="eyebrow">${level === null ? "Not checked yet" : WHY_HEADS[level]}</p>
     <p class="lead">${whyLead(rules, shown.length)}</p>
@@ -187,7 +190,7 @@ export function renderWhyPanel(
             ${shown.map((rule) => renderRule(rule))}
           </ul>`
     }
-    ${problems === 0 && rules.length <= CHECKS_SHOWN ? nothing : toggle}
+    ${toggle}
   </div>`;
 }
 
@@ -249,13 +252,16 @@ function renderRule(rule: RuleResult): TemplateResult {
 /** The limit a reading is held to, in words, with the day of its test. */
 function limitText(level: Level, reading: RuleReading): string {
   const tested = `tested ${reading.day}`;
+  const watch = withUnit(reading.watch, reading.unit);
+  const act = withUnit(reading.act, reading.unit);
   if (reading.bound === "max") {
-    const act = withUnit(reading.act, reading.unit);
-    return level === "act" ? `Over the ${act} limit · ${tested}` : `Limit ${act} · ${tested}`;
+    if (level === "on_course") return `Limit ${watch} · ${tested}`;
+    if (level === "watch") return `Over ${watch} · Act over ${act} · ${tested}`;
+    return `Over the ${act} limit · ${tested}`;
   }
-  if (level === "on_course") return `At or above ${String(reading.watch)} · ${tested}`;
-  const limit = level === "act" ? reading.act : reading.watch;
-  return `Under ${String(limit)} · ${tested}`;
+  if (level === "on_course") return `At or above ${watch} · ${tested}`;
+  if (level === "watch") return `Under ${watch} · Act under ${act} · ${tested}`;
+  return `Under ${act} · ${tested}`;
 }
 
 /** When a water test was, such as "20:38", or "20:38 on 2 Dec" before today. */

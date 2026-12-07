@@ -15,6 +15,7 @@ export class TkAnalyse extends TkView {
     claude: { state: true },
     lights: { state: true },
     narrow: { type: Boolean, reflect: true },
+    open: { type: Boolean, reflect: true },
   };
 
   static override styles = [
@@ -39,7 +40,7 @@ export class TkAnalyse extends TkView {
         font: var(--tk-type-label);
         cursor: pointer;
       }
-      button.analyse:disabled {
+      button.analyse[aria-disabled="true"] {
         color: var(--disabled-text-color, #9e9e9e);
         cursor: default;
       }
@@ -88,7 +89,8 @@ export class TkAnalyse extends TkView {
         color: var(--tk-act);
       }
       :host(:hover) .pop,
-      :host(:focus-within) .pop {
+      :host(:focus-within) .pop,
+      :host([open]) .pop {
         visibility: visible;
         opacity: 1;
       }
@@ -109,6 +111,8 @@ export class TkAnalyse extends TkView {
   declare lights: LightInfo | undefined;
   /** On a phone only the icon shows. */
   declare narrow: boolean;
+  /** Whether the notes show without hover or focus: after a tap on a blocked button, or a failed check. */
+  declare open: boolean;
 
   constructor() {
     super();
@@ -116,6 +120,9 @@ export class TkAnalyse extends TkView {
     this.claude = undefined;
     this.lights = undefined;
     this.narrow = false;
+    this.open = false;
+    this.addEventListener("mouseleave", () => (this.open = false));
+    this.addEventListener("focusout", () => (this.open = false));
   }
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
@@ -138,14 +145,24 @@ export class TkAnalyse extends TkView {
     return dark ? "Every light is off, so the camera sees nothing." : undefined;
   }
 
-  private async analyse(): Promise<void> {
+  /**
+   * Run a check. A blocked button stays focusable, so a tap on a touch screen loads again,
+   * as the lights may have come on, and shows why it is still blocked.
+   */
+  private async analyse(lights: LightInfo): Promise<void> {
+    if (this.blocked(lights) !== undefined) {
+      if (!this.busy) await this.reload();
+      this.open = this.lights !== undefined && this.blocked(this.lights) !== undefined;
+      return;
+    }
+    this.open = false;
     const done = await this.run(async (api) => {
       const check = await api.call<PhotoCheck>("check_now");
       this.dispatchEvent(
         new CustomEvent<PhotoCheck>(ANALYSED, { detail: check, bubbles: true, composed: true }),
       );
     });
-    if (done) this.changed();
+    this.open = !done;
   }
 
   override render(): TemplateResult | typeof nothing {
@@ -168,8 +185,8 @@ export class TkAnalyse extends TkView {
         type="button"
         aria-label="Analyse tank now"
         aria-describedby=${notes.length === 0 ? nothing : "notes"}
-        ?disabled=${blocked !== undefined}
-        @click=${() => void this.analyse()}
+        aria-disabled=${blocked === undefined ? "false" : "true"}
+        @click=${() => void this.analyse(lights)}
       >
         ${icon(CAMERA)}<span class="label">Analyse now</span>
         ${notes.length === 0 ? nothing : html`<span class="dot"></span>`}

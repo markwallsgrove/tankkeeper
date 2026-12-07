@@ -357,6 +357,7 @@ export class TankkeeperPanel extends LitElement {
     this.chat.api = this.api;
     if (changed.has("hass")) this.dark = this.hass?.themes?.darkMode === true;
     if (changed.has("page") && this.page !== "log") this.recordTask = undefined;
+    if (changed.has("page") && this.page !== "overview") this.analysed = undefined;
     if (changed.has("page") && this.page !== PHOTOS) {
       this.lastPage.set(areaOf(this.page).id, this.page);
     }
@@ -447,7 +448,7 @@ export class TankkeeperPanel extends LitElement {
         ${this.narrow ? html`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>` : nothing}
         <h1>TankKeeper</h1>
         ${this.narrow ? nothing : this.areas("top")}<span class="spacer"></span>${
-          areaOf(this.page) === TODAY
+          this.page === "overview"
             ? html`<tk-analyse .api=${this.api} ?narrow=${this.narrow}></tk-analyse>`
             : nothing
         }${settingsButton(this.api)}
