@@ -10,6 +10,9 @@ const TRIGGER_TEXT: Record<string, string> = {
   test: "Test",
   task: "Task",
   status: "Status change",
+  contents: "Contents change",
+  products: "Product change",
+  problem: "Light or sensor problem",
   daily: "Daily",
 };
 

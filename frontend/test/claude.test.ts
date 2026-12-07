@@ -31,7 +31,7 @@ const reviews = [
   {
     id: "r1",
     time: "2026-11-25T20:00:00+00:00",
-    triggers: ["daily"],
+    triggers: ["contents", "products", "problem", "daily"],
     level: "on_course",
     result: "On course. Every rule is inside its limits.",
     asked: false,
@@ -78,6 +78,7 @@ describe("tk-claude", () => {
       item.textContent.replace(/\s+/g, " ").trim(),
     );
     expect(items[0]).toContain("Test, Status change");
+    expect(items[1]).toContain("Contents change, Product change, Light or sensor problem, Daily");
     expect(items[0]).toContain("Watch: Ammonia 3 ppm is above the 2 ppm watch limit.");
     expect(items[0]).toContain("Claude: The cycle has started.");
     expect(items[0]).toContain("2 plan changes applied");
