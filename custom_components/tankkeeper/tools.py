@@ -2414,8 +2414,9 @@ SPECS: tuple[Spec, ...] = (
         annotations=PROPOSE,
         handler=update_task,
         description="Propose changes to a task, such as a new day, text or state. For an occurrence of a repeating "
-        "task, scope this changes only that one; scope future changes it and every later one, and is the only way "
-        "to change every_days, weekdays or until. A state or pin is for one occurrence only. The owner pins a task "
+        "task, scope this changes only that one; scope future changes it and every later one, keeps the pinned "
+        "ones, and is the only way to change every_days, weekdays or until. "
+        "A state or pin is for one occurrence only. The owner pins a task "
         "to fix it in place: leave a pinned task as it is unless the owner asks. Returns a confirm code; nothing "
         "changes until tankkeeper__apply_change.",
         schema={
