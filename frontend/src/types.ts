@@ -100,11 +100,24 @@ export type Level = "on_course" | "watch" | "act";
 
 export type Stage = "cycling" | "cycled";
 
+/** The tested value a rule judged and its limits: under a max, or at or above a min. */
+export interface RuleReading {
+  value: number;
+  unit: string;
+  watch: number;
+  act: number;
+  bound: "max" | "min";
+  /** The day of the test, such as "5 Dec". */
+  day: string;
+}
+
 export interface RuleResult {
   rule: string;
   level: Level;
   reason: string;
   action: string | null;
+  /** Only the rules that judge one tested value have a reading. */
+  reading: RuleReading | null;
 }
 
 /** One value of the newest water test, and the tank's value before it. null: never tested before. */

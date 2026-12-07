@@ -9,6 +9,7 @@ from custom_components.tankkeeper.domain import InvalidInputError, Record
 from custom_components.tankkeeper.lights import AutomationProblem, LightEvent, LightEventKind, LightStatus
 from custom_components.tankkeeper.plan import Series, Slot, Task, TaskStatus
 from custom_components.tankkeeper.rules import (
+    Bound,
     CheckIn,
     Facts,
     Level,
@@ -16,6 +17,7 @@ from custom_components.tankkeeper.rules import (
     Reading,
     Rule,
     RuleChange,
+    RuleReading,
     RuleResult,
     RuleSettings,
     Stage,
@@ -89,6 +91,7 @@ def test_the_newest_reading_counts_and_tap_readings_never_do() -> None:
         level=Level.ON_COURSE,
         reason="Ammonia 0.5 ppm on 25 Nov is inside the 2 ppm limit.",
         action=None,
+        reading=RuleReading(value=0.5, unit="ppm", watch=2, act=4, bound=Bound.MAX, day="25 Nov"),
     )
 
 
@@ -475,6 +478,7 @@ def test_status_json() -> None:
                 "level": "watch",
                 "reason": "Ammonia 3 ppm on 25 Nov is above the 2 ppm watch limit.",
                 "action": "Test again within 2 days. Above 4 ppm, change water to bring it down.",
+                "reading": {"value": 3, "unit": "ppm", "watch": 2, "act": 4, "bound": "max", "day": "25 Nov"},
             }
         ],
     }
@@ -482,6 +486,31 @@ def test_status_json() -> None:
         "Ammonia 3 ppm on 25 Nov is above the 2 ppm watch limit. "
         "Test again within 2 days. Above 4 ppm, change water to bring it down."
     )
+
+
+@pytest.mark.parametrize("value", [0.5, 3, 5])
+def test_nitrogen_results_carry_the_reading_and_its_limits(value: float) -> None:
+    result = _result(evaluate(_facts(_test(1, nitrite=value)), RuleSettings()), Rule.NITRITE)
+
+    assert result is not None
+    assert result.reading == RuleReading(value=value, unit="ppm", watch=2, act=4, bound=Bound.MAX, day="25 Nov")
+
+
+def test_ph_result_carries_a_minimum() -> None:
+    result = _result(evaluate(_facts(_test(1, ph=7.2), stage=Stage.CYCLING), RuleSettings()), Rule.PH)
+
+    assert result is not None
+    assert result.reading == RuleReading(value=7.2, unit="", watch=7, act=6.5, bound=Bound.MIN, day="25 Nov")
+
+
+def test_rules_without_one_tested_value_have_no_reading() -> None:
+    facts = _facts(_test(7, ammonia=2, nitrite=0), _test(0, ammonia=2, nitrite=0), stage=Stage.CYCLING)
+
+    result = _result(evaluate(facts, RuleSettings()), Rule.CYCLE_STALLED)
+
+    assert result is not None
+    assert result.reading is None
+    assert result.to_json()["reading"] is None
 
 
 def test_settings_change_the_limits() -> None:

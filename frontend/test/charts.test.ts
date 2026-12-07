@@ -328,8 +328,8 @@ describe("lightRows", () => {
 
 describe("trendTiles", () => {
   const rules: RuleResult[] = [
-    { rule: "ammonia", level: "watch", reason: "", action: null },
-    { rule: "ph", level: "on_course", reason: "", action: null },
+    { rule: "ammonia", level: "watch", reason: "", action: null, reading: null },
+    { rule: "ph", level: "on_course", reason: "", action: null, reading: null },
   ];
   const settings = { nitrogen_watch: 2, nitrogen_act: 4, ph_watch: 7, ph_act: 6.4 };
 
@@ -357,7 +357,9 @@ describe("trendTiles", () => {
   });
 
   it("shows the Act limit when the value is at Act", () => {
-    const act = [{ rule: "ammonia", level: "act" as const, reason: "", action: null }];
+    const act = [
+      { rule: "ammonia", level: "act" as const, reason: "", action: null, reading: null },
+    ];
 
     expect(trendTiles(log, act, settings).find((tile) => tile.key === "ammonia")?.limit).toBe(
       "Act over 4",

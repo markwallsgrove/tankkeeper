@@ -12,7 +12,8 @@ import { CHAT, GALLERY, PAGE, type ChatStart } from "./base";
 import { icon } from "./buttons";
 import { settingsButton } from "./settings";
 import { tokens } from "./tokens";
-import type { HomeAssistant, PanelInfo, Route } from "./types";
+import type { HomeAssistant, PanelInfo, PhotoCheck, Route } from "./types";
+import { ANALYSED } from "./views/analyse";
 import "./views/chat";
 import type { TkChat } from "./views/chat";
 import "./views/claude";
@@ -116,6 +117,7 @@ export class TankkeeperPanel extends LitElement {
     recordTask: { state: true },
     api: { state: true },
     dark: { type: Boolean, reflect: true },
+    analysed: { state: true },
   };
 
   static override styles = [
@@ -276,6 +278,8 @@ export class TankkeeperPanel extends LitElement {
   declare recordTask: RecordRequest | undefined;
   declare api: TankkeeperApi | undefined;
   declare dark: boolean;
+  /** The check Analyse tank now last ran, which the Overview shows. */
+  declare analysed: PhotoCheck | undefined;
 
   constructor() {
     super();
@@ -290,6 +294,9 @@ export class TankkeeperPanel extends LitElement {
       const page = (event as CustomEvent<string>).detail;
       if (AREAS.some((area) => area.pages.some(([id]) => id === page))) this.page = page;
     });
+    this.addEventListener(ANALYSED, (event) => {
+      this.analysed = (event as CustomEvent<PhotoCheck>).detail;
+    });
     this.addEventListener(GALLERY, (event) => {
       void this.openGallery((event as CustomEvent<boolean>).detail);
     });
@@ -297,6 +304,7 @@ export class TankkeeperPanel extends LitElement {
     this.recordTask = undefined;
     this.api = undefined;
     this.dark = false;
+    this.analysed = undefined;
   }
 
   /** The page last open in each area, so going back to an area opens it again. The gallery is never kept, so Today leaves it. */
@@ -349,6 +357,7 @@ export class TankkeeperPanel extends LitElement {
     this.chat.api = this.api;
     if (changed.has("hass")) this.dark = this.hass?.themes?.darkMode === true;
     if (changed.has("page") && this.page !== "log") this.recordTask = undefined;
+    if (changed.has("page") && this.page !== "overview") this.analysed = undefined;
     if (changed.has("page") && this.page !== PHOTOS) {
       this.lastPage.set(areaOf(this.page).id, this.page);
     }
@@ -388,7 +397,7 @@ export class TankkeeperPanel extends LitElement {
       case "notes":
         return html`${keyed(this.page, html`<tk-records .api=${this.api} .kind=${this.page}></tk-records>`)}`;
       default:
-        return html`<tk-overview .api=${this.api}></tk-overview>`;
+        return html`<tk-overview .api=${this.api} .result=${this.analysed}></tk-overview>`;
     }
   }
 
@@ -438,8 +447,11 @@ export class TankkeeperPanel extends LitElement {
       <header>
         ${this.narrow ? html`<ha-menu-button .hass=${this.hass} .narrow=${this.narrow}></ha-menu-button>` : nothing}
         <h1>TankKeeper</h1>
-        ${this.narrow ? nothing : this.areas("top")}<span class="spacer"></span
-        >${settingsButton(this.api)}
+        ${this.narrow ? nothing : this.areas("top")}<span class="spacer"></span>${
+          this.page === "overview"
+            ? html`<tk-analyse .api=${this.api} ?narrow=${this.narrow}></tk-analyse>`
+            : nothing
+        }${settingsButton(this.api)}
       </header>
       ${this.pages()}
       <main data-page=${this.page}>${this.view()}</main>

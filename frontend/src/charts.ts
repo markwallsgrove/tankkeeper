@@ -68,6 +68,12 @@ export const LABELS: Record<TestValue, string> = {
   temperature_c: "Temperature (°C)",
 };
 
+/** A test value's name and unit apart, such as ["Ammonia", "ppm"]. pH has no unit. */
+export function nameAndUnit(key: TestValue): [string, string] {
+  const [name = "", unit = ""] = LABELS[key].split(/ \((.*)\)$/);
+  return [name, unit];
+}
+
 /** The test values in the order they are charted. */
 const TEST_VALUES: TestValue[] = [
   "ammonia",
@@ -260,7 +266,7 @@ export function trendTiles(
     const { points } = series(log, key, "Tank", "tank");
     const last = points.at(-1);
     if (last === undefined) return [];
-    const [name = "", unit = ""] = LABELS[key].split(/ \((.*)\)$/);
+    const [name, unit] = nameAndUnit(key);
     const level = rules.find((rule) => rule.rule === key)?.level ?? null;
     return [
       {

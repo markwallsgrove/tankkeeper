@@ -31,7 +31,6 @@ import {
 } from "../filters";
 import { isoDate } from "../format";
 import { facts } from "../settings";
-import { LIGHT_DAYS } from "./overview";
 import "../tank-map";
 import { type MoveDetail, ZONES, zoneLabel } from "../tank-map";
 import "../tk-cloud";
@@ -55,6 +54,9 @@ import type {
   TankInfo,
   Values,
 } from "../types";
+
+/** How many days of the light log the Light card charts. */
+const LIGHT_DAYS = 30;
 
 const STAGES: Record<string, string> = { cycling: "Cycling", cycled: "Cycled" };
 

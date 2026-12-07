@@ -1,8 +1,8 @@
 import { mdiCheckboxMarkedCircleOutline } from "@mdi/js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TankkeeperApi } from "../src/api";
-import { CHANGED, CHAT } from "../src/base";
-import { CAMERA, CHAT as CHAT_ICON, CHECK, CLOSE, DOSE, TEST } from "../src/buttons";
+import { CHAT } from "../src/base";
+import { CHAT as CHAT_ICON, CHECK, CLOSE, DOSE, TEST } from "../src/buttons";
 import "../src/views/overview";
 import type { TkOverview } from "../src/views/overview";
 import type { CameraInfo, CareItem, ClaudeSettings, Light, PhotoCheck } from "../src/types";
@@ -18,8 +18,9 @@ const status = {
       level: "watch",
       reason: "Ammonia 3 ppm is over 2 ppm",
       action: "Change 30% of the water",
+      reading: { value: 3, unit: "ppm", watch: 2, act: 4, bound: "max", day: "25 Nov" },
     },
-    { rule: "nitrite", level: "on_course", reason: "Nitrite 0 ppm", action: null },
+    { rule: "nitrite", level: "on_course", reason: "Nitrite 0 ppm", action: null, reading: null },
   ],
   check_in: null,
   stage: "cycling",
@@ -206,13 +207,11 @@ describe("tk-overview", () => {
     const element = await view(conn);
 
     expect(conn.last("get_plan").args).toEqual({ start: "2026-11-26", end: "2026-12-03" });
-    expect(conn.last("get_light").args).toEqual({ days: 30 });
     expect(conn.last("list_proposals").args).toEqual({ state: "pending" });
     expect(conn.last("get_log").args).toEqual({ kind: "test", since: "2026-09-27", limit: 500 });
 
     const statusText = text(find(element, "#status"));
-    expect(statusText).toContain("Watch");
-    expect(text(find(element, "#status .day"))).toContain("Cycling");
+    expect(statusText).toContain("Why it needs watching");
     expect(statusText).toContain("Change 30% of the water");
     expect(findAll(element, "#today li").length).toBe(2);
     expect(icons(find(element, "#today"))).toEqual([]);
@@ -243,21 +242,79 @@ describe("tk-overview", () => {
     expect(findAll(element, "tk-camera").length).toBe(1);
   });
 
-  it("leads with the status card, tinted by its level, with the day in its head", async () => {
+  it("leads with the status card, tinted by its level, with the problems first", async () => {
     const element = await view(connection());
 
     expect(findAll(element, "section")[0]?.id).toBe("status");
     expect(findAll(element, ".page-head")).toEqual([]);
     const card = find(element, "#status");
-    expect(text(find(card, ".head .day"))).toBe("Thursday 26 Nov · Cycling");
     expect(card.classList.contains("watch")).toBe(true);
-    expect(text(find(card, ".level"))).toBe("Watch");
-    expect(text(find(card, ".checked"))).toMatch(/^Checked /);
-    expect(text(card)).toContain("Ammonia 3 ppm is over 2 ppm");
-    expect(text(card)).not.toContain("Nitrite 0 ppm");
+    expect(findAll(card, ".head, .level, .checked, .day")).toEqual([]);
+    const why = find(card, ".why");
+    expect(text(find(why, ".eyebrow"))).toBe("Why it needs watching");
+    expect(text(find(why, ".lead"))).toBe("1 check is close to its limit.");
+    const row = find(why, "li[data-rule=ammonia]");
+    expect(text(find(row, ".name"))).toBe("Ammonia");
+    expect(text(find(row, ".val"))).toBe("3 ppm");
+    expect(find(row, ".badge").classList.contains("worse")).toBe(true);
+    expect(find(row, ".meter i").getAttribute("style")).toBe("width:75%");
+    expect(findAll(row, ".sub").map(text)).toEqual([
+      "Over 2 ppm · Act over 4 ppm · tested 25 Nov",
+      "Change 30% of the water",
+    ]);
+    expect(findAll(why, "li").length).toBe(1);
   });
 
-  it("acknowledges the newest water test and shows what it changed", async () => {
+  it("shows the checks on course on asking, and hides them again", async () => {
+    const element = await view(connection());
+
+    const more = find(element, "#status .why button.more");
+    expect(text(more)).toBe("Show 1 check on course");
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    more.click();
+    await settle(element);
+    expect(findAll(element, "#status .why li").map((row) => row.getAttribute("data-rule"))).toEqual(
+      ["ammonia", "nitrite"],
+    );
+    expect(text(find(element, "#status .why li[data-rule=nitrite] .sub"))).toBe("Nitrite 0 ppm");
+    expect(text(find(element, "#status .why button.more"))).toBe("Hide checks on course");
+    find(element, "#status .why button.more").click();
+    await settle(element);
+    expect(findAll(element, "#status .why li").length).toBe(1);
+  });
+
+  it("puts the worst problem first and counts what failed", async () => {
+    const element = await view(
+      connection().on("get_status", {
+        ...status,
+        status: "act",
+        rules: [
+          ...status.rules,
+          {
+            rule: "ph",
+            level: "act",
+            reason: "pH 6.2 on 25 Nov is under 6.5.",
+            action: "Change 20-25% of the water.",
+            reading: { value: 6.2, unit: "", watch: 7, act: 6.5, bound: "min", day: "25 Nov" },
+          },
+        ],
+      }),
+    );
+
+    const why = find(element, "#status .why");
+    expect(text(find(why, ".eyebrow"))).toBe("Why you need to act");
+    expect(text(find(why, ".lead"))).toBe("1 check failed, 1 is close.");
+    expect(findAll(why, "li").map((row) => row.getAttribute("data-rule"))).toEqual([
+      "ph",
+      "ammonia",
+    ]);
+    const ph = find(why, "li[data-rule=ph]");
+    expect(find(ph, ".badge").classList.contains("outside")).toBe(true);
+    expect(findAll(ph, ".meter")).toEqual([]);
+    expect(text(find(ph, ".sub"))).toBe("Under 6.5 · tested 25 Nov");
+  });
+
+  it("acknowledges the newest water test and shows how each value moved", async () => {
     const element = await view(
       connection().on("get_status", {
         ...status,
@@ -268,6 +325,7 @@ describe("tk-overview", () => {
             level: "on_course",
             reason: "pH 7 on 26 Nov is at or above 7.",
             action: null,
+            reading: { value: 7, unit: "", watch: 7, act: 6.5, bound: "min", day: "26 Nov" },
           },
         ],
         check_in: {
@@ -277,26 +335,38 @@ describe("tk-overview", () => {
           values: [
             { name: "ph", before: 6.5, after: 7 },
             { name: "nitrate", before: null, after: 10 },
+            { name: "ammonia", before: 0.5, after: 1 },
+            { name: "kh", before: 4, after: 4 },
           ],
-          rules: [
-            {
-              rule: "ph",
-              before: "watch",
-              after: "on_course",
-              reason: "pH 7 on 26 Nov is at or above 7.",
-            },
-          ],
+          rules: [],
         },
       }),
     );
 
     const block = find(element, "#status .check-in");
-    expect(text(find(block, ".muted"))).toBe("Since your water test at 20:38 on 24 Nov");
-    expect(text(block)).toContain("The status went from Watch to On course.");
-    expect(findAll(block, ".values dt").map(text)).toEqual(["pH", "Nitrate (mg/l)"]);
-    expect(findAll(block, ".values dd").map(text)).toEqual(["6.5 → 7", "10 first test"]);
-    expect(findAll(block, ".changes .chip").map(text)).toEqual(["Watch", "On course"]);
-    expect(text(find(element, "#status .why"))).toBe("pH 7 on 26 Nov is at or above 7.");
+    expect(text(find(block, ".eyebrow"))).toBe("Since your water test at 20:38 on 24 Nov");
+    expect(text(find(block, ".lead"))).toBe("The status changed from Watch to On course.");
+    expect(find(block, ".lead .lvl").classList.contains("on_course")).toBe(true);
+    const rows = findAll(block, "li.check");
+    expect(rows.map((row) => text(find(row, ".name")))).toEqual(["pH", "Nitrate", "Ammonia", "KH"]);
+    expect(rows.map((row) => text(find(row, ".val")))).toEqual(["7", "10 mg/l", "1 ppm", "4 dKH"]);
+    expect(rows.map((row) => text(find(row, ".sub")))).toEqual([
+      "Up from 6.5",
+      "First test",
+      "Up from 0.5 ppm",
+      "No change",
+    ]);
+    expect(rows.map((row) => find(row, ".badge").classList[1])).toEqual([
+      "better",
+      "steady",
+      "worse",
+      "steady",
+    ]);
+    expect(text(find(block, ".key"))).toBe("Better Steady Worse, inside limit Outside limit");
+    const why = find(element, "#status .why");
+    expect(text(find(why, ".eyebrow"))).toBe("Why it is on course");
+    expect(text(find(why, ".lead"))).toBe("All 1 check passes.");
+    expect(text(find(why, "li .sub"))).toBe("At or above 7 · tested 26 Nov");
   });
 
   it("says when a water test left the status as it was", async () => {
@@ -313,41 +383,50 @@ describe("tk-overview", () => {
       }),
     );
 
-    const block = find(element, "#status .check-in");
-    expect(text(block)).toContain("The status stayed Watch.");
-    expect(findAll(block, ".changes .chip").map(text)).toEqual(["No result", "Watch"]);
-    expect(findAll(element, "#status .why li").length).toBe(1);
+    expect(text(find(element, "#status .check-in .lead"))).toBe("The status stayed Watch.");
   });
 
-  it("lists the first on-course reasons, and the rest on asking", async () => {
+  it("lists the first checks on course, and the rest on asking", async () => {
     const reasons = ["Ammonia ok", "Nitrite ok", "pH ok", "Cycle ok", "Tests ok", "Doses ok"];
     const element = await view(
       connection().on("get_status", {
         ...status,
         status: "on_course",
-        rules: reasons.map((reason) => ({ rule: "ph", level: "on_course", reason, action: null })),
+        rules: reasons.map((reason) => ({
+          rule: "ph",
+          level: "on_course",
+          reason,
+          action: null,
+          reading: null,
+        })),
       }),
     );
 
-    expect(findAll(element, "#status .why li").map(text)).toEqual([
-      ...reasons.slice(0, 4),
-      "+ 2 more on course",
-    ]);
+    expect(findAll(element, "#status .why li .sub").map(text)).toEqual(reasons.slice(0, 4));
+    expect(text(find(element, "#status .why .lead"))).toBe("4 of 6 checks shown, all passing.");
+    expect(text(find(element, "#status .why button.more"))).toBe("Show 2 more checks");
     find(element, "#status .why button.more").click();
     await settle(element);
-    expect(findAll(element, "#status .why li").map(text)).toEqual(reasons);
+    expect(findAll(element, "#status .why li .sub").map(text)).toEqual(reasons);
+    expect(text(find(element, "#status .why button.more"))).toBe("Show fewer checks");
   });
 
   it("shows a status that was never checked without a tint", async () => {
     const element = await view(
-      connection().on("get_status", { ...status, status: null, checked: null, stage: null }),
+      connection().on("get_status", {
+        ...status,
+        status: null,
+        checked: null,
+        stage: null,
+        rules: [],
+      }),
     );
 
     const card = find(element, "#status");
     expect([...card.classList]).toEqual(["status"]);
-    expect(text(find(card, ".level"))).toBe("Not checked yet");
-    expect(findAll(card, ".checked")).toEqual([]);
-    expect(text(find(element, "#status .day"))).toBe("Thursday 26 Nov");
+    expect(text(find(card, ".eyebrow"))).toBe("Not checked yet");
+    expect(text(find(card, ".lead"))).toBe("No check has a result yet.");
+    expect(findAll(card, "button.more, .check-in")).toEqual([]);
   });
 
   it("gives each task an icon for its kind and counts today's tasks", async () => {
@@ -827,13 +906,14 @@ describe("tk-overview", () => {
       .on("get_status", {
         ...status,
         stage: "cycled",
-        rules: [{ rule: "test", level: "act", reason: "No test for 4 days", action: null }],
+        rules: [
+          { rule: "test", level: "act", reason: "No test for 4 days", action: null, reading: null },
+        ],
       });
     const element = await view(conn);
     expect(text(find(element, "#today"))).toContain("Test water skip");
     expect(text(find(element, "#week"))).toBe("Next 7 days Sat 28 Trim plants");
-    expect(text(find(element, "#status"))).toContain("Act No test for 4 days");
-    expect(text(find(element, "#status .day"))).toContain("Cycled");
+    expect(text(find(element, "#status li[data-rule=test]"))).toBe("test No test for 4 days");
   });
 
   it("shows why it cannot load", async () => {
@@ -851,97 +931,53 @@ describe("tk-overview", () => {
     expect(find(element, ".error").textContent).toBe("Already decided");
   });
 
-  describe("Analyse tank now", () => {
-    const withCamera = (lights: Light[] = [light]): FakeConnection =>
-      connection(lights).on("get_camera", { ...camera, camera: "camera.tank" });
-
-    function analyse(element: TkOverview): HTMLButtonElement {
-      return find(element, "#analyse button.analyse") as HTMLButtonElement;
+  describe("the check from the toolbar", () => {
+    async function analysed(found: PhotoCheck): Promise<TkOverview> {
+      const element = await view(connection());
+      element.result = found;
+      await settle(element);
+      return element;
     }
 
-    it("is hidden while no camera is set", async () => {
-      const element = await view(connection());
-      expect(findAll(element, "#analyse")).toEqual([]);
+    it("shows nothing before a check", async () => {
+      expect(findAll(await view(connection()), "#result")).toEqual([]);
     });
 
-    it("sits beside the day, with an icon and no cost text", async () => {
-      const element = await view(withCamera());
-      const button = analyse(element);
-      expect(button.disabled).toBe(false);
-      expect(button.textContent.trim()).toBe("Analyse tank now");
-      expect(button.querySelector("svg.icon path")?.getAttribute("d")).toBe(CAMERA);
-      expect(findAll(element, "#status .head #analyse button.analyse")).toHaveLength(1);
-      expect(text(element)).not.toContain("paid Anthropic API");
-      expect(findAll(element, "#analyse .reason, #analyse .no-ai-task")).toEqual([]);
-    });
-
-    it("is disabled, with the reason, while every light is off", async () => {
-      const off = [
-        { ...light, state: "off" },
-        { ...light, id: "light2", state: null },
-      ];
-      const element = await view(withCamera(off));
-      expect(analyse(element).disabled).toBe(true);
-      expect(find(element, "#analyse .reason").textContent).toBe(
-        "Every light is off, so the camera sees nothing.",
-      );
-    });
-
-    it("can check with no lights, and with one light on", async () => {
-      expect(analyse(await view(withCamera([]))).disabled).toBe(false);
-      const element = await view(withCamera([{ ...light, state: "off" }, light]));
-      expect(analyse(element).disabled).toBe(false);
-    });
-
-    it("is disabled, with the reason, while a check runs, then shows the result", async () => {
-      let finish: (value: PhotoCheck) => void = () => undefined;
-      const conn = withCamera().on(
-        "check_now",
-        () => new Promise<PhotoCheck>((resolve) => (finish = resolve)),
-      );
+    it("shows what the check found, and loads again", async () => {
+      const conn = connection();
       const element = await view(conn);
-      let changed = 0;
-      element.addEventListener(CHANGED, () => (changed += 1));
-      analyse(element).click();
+      const loads = conn.sent.filter((message) => message.type === "tankkeeper/get_status").length;
+      element.result = check;
       await settle(element);
 
-      expect(analyse(element).disabled).toBe(true);
-      expect(find(element, "#analyse .reason").textContent).toBe("A check is running.");
-      expect(findAll(element, "#result")).toEqual([]);
-
-      finish(check);
-      await settle(element);
-
-      expect(analyse(element).disabled).toBe(false);
-      expect(findAll(element, "#analyse .reason")).toEqual([]);
       const result = text(find(element, "#result"));
       expect(result).toContain("Issue found");
       expect(result).toContain("Brown film on the plant leaves.");
       expect(result).toContain("Suggested: Wipe the leaves and dose less.");
-      expect(changed).toBe(1);
+      expect(conn.sent.filter((message) => message.type === "tankkeeper/get_status").length).toBe(
+        loads + 1,
+      );
     });
 
     it("says when Claude found no issue, and why Claude did not look", async () => {
-      const quiet = { ...check, issue: false, suggestion: null, summary: "All clear." };
-      const element = await view(withCamera().on("check_now", quiet));
-      analyse(element).click();
-      await settle(element);
-      expect(text(find(element, "#result"))).toContain("No issue found");
-      expect(text(find(element, "#result"))).not.toContain("Suggested");
+      const quiet = await analysed({
+        ...check,
+        issue: false,
+        suggestion: null,
+        summary: "All clear.",
+      });
+      expect(text(find(quiet, "#result"))).toContain("No issue found");
+      expect(text(find(quiet, "#result"))).not.toContain("Suggested");
 
-      const unasked = {
+      const unasked = await analysed({
         ...check,
         asked: false,
         issue: false,
         summary: null,
         suggestion: null,
         note: "No comment: the daily cap of 5 is reached.",
-      };
-      element.api = new TankkeeperApi(withCamera().on("check_now", unasked));
-      await settle(element);
-      analyse(element).click();
-      await settle(element);
-      const result = text(find(element, "#result"));
+      });
+      const result = text(find(unasked, "#result"));
       expect(result).toContain("No comment: the daily cap of 5 is reached.");
       expect(result).not.toContain("issue found");
     });
@@ -951,9 +987,7 @@ describe("tk-overview", () => {
       vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
         scrolled.push(this);
       });
-      const element = await view(withCamera().on("check_now", check));
-      analyse(element).click();
-      await settle(element);
+      const element = await analysed(check);
 
       const link = find(element, "#result a.camera-link");
       expect(link.textContent).toBe("See it in the Camera section");
@@ -963,23 +997,6 @@ describe("tk-overview", () => {
       expect(click.defaultPrevented).toBe(true);
       expect(scrolled.map((item) => item.tagName)).toEqual(["TK-CAMERA"]);
       vi.restoreAllMocks();
-    });
-
-    it("says when no AI task entity is set", async () => {
-      const element = await view(withCamera().on("get_claude", { ...claude, ai_task: null }));
-      expect(analyse(element).disabled).toBe(false);
-      expect(text(find(element, "#analyse .no-ai-task"))).toBe(
-        "No AI task entity is set, so a check takes a photo but Claude does not look at it.",
-      );
-    });
-
-    it("shows why a check failed", async () => {
-      const conn = withCamera().fail("check_now", "lights_off", "Every tank light is off");
-      const element = await view(conn);
-      analyse(element).click();
-      await settle(element);
-      expect(find(element, ".error").textContent).toBe("Every tank light is off");
-      expect(findAll(element, "#result")).toEqual([]);
     });
   });
 });

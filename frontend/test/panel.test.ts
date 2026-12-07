@@ -4,6 +4,9 @@ import type { TankkeeperPanel } from "../src/tankkeeper-panel";
 import { PAGE, openChat, openGallery, openPage as askForPage } from "../src/base";
 import type { TkChat } from "../src/views/chat";
 import type { TkLog } from "../src/views/log";
+import { ANALYSED } from "../src/views/analyse";
+import type { TkOverview } from "../src/views/overview";
+import type { PhotoCheck } from "../src/types";
 import { FakeConnection, find, findAll, hassWith, mount, settle } from "./fake";
 
 async function panelAt(address: string): Promise<TankkeeperPanel> {
@@ -426,6 +429,48 @@ describe("tankkeeper-panel", () => {
 
     window.removeEventListener("location-changed", listen);
     expect(seen.at(-1)).toBe("/config/integrations/integration/tankkeeper#config_entry=entry1");
+    history.replaceState(null, "", "/");
+  });
+
+  it("puts Analyse now before the cog on Today, and hands its check to the overview", async () => {
+    const element = await panelAt("/tankkeeper");
+
+    const tools = findAll(element, "header > tk-analyse, header > ha-icon-button.settings");
+    expect(tools.map((tool) => tool.tagName.toLowerCase())).toEqual([
+      "tk-analyse",
+      "ha-icon-button",
+    ]);
+    const check = {
+      id: "c9",
+      time: "2026-11-26T10:00:00+00:00",
+      asked: false,
+      issue: false,
+      summary: null,
+      suggestion: null,
+      note: "No comment: the daily cap of 5 is reached.",
+    } as PhotoCheck;
+    tools[0]?.dispatchEvent(
+      new CustomEvent(ANALYSED, { detail: check, bubbles: true, composed: true }),
+    );
+    await settle(element);
+    expect((find(element, "tk-overview") as TkOverview).result).toBe(check);
+
+    await openPage(element, "plan");
+    expect(findAll(element, "header tk-analyse")).toEqual([]);
+    await openPage(element, "today");
+    expect((find(element, "tk-overview") as TkOverview).result).toBeUndefined();
+    history.replaceState(null, "", "/");
+  });
+
+  it("shows Analyse now as an icon on a phone", async () => {
+    history.replaceState(null, "", "/tankkeeper");
+    const element = mount<TankkeeperPanel>("tankkeeper-panel", {
+      hass: hassWith(connection()),
+      narrow: true,
+    });
+    await settle(element);
+
+    expect(find(element, "header tk-analyse").hasAttribute("narrow")).toBe(true);
     history.replaceState(null, "", "/");
   });
 
