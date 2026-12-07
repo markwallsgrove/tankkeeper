@@ -271,7 +271,14 @@ def test_judging_leaves_the_records_as_they_were(tc: hegel.TestCase) -> None:
 
 @pytest.mark.parametrize(
     "text",
-    ["Bio-CO2 5 ml twice", "Water-change 50%", "Change 50% of the water", "Double dose", "Bio-CO2 top-up"],
+    [
+        "Bio-CO2 5 ml twice",
+        "Water-change 50%",
+        "Do a water change 20% now",
+        "Change 50% of the water",
+        "Double dose",
+        "Bio-CO2 top-up",
+    ],
 )
 def test_text_these_checks_cant_read_waits_for_the_owner(text: str) -> None:
     records = _records({"t2": _task("Bio-CO2 3.6 ml", days=1)})
@@ -332,3 +339,10 @@ def test_a_change_to_a_routines_occurrence_waits(series: str, days: int, reason:
     verdict = _judge(records, _add(task_id, _task(series, days=1)))
 
     assert verdict == Ask(reason)
+
+
+def test_a_change_to_an_occurrence_of_a_routine_test_applies_itself() -> None:
+    records = _records(series={"s1": _series("Test pH")})
+    task_id = occurrence_id("s1", TODAY + timedelta(days=1))
+
+    assert _judge(records, _add(task_id, _task("Test pH", days=2))) == Auto()

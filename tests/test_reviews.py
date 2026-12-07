@@ -15,7 +15,7 @@ from custom_components.tankkeeper import reviewer
 from custom_components.tankkeeper.reminders import ACTION_EVENT
 from custom_components.tankkeeper.reviewer import API_PROMPT, COMMENT, DELAY_SECONDS, MAX_TOOL_CALLS, UNDO, ReviewAPI
 from custom_components.tankkeeper.reviews import MAX_COMMENT
-from custom_components.tankkeeper.service import TankkeeperService
+from custom_components.tankkeeper.service import CHANGED_SINCE, TankkeeperService
 from custom_components.tankkeeper.tools import READ, SPECS
 
 from .agents import AI_TASK, Answer, FakeClaude
@@ -227,6 +227,31 @@ async def test_a_routine_plan_change_from_a_review_applies_itself(
     [sent] = _reviews_sent(tablet)
     assert str(sent["message"]).endswith("Changed: Add the task Test pH on 2026-11-28. Test pH is due")
     assert _actions(sent)[0] == {"action": f"{UNDO}|{review['id']}", "title": "Undo"}
+
+
+async def test_a_second_change_to_a_task_a_review_already_changed_waits_for_the_owner(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, freezer: FrozenDateTimeFactory
+) -> None:
+    await _set_claude(call, ai_task=AI_TASK, comments=True)
+    proposal = await call.ok("add_task", text="Test pH", date="2026-11-28", reason="Plan")
+    task_id = str_of(dict_of(list_of(proposal["changes"])[0])["record_id"])
+    await apply(call, proposal)
+    claude.ai_task.answers.append(
+        Answer(
+            tools=[
+                ("update_task", {"task_id": task_id, "date": "2026-11-29", "reason": "Later", "conversation_id": "x"}),
+                ("update_task", {"task_id": task_id, "date": "2026-11-30", "reason": "Later", "conversation_id": "x"}),
+            ]
+        )
+    )
+
+    await call.ok("record_test", values={"ph": 6.9})
+    await _wait(hass, freezer, DELAY_SECONDS)
+
+    [review] = await _reviews(call)
+    [waiting] = [dict_of(item) for item in list_of((await call.ok("list_proposals"))["proposals"])]
+    assert (len(list_of(review["applied_ids"])), review["proposal_ids"]) == (1, [waiting["proposal_id"]])
+    assert waiting["ask_reason"] == CHANGED_SINCE
 
 
 async def test_a_new_dose_from_a_review_waits_for_the_owner_with_the_reason(

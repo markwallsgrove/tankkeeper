@@ -313,7 +313,7 @@ class ReviewRunner:
         except StopIteration:
             _LOGGER.warning("Ignored Undo for review %s: no such review", review_id)
             return
-        undone = len(await self._service.async_undo_review(review_id, user_id))
+        undone = len(await self._service.async_undo_review(review, user_id))
         total = len(review.applied_ids)
         text = (
             UNDONE.format(count=undone, plural="" if undone == 1 else "s")

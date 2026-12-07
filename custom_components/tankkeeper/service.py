@@ -126,7 +126,7 @@ from .plan import (
     summary_for,
     task_log_targets,
 )
-from .reviews import MAX_REVIEWS, Review, comments_on, kept
+from .reviews import Review, comments_on, kept
 from .rules import RULES_ID, CheckIn, Facts, LightCheck, Reading, RuleSettings, Stage, Status, check_in, evaluate
 
 CHANGED_SINCE = "The plan changed while Claude was reviewing it"
@@ -848,20 +848,14 @@ class TankkeeperService:
         await self._async_save()
         return applied
 
-    async def async_undo_review(self, review_id: str, user_id: str) -> list[HistoryEntry]:
+    async def async_undo_review(self, review: Review, user_id: str) -> list[HistoryEntry]:
         """Put back every change a review applied itself, newest first. One changed since is left as it is.
 
         Returns the history entries of the undos.
         """
-        review = next((review for review in self.reviews(MAX_REVIEWS) if review.id == review_id), None)
-        if review is None:
-            raise NotFoundError(f"No review with id {review_id}")
         undone: list[HistoryEntry] = []
-        for proposal_id in reversed(review.applied_ids):
-            history_id = self._state.proposal(proposal_id).history_id
-            if history_id is None:
-                continue
-            entry = self._state.history_entry(history_id)
+        applied = [self._state.proposal(proposal_id) for proposal_id in reversed(review.applied_ids)]
+        for entry in [self._state.history_entry(proposal.history_id) for proposal in applied if proposal.history_id]:
             try:
                 undone.append(
                     apply_changes(
