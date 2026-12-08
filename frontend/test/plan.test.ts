@@ -5,6 +5,7 @@ import type { TkWeek } from "../src/tk-week";
 import type { TkPlan } from "../src/views/plan";
 import type { TkMenu } from "../src/tk-menu";
 import { CHECK, DELETE, DOSE, HISTORY, PENCIL, PIN, SKIP, TEST } from "../src/buttons";
+import type { Away } from "../src/types";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
 
 const reminders = {
@@ -66,6 +67,7 @@ const series = [
 
 function connection(): FakeConnection {
   return new FakeConnection()
+    .on("list_away", { away: [], away_today: null })
     .on("get_plan", {
       start: "2026-11-26",
       end: "2026-12-23",
@@ -89,6 +91,48 @@ function menuOf(element: Element, taskId: string): TkMenu {
 /** Run an item from the task's ⋮ menu, and confirm it when it asks. */
 async function pick(element: TkPlan, taskId: string, className: string): Promise<void> {
   const menu = menuOf(element, taskId);
+  find(menu, "ha-icon-button.more").click();
+  await settle(element);
+  find(menu, `button.${className}`).click();
+  await settle(element);
+  if (findAll(menu, "[role=alertdialog]").length > 0) {
+    find(menu, "button.confirm").click();
+    await settle(element);
+  }
+}
+
+const away: Away = {
+  id: "a1",
+  start: "2026-11-28",
+  end: "2026-11-29",
+  note: "Nobody visiting",
+  last_home: "2026-11-27",
+  first_back: "2026-11-30",
+  tasks_changed: ["t2", "c1"],
+  changes: [
+    { task_id: "t2", text: "Dose Easy Green", from: "2026-11-28", to: "2026-11-27" },
+    { task_id: "c1", text: "Full test", from: null, to: "2026-11-30" },
+  ],
+};
+
+/** A plan with a period away over the weekend, and a catch-up test after it. */
+function awayConnection(): FakeConnection {
+  const catchUp = { ...tasks[0], id: "c1", date: "2026-11-30", text: "Full test" };
+  return connection()
+    .on("list_away", { away: [away], away_today: null })
+    .on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-23",
+      tasks: [...tasks, occurrence, catchUp],
+      series,
+      reminders,
+    })
+    .on("set_away", { applied: true, history: [] });
+}
+
+/** Run an item from the away period's ⋮ menu, and confirm it when it asks. */
+async function pickAway(element: TkPlan, className: string): Promise<void> {
+  const menu = find(element, ".away-card tk-menu");
   find(menu, "ha-icon-button.more").click();
   await settle(element);
   find(menu, `button.${className}`).click();
@@ -592,5 +636,76 @@ describe("tk-plan", () => {
     await settle(element);
     const history = find(card, "tk-history") as unknown as { collection: string; recordId: string };
     expect([history.collection, history.recordId]).toEqual(["settings", "reminders"]);
+  });
+
+  it("shows an away period as a card, hatched days and one band on the rail", async () => {
+    const conn = awayConnection();
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
+    await settle(element);
+
+    expect(text(find(element, ".away-card"))).toContain(
+      "Away in 2 days Sat 28 to Sun 29 Nov 2 days · Nobody visiting",
+    );
+    expect(text(find(element, ".away-card dl"))).toBe(
+      "Last day home Fri 27 Nov First day back Mon 30 Nov Tasks changed 2",
+    );
+    expect((find(element, "tk-week") as unknown as TkWeek).away).toEqual([away]);
+    expect(headings(element).slice(0, 4)).toEqual([
+      "Today, Thu 26 Nov",
+      "Tomorrow, Fri 27 Nov Last day home",
+      "Mon 30 Nov First day back",
+      "Tue 1 Dec",
+    ]);
+    expect(text(find(element, "li.away-band"))).toBe(
+      "Away, Sat 28 to Sun 29 Nov Water change 25% on Sat 28 Nov is still planned",
+    );
+    expect(text(find(element, "li[data-task=t2] .detail"))).toContain("Moved from Sat 28 Nov");
+    expect(text(find(element, "li[data-task=c1] .detail"))).toContain("Catch-up");
+
+    find(element, "tk-week").dispatchEvent(
+      new CustomEvent("tk-pick-day", { detail: "2026-11-28", bubbles: true, composed: true }),
+    );
+    await settle(element);
+    expect(findAll(element, "li.away-band")).toEqual([]);
+    expect(headings(element)).toEqual(["Sat 28 Nov"]);
+  });
+
+  it("adds, edits, shows the history of and removes an away period", async () => {
+    const conn = awayConnection();
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
+    await settle(element);
+
+    find(element, "ha-icon-button.add-away").click();
+    await settle(element);
+    const dialog = find(element, "tk-dialog.away");
+    expect(dialog.getAttribute("heading")).toBe("Add an away period");
+    const form = find(element, "tk-dialog.away tk-away-form") as unknown as { period?: Away };
+    expect(form.period).toBeUndefined();
+    const loads = conn.types().filter((type) => type === "tankkeeper/list_away").length;
+    find(element, "tk-dialog.away tk-away-form").dispatchEvent(
+      new CustomEvent("tk-away-saved", { bubbles: true, composed: true }),
+    );
+    await settle(element);
+    expect(findAll(element, "tk-dialog")).toEqual([]);
+    expect(conn.types().filter((type) => type === "tankkeeper/list_away").length).toBe(loads + 1);
+
+    await pickAway(element, "edit");
+    expect(find(element, "tk-dialog.away").getAttribute("heading")).toBe("Change the away period");
+    expect((find(element, "tk-away-form") as unknown as { period: Away }).period).toEqual(away);
+    find(element, "tk-away-form").dispatchEvent(
+      new CustomEvent("tk-cancel", { bubbles: true, composed: true }),
+    );
+    await settle(element);
+    expect(findAll(element, "tk-dialog")).toEqual([]);
+
+    await pickAway(element, "history");
+    const history = find(element, ".away-card tk-history") as unknown as {
+      collection: string;
+      recordId: string;
+    };
+    expect([history.collection, history.recordId]).toEqual(["away", "a1"]);
+
+    await pickAway(element, "remove");
+    expect(conn.last("set_away").args).toEqual({ action: "remove", away_id: "a1" });
   });
 });

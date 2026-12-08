@@ -155,6 +155,7 @@ const check: PhotoCheck = {
 
 function connection(lights: Light[] = [light]): FakeConnection {
   return new FakeConnection()
+    .on("list_away", { away: [], away_today: null })
     .on("get_status", status)
     .on("get_tank", tank)
     .on("get_plan", { start: "2026-11-26", end: "2026-12-03", tasks, reminders: {} })
@@ -933,6 +934,38 @@ describe("tk-overview", () => {
     element.addEventListener(CHAT, (event) => starts.push((event as CustomEvent).detail));
     find(element, "#waiting ha-icon-button.discuss").click();
     expect(starts).toEqual([{ kind: "proposal", id: "p1" }]);
+  });
+
+  it("shows an away period from a week before it starts, and while away", async () => {
+    const away = {
+      id: "a1",
+      start: "2026-11-30",
+      end: "2026-12-02",
+      note: "",
+      last_home: "2026-11-29",
+      first_back: "2026-12-03",
+      tasks_changed: [],
+      changes: [],
+    };
+    const later = { ...away, id: "a2", start: "2026-12-04", end: "2026-12-05" };
+    let element = await view(connection().on("list_away", { away: [later], away_today: null }));
+    expect(findAll(element, ".away-card")).toEqual([]);
+
+    element = await view(connection().on("list_away", { away: [away], away_today: null }));
+    let card = find(element, ".away-card");
+    expect(text(card)).toBe(
+      "Away in 4 days Mon 30 Nov to Wed 2 Dec No reminders Feeding off Report at 20:05",
+    );
+
+    vi.setSystemTime(new Date(2026, 11, 1, 10));
+    element = await view(
+      connection()
+        .on("list_away", { away: [away], away_today: "a1" })
+        .on("get_plan", { start: "2026-12-01", end: "2026-12-08", tasks: [], reminders: {} }),
+    );
+    card = find(element, ".away-card");
+    expect(text(card)).toContain("Away, day 2 of 3 Back Thu 3 Dec");
+    expect(text(find(element, "#today"))).toContain("No tasks while you are away");
   });
 
   it("shows when nothing is waiting and when there are no tasks today", async () => {

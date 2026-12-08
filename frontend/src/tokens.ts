@@ -28,6 +28,8 @@ export const tokens = css`
     --tk-watch-tint: #fff3e0;
     --tk-act: #c5221f;
     --tk-act-tint: #fdecea;
+    --tk-away-a: #f3f3f3;
+    --tk-away-b: #ececec;
   }
   :host([dark]) {
     --tk-accent: #3cc4cc;
@@ -40,5 +42,7 @@ export const tokens = css`
     --tk-watch-tint: #3a2a12;
     --tk-act: #f28b82;
     --tk-act-tint: #3d1a19;
+    --tk-away-a: #262626;
+    --tk-away-b: #2f2f2f;
   }
 `;

@@ -2,6 +2,18 @@ import { mdiCheckboxMarkedCircleOutline } from "@mdi/js";
 import { css, html, nothing, type TemplateResult } from "lit";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
+import {
+  SUITCASE,
+  WHILE_AWAY,
+  awayAhead,
+  awayDays,
+  awayHeadline,
+  awayNote,
+  awayOn,
+  awayRange,
+  awayStyles,
+  edgeLabel,
+} from "../away";
 import { TkView, shared } from "../base";
 import {
   CHECK,
@@ -20,14 +32,15 @@ import {
   iconButton,
   textButton,
 } from "../buttons";
-import { addDays, dayTitle, isoDate } from "../format";
+import { addDays, dayName, dayTitle, isoDate } from "../format";
 import { railStyles } from "../rail";
 import { facts } from "../settings";
+import "../tk-away-form";
 import "../tk-history";
 import "../tk-menu";
 import type { MenuItem } from "../tk-menu";
 import { REPEAT, kindOf } from "../tk-week";
-import type { Field, Plan, Series, Task, Values } from "../types";
+import type { Away, AwayList, Field, Plan, Series, Task, Values } from "../types";
 
 export const PLAN_DAYS = 28;
 /** The days from today that show on the rail even with nothing planned. */
@@ -35,6 +48,14 @@ const WEEK_DAYS = 7;
 
 const KIND_ICONS = { test: TEST, dose: DOSE, task: mdiCheckboxMarkedCircleOutline };
 const STATES: Record<Task["state"], string> = { open: "", complete: "Done", skip: "Skipped" };
+const DONE: Record<Task["state"], string> = {
+  open: "is still planned",
+  complete: "is done",
+  skip: "is skipped",
+};
+
+/** A row on the rail: a day, or the days of an away period as one band. */
+type RailRow = { day: string } | { away: Away };
 
 const TASK_DETAILS: Field[] = [
   { name: "text", label: "Task", type: "text" },
@@ -77,12 +98,14 @@ const REMINDER_FIELDS: Field[] = [
  * The plan for the next four weeks on a rail of days: every day this week, then the days with tasks.
  * An open task from today or earlier is ticked off from its row; skip, edit, history and remove sit in its ⋮ menu.
  * A repeating task's occurrence is changed or removed alone, or with every later one.
+ * Away periods show as cards above the week, hatched days in it, and one band on the rail.
  * The reminder settings show read-only.
  */
 export class TkPlan extends TkView {
   static override properties = {
     ...TkView.properties,
     plan: { state: true },
+    away: { state: true },
     today: { state: true },
     day: { state: true },
   };
@@ -90,7 +113,70 @@ export class TkPlan extends TkView {
   static override styles = [
     shared,
     railStyles,
+    awayStyles,
     css`
+      .head .actions {
+        gap: var(--tk-space-2, 8px);
+      }
+      .away-card {
+        display: flex;
+        gap: var(--tk-space-3, 12px);
+        align-items: flex-start;
+        padding: var(--tk-space-3, 12px) var(--tk-space-4, 16px);
+        margin-bottom: var(--tk-space-3, 12px);
+        border: 1px solid var(--divider-color);
+        border-radius: var(--tk-radius-card, 12px);
+      }
+      .away-card .grow {
+        display: grid;
+        gap: var(--tk-space-1, 4px);
+      }
+      .away-card h3 {
+        margin: 0;
+        font: var(--tk-type-label, 500 14px / 1.4 sans-serif);
+        font-weight: 600;
+      }
+      .away-card .range {
+        font: var(--tk-type-body, 400 16px / 1.5 sans-serif);
+        font-weight: 600;
+      }
+      .away-card dl.facts {
+        margin: var(--tk-space-2, 8px) 0 0;
+      }
+      .away-card tk-history {
+        margin-top: var(--tk-space-2, 8px);
+      }
+      .day h3 .edge {
+        margin-left: var(--tk-space-1, 4px);
+        font-weight: 400;
+        color: var(--secondary-text-color);
+      }
+      li.away-band {
+        display: flex;
+        gap: var(--tk-space-3, 12px);
+        align-items: flex-start;
+        margin: var(--tk-space-2, 8px) 0;
+        padding: var(--tk-space-3, 12px) var(--tk-space-4, 16px);
+        border-radius: var(--tk-radius-card, 12px);
+        border: none;
+      }
+      li.away-band svg.icon {
+        width: 20px;
+        height: 20px;
+        color: var(--secondary-text-color);
+      }
+      li.away-band .grow {
+        display: grid;
+        gap: var(--tk-space-1, 4px);
+      }
+      li.away-band strong {
+        font: var(--tk-type-label, 500 14px / 1.4 sans-serif);
+      }
+      @media (max-width: 600px) {
+        .away-card .wide-only {
+          display: none;
+        }
+      }
       .title p {
         margin: 2px 0 0;
       }
@@ -139,21 +225,27 @@ export class TkPlan extends TkView {
   ];
 
   declare plan: Plan | undefined;
+  declare away: Away[];
   declare today: string;
   declare day: string | undefined;
 
   constructor() {
     super();
     this.plan = undefined;
+    this.away = [];
     this.today = "";
     this.day = undefined;
   }
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
     const start = isoDate(new Date(), api.timeZone);
-    const plan = await api.call<Plan>("get_plan", { start, end: addDays(start, PLAN_DAYS - 1) });
+    const [plan, away] = await Promise.all([
+      api.call<Plan>("get_plan", { start, end: addDays(start, PLAN_DAYS - 1) }),
+      api.call<AwayList>("list_away"),
+    ]);
     return () => {
       this.plan = plan;
+      this.away = away.away;
       this.today = start;
       if (this.day !== undefined && (this.day < start || this.day > plan.end)) this.day = undefined;
     };
@@ -250,7 +342,7 @@ export class TkPlan extends TkView {
 
   private renderTask(task: Task): TemplateResult {
     const series = this.plan?.series.find((item) => item.id === task.series_id);
-    const detail = [task.note, series?.repeat].filter(
+    const detail = [awayNote(this.away, task.id, this.today), task.note, series?.repeat].filter(
       (part) => part !== undefined && part !== null && part !== "",
     );
     const kind = kindOf(task);
@@ -299,23 +391,139 @@ export class TkPlan extends TkView {
     </li>`;
   }
 
-  /** The days on the rail: every day this week, then the days with tasks, or only the picked day. */
-  private railDays(plan: Plan): string[] {
-    if (this.day !== undefined) return [this.day];
+  private awayMenu(period: Away): MenuItem[] {
+    return [
+      {
+        icon: PENCIL,
+        label: "Edit",
+        className: "edit",
+        onClick: () => {
+          this.openDialog(`away:${period.id}`);
+        },
+      },
+      {
+        icon: HISTORY,
+        label: "History",
+        className: "history",
+        onClick: () => {
+          this.toggleHistory("away", period.id);
+        },
+      },
+      {
+        icon: DELETE,
+        label: "Remove",
+        className: "remove",
+        confirm: "Remove this away period? Its tasks go back where they were.",
+        onClick: () => void this.save("set_away", { action: "remove", away_id: period.id }),
+      },
+    ];
+  }
+
+  private renderAway(period: Away): TemplateResult {
+    const count = awayDays(period);
+    const meta = [`${String(count)} ${count === 1 ? "day" : "days"}`, period.note].filter(
+      (part) => part !== "",
+    );
+    return html`<div class="away-card" data-away=${period.id}>
+      <span class="away-icon">${icon(SUITCASE)}</span>
+      <div class="grow">
+        <h3>${awayHeadline(period, this.today)}</h3>
+        <span class="range">${awayRange(period, this.today)}</span>
+        <span class="muted">${meta.join(" · ")}</span>
+        <dl class="facts wide-only">
+          <dt>Last day home</dt>
+          <dd>${dayName(period.last_home, this.today)}</dd>
+          <dt>First day back</dt>
+          <dd>${dayName(period.first_back, this.today)}</dd>
+          <dt>Tasks changed</dt>
+          <dd>${period.tasks_changed.length}</dd>
+        </dl>
+        <span class="muted wide-only">${WHILE_AWAY}</span>
+        ${this.historyPanel("away", period.id)}
+      </div>
+      <tk-menu .items=${this.awayMenu(period)} ?disabled=${this.busy}></tk-menu>
+    </div>`;
+  }
+
+  /** The away form in its dialog: a new period, or the one being changed. */
+  private awayDialog(): TemplateResult | typeof nothing {
+    const key = this.dialog;
+    if (key === undefined || (key !== "away" && !key.startsWith("away:"))) return nothing;
+    const period = this.away.find((item) => key === `away:${item.id}`);
+    const close = (): void => {
+      this.dialog = undefined;
+    };
+    return html`<tk-dialog
+      class="away"
+      heading=${period === undefined ? "Add an away period" : "Change the away period"}
+      @tk-dialog-closed=${close}
+    >
+      <tk-away-form
+        .api=${this.api}
+        .period=${period}
+        .today=${this.today}
+        @tk-cancel=${close}
+        @tk-away-saved=${() => {
+          close();
+          void this.reload();
+          this.changed();
+        }}
+      ></tk-away-form>
+    </tk-dialog>`;
+  }
+
+  /**
+   * The rows on the rail: every day this week, then the days with tasks, or only the picked day.
+   * The days of an away period make one band, where its first day would be.
+   */
+  private railRows(plan: Plan): RailRow[] {
+    if (this.day !== undefined) return [{ day: this.day }];
     const week = Array.from({ length: WEEK_DAYS }, (_, index) => addDays(this.today, index)).filter(
       (day) => day <= plan.end,
     );
-    return [...new Set([...week, ...plan.tasks.map((task) => task.date)])].sort();
+    const days = [...new Set([...week, ...plan.tasks.map((task) => task.date)])].sort();
+    const rows: RailRow[] = [];
+    for (const day of days) {
+      const away = awayOn(this.away, day);
+      if (away === undefined) rows.push({ day });
+      else if (!rows.some((row) => "away" in row && row.away.id === away.id)) rows.push({ away });
+    }
+    return rows;
+  }
+
+  private renderBand(plan: Plan, period: Away): TemplateResult {
+    const inside = plan.tasks.filter(
+      (task) => task.date >= period.start && task.date <= period.end,
+    );
+    return html`<li class="away-band hatched" data-away=${period.id}>
+      ${icon(SUITCASE)}
+      <div class="grow">
+        <strong>Away, ${awayRange(period, this.today)}</strong>
+        ${inside.map(
+          (task) =>
+            html`<span class="muted" data-task=${task.id}
+              >${task.text} on ${dayName(task.date, this.today)} ${DONE[task.state]}</span
+            >`,
+        )}
+      </div>
+    </li>`;
   }
 
   private renderRail(plan: Plan): TemplateResult {
     return html`<ol class="rail">
-        ${this.railDays(plan).map((day) => {
+        ${this.railRows(plan).map((row) => {
+          if ("away" in row) return this.renderBand(plan, row.away);
+          const day = row.day;
+          const edge = edgeLabel(this.away, day);
           const dayTasks = plan.tasks
             .filter((task) => task.date === day)
             .sort((a, b) => (a.time ?? "").localeCompare(b.time ?? ""));
           return html`<li class="day${day === this.today ? " today" : ""}" data-day=${day}>
-            <h3>${dayTitle(day, this.today)}</h3>
+            <h3>
+              ${dayTitle(day, this.today)}${
+                edge === undefined ? nothing : html` <span class="edge">${edge}</span>`
+              }
+            </h3>
             <ul>
               ${
                 dayTasks.length === 0
@@ -342,17 +550,30 @@ export class TkPlan extends TkView {
             <h2>Plan</h2>
             ${plan === undefined ? nothing : html`<p class="muted">To ${dayTitle(plan.end, this.today)}</p>`}
           </div>
-          ${iconButton({
-            icon: PLUS,
-            label: "Add a task",
-            className: "add",
-            disabled: this.busy,
-            onClick: () => {
-              this.openDialog("add");
-            },
-          })}
+          <div class="actions">
+            ${iconButton({
+              icon: SUITCASE,
+              label: "Add an away period",
+              className: "add-away",
+              disabled: this.busy,
+              onClick: () => {
+                this.openDialog("away");
+              },
+            })}
+            ${iconButton({
+              icon: PLUS,
+              label: "Add a task",
+              className: "add",
+              disabled: this.busy,
+              onClick: () => {
+                this.openDialog("add");
+              },
+            })}
+          </div>
         </div>
         ${this.renderError()}
+        ${awayAhead(this.away, this.today).map((period) => this.renderAway(period))}
+        ${this.awayDialog()}
         ${
           plan === undefined
             ? nothing
@@ -362,6 +583,7 @@ export class TkPlan extends TkView {
                 .end=${plan.end}
                 .today=${this.today}
                 .picked=${this.day}
+                .away=${this.away}
                 @tk-week-change=${(event: CustomEvent<string>) => {
                   this.keepDayIn(event.detail);
                 }}

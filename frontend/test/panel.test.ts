@@ -42,6 +42,7 @@ function chatStart(element: TankkeeperPanel): unknown {
 
 function connection(): FakeConnection {
   return new FakeConnection()
+    .on("list_away", { away: [], away_today: null })
     .on("get_status", {
       status: null,
       checked: null,
