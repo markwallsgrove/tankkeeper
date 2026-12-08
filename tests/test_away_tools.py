@@ -72,13 +72,24 @@ async def test_adding_an_away_period_moves_the_plan_out_of_it(call: Caller) -> N
         ("2026-12-19", "Rinse sponge", "open"),
     ]
     [period] = list_of((await call.ok("list_away"))["away"])
-    assert {key: value for key, value in dict_of(period).items() if key not in {"id", "tasks_changed"}} == {
+    assert {key: value for key, value in dict_of(period).items() if key not in {"id", "tasks_changed", "changes"}} == {
         "start": "2026-12-14",
         "end": "2026-12-18",
         "note": "Nobody visiting",
         "last_home": "2026-12-13",
         "first_back": "2026-12-19",
     }
+    moves = sorted(
+        (str(c["from"]), str(c["to"]), str(c["text"])) for c in map(dict_of, list_of(dict_of(period)["changes"]))
+    )
+    assert moves == [
+        ("2026-12-14", "2026-12-19", "Rinse sponge"),
+        ("2026-12-15", "2026-12-13", "Bio-CO2 3.6 ml"),
+        ("2026-12-16", "2026-12-16", "Full test"),
+        ("2026-12-17", "2026-12-19", "Easy-Life 2 ml"),
+        ("None", "2026-12-13", "Check the light timer"),
+        ("None", "2026-12-19", "Full test"),
+    ]
 
 
 async def test_removing_an_away_period_puts_the_plan_back(call: Caller) -> None:
@@ -121,6 +132,41 @@ async def test_changing_an_away_period_takes_away_its_old_prep_tasks(call: Calle
     assert await _plan(call) == []
     [changed] = list_of((await call.ok("list_away"))["away"])
     assert dict_of(changed)["note"] == "Nobody visiting"
+
+
+async def test_a_preview_says_what_would_change_and_changes_nothing(call: Caller) -> None:
+    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
+    task_id = await _task(call, "Bio-CO2 3.6 ml", "2026-12-15")
+    before = await _plan(call)
+
+    preview = await call.ok(
+        "set_away", action="add", start="2026-12-14", end="2026-12-18", preview=True, reason="Holiday"
+    )
+
+    assert preview["summary"] == "Add away 2026-12-14 to 2026-12-18, changing 1 task"
+    [away, task] = map(dict_of, list_of(preview["changes"]))
+    assert (away["collection"], away["before"]) == ("away", None)
+    assert (task["record_id"], dict_of(task["before"])["date"], dict_of(task["after"])["date"]) == (
+        task_id,
+        "2026-12-15",
+        "2026-12-13",
+    )
+    assert await _plan(call) == before
+    assert (await call.ok("list_away"))["away"] == []
+    assert (await call.ok("list_proposals"))["proposals"] == []
+
+
+async def test_a_preview_of_a_removal_changes_nothing(call: Caller) -> None:
+    await _away(call)
+    [period] = list_of((await call.ok("list_away"))["away"])
+
+    preview = await call.ok(
+        "set_away", action="remove", away_id=dict_of(period)["id"], preview=True, reason="Cancelled"
+    )
+
+    [away] = map(dict_of, list_of(preview["changes"]))
+    assert (away["after"], preview["preview"]) == (None, True)
+    assert len(list_of((await call.ok("list_away"))["away"])) == 1
 
 
 async def test_a_new_away_period_needs_both_days(call: Caller) -> None:

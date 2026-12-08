@@ -2006,11 +2006,10 @@ async def set_away(service: TankkeeperService, data: Record, actor: Actor) -> Js
     action = _str(data, "action")
     if action == "remove":
         period = service.away_period(_str(data, "away_id"))
-        return await _propose(
+        return await _away_change(
             service,
             data,
             actor,
-            tool="set_away",
             summary=f"Remove away {period.summary()} and put its tasks back",
             targets=service.away_removal(period.id),
         )
@@ -2034,14 +2033,34 @@ async def set_away(service: TankkeeperService, data: Record, actor: Actor) -> Js
     )
     moved = len(targets) - 1
     verb = "Add" if current is None else "Change to"
-    return await _propose(
+    return await _away_change(
         service,
         data,
         actor,
-        tool="set_away",
         summary=f"{verb} away {period.summary()}, changing {_count_text(moved, 'task')}",
         targets=targets,
     )
+
+
+async def _away_change(
+    service: TankkeeperService, data: Record, actor: Actor, *, summary: str, targets: list[Target]
+) -> JsonObjectType:
+    """Propose the change, or with preview only say what it would change."""
+    if not data.get("preview"):
+        return await _propose(service, data, actor, tool="set_away", summary=summary, targets=targets)
+    return {
+        "preview": True,
+        "summary": summary,
+        "changes": [
+            {
+                "collection": collection.value,
+                "record_id": record_id,
+                "before": service.state.get(collection, record_id),
+                "after": after,
+            }
+            for collection, record_id, after in targets
+        ],
+    }
 
 
 def _away_json(period: Away) -> JsonObjectType:
@@ -2053,7 +2072,20 @@ def _away_json(period: Away) -> JsonObjectType:
         "last_home": period.last_home.isoformat(),
         "first_back": period.first_back.isoformat(),
         "tasks_changed": [change.task_id for change in period.changes],
+        "changes": [
+            {
+                "task_id": change.task_id,
+                "text": str((change.after or change.before or {}).get("text", "")),
+                "from": _record_date(change.before),
+                "to": _record_date(change.after),
+            }
+            for change in period.changes
+        ],
     }
+
+
+def _record_date(record: Record | None) -> str | None:
+    return None if record is None else str(record["date"])
 
 
 def _count_text(count: int, noun: str) -> str:
@@ -2985,7 +3017,8 @@ SPECS: tuple[Spec, ...] = (
         annotations=READ,
         handler=list_away,
         description="Every away period, the days nobody is home, with the last day home, the first day back and "
-        "the tasks it changed, and the one today falls in. Read it before planning or changing tasks.",
+        "the tasks it changed with the day each was on before and after, and the one today falls in. Read it before "
+        "planning or changing tasks.",
         schema={},
     ),
     Spec(
@@ -2998,8 +3031,8 @@ SPECS: tuple[Spec, ...] = (
         "back, at its normal amount and never twice on one day; a test is skipped; anything else goes to the first "
         "day back. prep tasks go on the last day home and catch_up tasks on the first day back; take them from the "
         "decisions. Changing one puts its tasks back and plans again; removing one puts them back. A period that "
-        "overlaps another is refused: change that one. Returns a confirm code; nothing changes until "
-        "tankkeeper__apply_change.",
+        "overlaps another is refused: change that one. With preview, it only returns the records it would change. "
+        "Returns a confirm code; nothing changes until tankkeeper__apply_change.",
         schema={
             p.Required("action"): p.In(["add", "update", "remove"]),
             p.Optional("away_id", description="The away period to change or remove"): NON_EMPTY,
@@ -3008,6 +3041,7 @@ SPECS: tuple[Spec, ...] = (
             p.Optional("note", description="Such as who visits, if anyone"): str,
             p.Optional("prep", description="Tasks for the last day home, such as Bio-CO2 3.6 ml"): [NON_EMPTY],
             p.Optional("catch_up", description="Tasks for the first day back, such as Full test"): [NON_EMPTY],
+            p.Optional("preview", description="Only say what would change; nothing is proposed"): bool,
             **REASON,
             **CONVERSATION,
         },
