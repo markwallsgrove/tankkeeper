@@ -803,6 +803,61 @@ describe("tk-overview", () => {
       expect(findAll(task, "button")).toEqual([]);
       expect(text(task)).toContain("complete");
     });
+
+    describe("care tasks", () => {
+      const careTask = {
+        ...filterTask,
+        id: "care-efx-20261126",
+        time: null,
+        text: "EFX 400: Clean Black sponge",
+      };
+
+      function withCareTask(): FakeConnection {
+        return withFilterTask().on("get_plan", {
+          start: "2026-11-26",
+          end: "2026-12-03",
+          tasks: [...tasks, careTask],
+          reminders: {},
+        });
+      }
+
+      it("records the care and leaves the care task to the check", async () => {
+        const conn = withCareTask();
+        const element = await view(conn);
+        expect(find(element, "#today li.filter-task").getAttribute("data-filter")).toBe("efx");
+
+        find(element, "#today button.record-care").click();
+        await settle(element);
+        find(find(element, "tk-filter-care"), "button.save").click();
+        await settle(element);
+
+        expect(conn.last("record_filter_check").args).toMatchObject({ filter_id: "efx" });
+        expect(conn.sent.filter((message) => message.type.endsWith("complete_task"))).toEqual([]);
+      });
+
+      it("opens the filter's care form for the care task a reminder names", async () => {
+        const element = mount<TkOverview>("tk-overview", {
+          api: new TankkeeperApi(withCareTask()),
+          recordTask: { taskId: "care-efx-20261126" },
+        });
+        await settle(element);
+
+        expect(findAll(element, "#filters [data-filter=efx] tk-filter-care")).toHaveLength(1);
+      });
+
+      it.each(["care-gone-20261126", "t1"])(
+        "opens no form for a task that is not a current filter's care: %s",
+        async (taskId) => {
+          const element = mount<TkOverview>("tk-overview", {
+            api: new TankkeeperApi(withCareTask()),
+            recordTask: { taskId },
+          });
+          await settle(element);
+
+          expect(findAll(element, "tk-filter-care")).toEqual([]);
+        },
+      );
+    });
   });
 
   it("leaves the tank, the water, the lights and the limits to the Tank page", async () => {

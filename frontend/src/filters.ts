@@ -371,6 +371,14 @@ export function filterForTask(
   return undefined;
 }
 
+/** A filter care task's id: care-, the filter id, then the day it is due as YYYYMMDD. */
+const CARE_TASK = /^care-(.+)-\d{8}$/;
+
+/** The filter a care task is for, or undefined when the task is not filter care. */
+export function careTaskFilter(taskId: string): string | undefined {
+  return CARE_TASK.exec(taskId)?.[1];
+}
+
 /** The next job: the soonest care item that is not held. */
 export function nextJob(filter: TankFilter): CareItem | undefined {
   return filter.care.find((item) => item.due !== "held");

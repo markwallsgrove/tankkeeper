@@ -1,6 +1,6 @@
 """The one service layer that tools, flows and entities use to read and change records."""
 
-from collections.abc import Awaitable, Callable, Iterable, Iterator
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
@@ -89,7 +89,16 @@ from .feeding import (
     overfeeding,
     parse_feed,
 )
-from .filters import Filter
+from .filters import (
+    Done,
+    Filter,
+    Flow,
+    care_due_on,
+    care_tasks,
+    check_summary,
+    parse_care_task_id,
+    record_check,
+)
 from .lights import InvalidLightError, Light, LightEvent, LightStatus, dose_time, history_periods, on_periods, prune_log
 from .photos import (
     CAMERA_ID,
@@ -239,7 +248,7 @@ class TankkeeperService:
         return dt_util.as_local(self._clock()).date()
 
     def tasks(self, start: date | None = None, end: date | None = None) -> list[Task]:
-        """Every stored task, and the repeating tasks' occurrences from start to end.
+        """Every stored task, the repeating tasks' occurrences from start to end, and filter care due up to end.
 
         Without a range, occurrences are made from FOLLOW_UP_DAYS ago to REPEAT_DAYS ahead.
         """
@@ -247,13 +256,22 @@ class TankkeeperService:
         first = today - timedelta(days=FOLLOW_UP_DAYS) if start is None else start
         last = today + timedelta(days=REPEAT_DAYS) if end is None else end
         records = self.state.records
-        return plan_tasks(records[Collection.TASKS], records[Collection.SERIES], first, last)
+        stored = records[Collection.TASKS]
+        care = [
+            task for task in care_tasks(self.active_filters(), last, cycling=self.cycling()) if task.id not in stored
+        ]
+        return [*plan_tasks(stored, records[Collection.SERIES], first, last), *care]
 
     def task(self, task_id: str) -> Task:
-        """One task, stored or a repeating task's occurrence, or NotFoundError."""
+        """One task, stored, a repeating task's occurrence or filter care, or NotFoundError."""
         record = self.state.get(Collection.TASKS, task_id)
         if record is not None:
             return Task.from_record(task_id, record)
+        care = parse_care_task_id(task_id)
+        if care is not None:
+            due = care_tasks(self.active_filters(), care[1], cycling=self.cycling())
+            if (task := next((task for task in due if task.id == task_id), None)) is not None:
+                return task
         parsed = parse_occurrence_id(task_id)
         if parsed is not None:
             series_id, day = parsed
@@ -295,6 +313,10 @@ class TankkeeperService:
     def task_removal(self, task_id: str, scope: Scope) -> tuple[list[Target], str]:
         """The records that take a task, or an occurrence and every later one, out of the plan, and the summary."""
         current = self.task(task_id)
+        if parse_care_task_id(current.id) is not None:
+            raise InvalidInputError(
+                "Filter care follows the filter's care intervals: skip the task, or change them with set_filter"
+            )
         if scope is Scope.THIS and (
             current.series_id is None or self.state.get(Collection.SERIES, current.series_id) is None
         ):
@@ -436,6 +458,10 @@ class TankkeeperService:
         """Whether the tank is cycling, from the tank details. None when it is not set."""
         stage = self.state.records[Collection.TANK].get(TANK_ID, {}).get("stage")
         return Stage(stage) if stage in list(Stage) else None
+
+    def cycling(self) -> bool:
+        """Whether the tank is cycling, when biological media is left alone."""
+        return self.stage() is Stage.CYCLING
 
     def rule_settings(self) -> RuleSettings:
         """The limits of the rules."""
@@ -588,9 +614,74 @@ class TankkeeperService:
         return [(Collection.SETTINGS, CLAUDE_ID, settings.to_json())]
 
     async def async_finish_task(self, task_id: str, status: TaskStatus, note: str | None, actor: Actor) -> HistoryEntry:
-        """Complete or skip a task straight away."""
-        finished, target = self._finish_target(self.task(task_id), status, note)
+        """Complete or skip a task straight away. Completing filter care records it, as a check without the flow."""
+        task = self.task(task_id)
+        finished, target = self._finish_target(task, status, note)
+        care = parse_care_task_id(task.id)
+        filter_ = None if care is None else next((f for f in self.active_filters() if f.id == care[0]), None)
+        if care is not None and filter_ is not None and status is TaskStatus.COMPLETE:
+            due = care_due_on(filter_, care[1], cycling=self.cycling())
+            if due:
+                done = [Done(care=item.care, media_id=item.media_id) for item in due]
+                now = self._clock()
+                return await self.async_record_filter_check(
+                    filter_.id,
+                    moment=now.isoformat(),
+                    day=dt_util.as_local(now).date(),
+                    done=done,
+                    flow=None,
+                    notes=note,
+                    actor=actor,
+                    task=task,
+                )
         return await self.async_set([target], actor, summary_for(finished))
+
+    async def async_record_filter_check(
+        self,
+        filter_id: str,
+        *,
+        moment: str,
+        day: date,
+        done: Sequence[Done],
+        flow: Flow | None,
+        notes: str | None,
+        actor: Actor,
+        task: Task | None = None,
+    ) -> HistoryEntry:
+        """Record a filter check straight away, as one change that undoes together.
+
+        The care done moves its dates, the log gets an entry, and each open care task the check settles completes.
+        The task the check was recorded for completes too, even when it was due later.
+        """
+        current = self.filter(filter_id)
+        if not done and flow is None:
+            raise InvalidInputError("A check needs care done or the flow")
+        checked = record_check(current, day, done, flow)
+        summary = check_summary(current, done, flow)
+        entry: Record = {
+            "kind": "filter",
+            "time": moment,
+            "filter_id": current.id,
+            "filter": current.name,
+            "done": [{"care": item.care.value, "media_id": item.media_id} for item in done],
+            "flow": None if flow is None else flow.value,
+            "summary": summary,
+            "notes": notes,
+        }
+        targets: list[Target] = [
+            (Collection.LOG, ulid_now(), entry),
+            (Collection.FILTERS, current.id, checked.to_record()),
+        ]
+        left = {due.id for due in care_tasks([checked], day, cycling=self.cycling())}
+        settled = [self.task(due.id) for due in care_tasks([current], day, cycling=self.cycling())]
+        if task is not None and task.id not in {due.id for due in settled}:
+            settled.append(task)
+        for due in settled:
+            if due.id not in left and due.status is TaskStatus.OPEN:
+                finished, target = self._finish_target(due, TaskStatus.COMPLETE, None)
+                targets.append(target)
+                summary = f"{summary}; {summary_for(finished)}"
+        return await self.async_set(targets, actor, summary)
 
     def _finish_target(self, task: Task, status: TaskStatus, note: str | None) -> tuple[Task, Target]:
         """The task finished now, and the change that stores it. Raises TaskNotOpenError."""

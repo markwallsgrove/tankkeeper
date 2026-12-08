@@ -238,6 +238,15 @@ A repeating task repeats every N days (1 to 365) or weekly on chosen weekdays, f
 - A plain task can't be made to repeat: remove it and add a repeating task.
 - The **Plan runs out** rule counts each repeating task up to its last occurrence. One with no end day never runs out.
 
+### Filter care tasks
+
+Each filter's care is a task on the day it is due: one task per filter per day, such as `AquaManta EFX 400: Clean Black sponge, Replace Carbon bag`. Held care has no task.
+
+- Its id is `care-`, the filter id and the day, such as `care-efx-20261219`.
+- Recording filter care moves the dates, so the task moves too. Each open care task the check settles, up to the check's day, completes.
+- Completing the task records its care as done, with no flow. Skipping it leaves the care due.
+- It comes from the filter's care days, so it can't be removed: change the days with `set_filter`.
+
 ### Light
 
 A light is a `light` or `switch` entity, its model, its control, a daily schedule, a Home Assistant automation and its helpers. The control is **on/off**, **dimmable** (brightness and ramp) or **colour** (brightness and ramp; TankKeeper sets no colour). The schedule turns the light on and off on the same day. The ramp fades the light in at on and out at off.
@@ -279,7 +288,7 @@ When a rule gets worse, the status alert devices get the status, the reasons and
 
 At the task time, each open task for today in the task slot is sent, and open tasks from the last 7 days are sent as *not confirmed*. At the dose time, each open dose is sent. At the resend time (21:00 by default), each of today's tasks still open is sent again as *not complete yet*.
 
-A reminder has **Complete** and **Skip** actions (Home Assistant Companion app). Press one on any device and TankKeeper records it and clears the reminder on every device. A task done another way (Claude, the calendar, the to-do list) clears its reminders too.
+A reminder has **Complete** and **Skip** actions (Home Assistant Companion app). A water test or filter care task has **Record** in place of Complete: it opens the test form, or the filter care form with the flow. Press one on any device and TankKeeper records it and clears the reminder on every device. A task done another way (Claude, the calendar, the to-do list) clears its reminders too.
 
 ### Feeding
 

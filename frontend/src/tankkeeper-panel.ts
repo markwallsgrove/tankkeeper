@@ -10,6 +10,7 @@ import { keyed } from "lit/directives/keyed.js";
 import { TankkeeperApi } from "./api";
 import { CHAT, GALLERY, PAGE, type ChatStart } from "./base";
 import { icon } from "./buttons";
+import { careTaskFilter } from "./filters";
 import { settingsButton } from "./settings";
 import { tokens } from "./tokens";
 import type { HomeAssistant, PanelInfo, PhotoCheck, Route } from "./types";
@@ -47,10 +48,15 @@ export function discussed(search: string): ChatStart | undefined {
 /** A task id as TankKeeper makes them: plain, with the day after an @ for a repeating task's occurrence. */
 const TASK_ID = /^[0-9A-Za-z_-]{1,64}(@\d{4}-\d{2}-\d{2})?$/;
 
-/** The test task a reminder's Record link opens the test form for, if the address names one. */
+/** The test or filter care task a reminder's Record link opens the form for, if the address names one. */
 export function recorded(search: string): string | undefined {
   const id = new URLSearchParams(search).get("record");
   return id !== null && TASK_ID.test(id) ? id : undefined;
+}
+
+/** The page whose form records a task: the Overview's filter care form, or the Log's test form. */
+export function recordPage(taskId: string): "overview" | "log" {
+  return careTaskFilter(taskId) === undefined ? "log" : "overview";
 }
 
 /** The photo gallery: a page of Today, with no tab of its own. */
@@ -331,7 +337,7 @@ export class TankkeeperPanel extends LitElement {
     if (start !== undefined) this.openChat(start);
     if (task !== undefined) {
       this.recordTask = { taskId: task };
-      this.page = "log";
+      this.page = recordPage(task);
     }
   }
 
@@ -356,7 +362,13 @@ export class TankkeeperPanel extends LitElement {
     this.updateApi(changed);
     this.chat.api = this.api;
     if (changed.has("hass")) this.dark = this.hass?.themes?.darkMode === true;
-    if (changed.has("page") && this.page !== "log") this.recordTask = undefined;
+    if (
+      changed.has("page") &&
+      this.recordTask !== undefined &&
+      this.page !== recordPage(this.recordTask.taskId)
+    ) {
+      this.recordTask = undefined;
+    }
     if (changed.has("page") && this.page !== "overview") this.analysed = undefined;
     if (changed.has("page") && this.page !== PHOTOS) {
       this.lastPage.set(areaOf(this.page).id, this.page);
@@ -397,7 +409,11 @@ export class TankkeeperPanel extends LitElement {
       case "notes":
         return html`${keyed(this.page, html`<tk-records .api=${this.api} .kind=${this.page}></tk-records>`)}`;
       default:
-        return html`<tk-overview .api=${this.api} .result=${this.analysed}></tk-overview>`;
+        return html`<tk-overview
+          .api=${this.api}
+          .result=${this.analysed}
+          .recordTask=${this.recordTask}
+        ></tk-overview>`;
     }
   }
 
