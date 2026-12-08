@@ -1,4 +1,4 @@
-"""Reminders to the notify services at the task times, with Complete (Record for a test) and Skip actions."""
+"""Reminders to the notify services at the task times, with Complete (Record for a test or filter care) and Skip."""
 
 from collections.abc import Awaitable, Callable, Iterable
 from datetime import datetime, time
@@ -11,6 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .domain import Source, TankkeeperError
+from .filters import parse_care_task_id
 from .panel import PANEL_PATH
 from .plan import (
     Slot,
@@ -37,20 +38,25 @@ RECORD_PARAMETER = "record"
 
 
 def record_url(task_id: str) -> str:
-    """The panel address that opens the test form for a task. Saving the form completes the task."""
+    """The panel address that opens the test or filter care form for a task. Saving the form completes the task."""
     return f"/{PANEL_PATH}?{RECORD_PARAMETER}={task_id}"
 
 
+def records(task: Task) -> bool:
+    """Whether the task has a form to record it on: a test's results, or filter care with the flow."""
+    return task.is_test or parse_care_task_id(task.id) is not None
+
+
 def url_for(task: Task) -> str:
-    """Where tapping the reminder goes: a test's form, or the to-do list."""
-    return record_url(task.id) if task.is_test else TODO_URL
+    """Where tapping the reminder goes: the task's form, or the to-do list."""
+    return record_url(task.id) if records(task) else TODO_URL
 
 
 def actions_for(task: Task) -> list[dict[str, str]]:
-    """A test opens the test form in place of Complete, so its results are recorded with it."""
+    """A test or filter care opens its form in place of Complete, so what was found is recorded with it."""
     finish = (
         {"action": URI_ACTION, "title": "Record", "uri": record_url(task.id)}
-        if task.is_test
+        if records(task)
         else {"action": action_for(TaskStatus.COMPLETE, task.id), "title": "Complete"}
     )
     return [finish, {"action": action_for(TaskStatus.SKIP, task.id), "title": "Skip"}]

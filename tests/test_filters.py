@@ -17,10 +17,14 @@ from custom_components.tankkeeper.filters import (
     Interval,
     Media,
     MediaKind,
+    care_due_on,
     care_items,
+    care_task_id,
+    care_tasks,
     check_summary,
     disturbed,
     media_id_for,
+    parse_care_task_id,
     record_check,
 )
 from custom_components.tankkeeper.rules import Facts, Level, Reading, Rule, RuleSettings, Stage, evaluate
@@ -89,6 +93,45 @@ def test_items_come_soonest_due_first_with_dates() -> None:
 def test_biological_cleaning_is_held_while_cycling() -> None:
     assert _items(EFX, cycling=True)[("ceramic", Care.CLEAN)] is Due.HELD
     assert _items(EFX, cycling=True)[("sponge", Care.CLEAN)] is Due.LATE
+
+
+def test_care_due_on_a_day_leaves_out_held_care() -> None:
+    due = date(2026, 12, 5)
+
+    assert [item.text for item in care_due_on(EFX, due, cycling=False)] == ["Clean Sponge", "Clean Ceramic"]
+    assert [item.text for item in care_due_on(EFX, due, cycling=True)] == ["Clean Sponge"]
+    assert care_due_on(EFX, date(2026, 12, 6), cycling=False) == []
+
+
+def test_care_tasks_group_each_day_of_a_filter_up_to_the_last_day() -> None:
+    tasks = care_tasks([EFX], date(2026, 12, 19), cycling=True)
+
+    assert [(task.id, task.day, task.text) for task in tasks] == [
+        ("care-efx-20261205", date(2026, 12, 5), "EFX 400: Clean Sponge"),
+        ("care-efx-20261219", date(2026, 12, 19), "EFX 400: Service EFX 400, Replace Carbon bag"),
+    ]
+    assert care_tasks([EFX], date(2026, 12, 18), cycling=True)[1:] == []
+
+
+def test_a_care_task_of_the_filter_alone_does_not_repeat_its_name() -> None:
+    bare = replace(EFX, media=())
+
+    [task] = care_tasks([bare], TODAY, cycling=False)
+
+    assert task.text == "Service EFX 400"
+
+
+@pytest.mark.parametrize(
+    ("task_id", "parsed"),
+    [
+        (care_task_id("efx", TODAY), ("efx", TODAY)),
+        ("01KTASK", None),
+        ("care-efx-2026", None),
+        ("care--20261219", None),
+    ],
+)
+def test_care_task_ids_name_the_filter_and_day(task_id: str, parsed: tuple[str, date] | None) -> None:
+    assert parse_care_task_id(task_id) == parsed
 
 
 def test_a_check_moves_the_last_dates_and_keeps_the_flow() -> None:

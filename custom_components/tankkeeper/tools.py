@@ -54,9 +54,7 @@ from .filters import (
     Media,
     MediaKind,
     care_items,
-    check_summary,
     media_id_for,
-    record_check,
 )
 from .light_control import helper_number, helper_time
 from .lights import (
@@ -1336,7 +1334,7 @@ async def set_filter(service: TankkeeperService, data: Record, actor: Actor) -> 
 
 
 async def record_filter_check(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
-    """Record a filter check straight away: the care done moves its dates, and the log gets an entry."""
+    """Record a filter check straight away: the care done moves its dates, and the care tasks it settles complete."""
     current = service.filter(_str(data, "filter_id"))
     moment = _time_or_now(data)
     day = dt_util.as_local(_moment(moment)).date()
@@ -1346,24 +1344,8 @@ async def record_filter_check(service: TankkeeperService, data: Record, actor: A
     ]
     flow_value = _optional_str(data, "flow")
     flow = None if flow_value is None else Flow(flow_value)
-    if not done and flow is None:
-        raise InvalidInputError("A check needs care done or the flow")
-    checked = record_check(current, day, done, flow)
-    summary = check_summary(current, done, flow)
-    entry: Record = {
-        "kind": "filter",
-        "time": moment,
-        "filter_id": current.id,
-        "filter": current.name,
-        "done": [{"care": item.care.value, "media_id": item.media_id} for item in done],
-        "flow": None if flow is None else flow.value,
-        "summary": summary,
-        "notes": data.get("notes"),
-    }
-    recorded = await service.async_set(
-        [(Collection.LOG, ulid_now(), entry), (Collection.FILTERS, current.id, checked.to_record())],
-        actor,
-        summary,
+    recorded = await service.async_record_filter_check(
+        current.id, moment=moment, day=day, done=done, flow=flow, notes=_optional_str(data, "notes"), actor=actor
     )
     return {**_recorded(recorded), "status": service.status().to_json()}
 

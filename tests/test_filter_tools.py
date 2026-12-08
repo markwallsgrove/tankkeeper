@@ -249,3 +249,112 @@ async def test_the_panel_sets_a_filter_straight_away(
     assert result["applied"] is True
     [filter_] = list_of((await panel.ok("get_filter"))["filters"])
     assert dict_of(filter_)["name"] == "AquaManta EFX 400"
+
+
+async def _plan(call: Caller) -> dict[str, tuple[str, str]]:
+    plan = await call.ok("get_plan", start="2026-12-01", end="2027-01-31")
+    return {
+        str_of(dict_of(task)["id"]): (str_of(dict_of(task)["text"]), str_of(dict_of(task)["state"]))
+        for task in list_of(plan["tasks"])
+    }
+
+
+async def test_care_that_is_due_is_a_task_in_the_plan(call: Caller) -> None:
+    filter_id = await _add(call)
+
+    assert await _plan(call) == {
+        f"care-{filter_id}-20261205": ("AquaManta EFX 400: Clean Black sponge", "open"),
+        f"care-{filter_id}-20261219": ("AquaManta EFX 400: Service AquaManta EFX 400, Replace Carbon bag", "open"),
+        f"care-{filter_id}-20270116": ("AquaManta EFX 400: Clean Ceramic", "open"),
+    }
+
+
+async def test_a_check_completes_the_care_tasks_it_settles(call: Caller, loaded_entry: MockConfigEntry) -> None:
+    filter_id = await _add(call)
+
+    await call.ok(
+        "record_filter_check",
+        filter_id=filter_id,
+        done=[{"care": "clean", "media_id": "black_sponge"}, {"care": "service"}],
+        flow="normal",
+    )
+
+    plan = await _plan(call)
+    assert plan[f"care-{filter_id}-20261205"] == ("AquaManta EFX 400: Clean Black sponge", "complete")
+    assert plan[f"care-{filter_id}-20261219"] == ("AquaManta EFX 400: Replace Carbon bag", "open")
+    service: TankkeeperService = loaded_entry.runtime_data
+    [entry] = service.history(Collection.FILTERS, filter_id, 1)
+    assert entry.summary.endswith("; Complete: AquaManta EFX 400: Clean Black sponge")
+
+
+async def test_completing_a_care_task_records_the_care_without_the_flow(
+    call: Caller, loaded_entry: MockConfigEntry
+) -> None:
+    filter_id = await _add(call)
+    task_id = f"care-{filter_id}-20261219"
+
+    await call.ok("complete_task", task_id=task_id, note="Impeller was clean")
+
+    assert (await _plan(call))[task_id][1] == "complete"
+    record = _record(loaded_entry, filter_id)
+    assert record["serviced"] == "2026-12-19"
+    assert record["flow"] is None
+    assert dict_of(list_of(record["media"])[1])["replaced"] == "2026-12-19"
+    service: TankkeeperService = loaded_entry.runtime_data
+    [entry] = [entry for entry in service.records(Collection.LOG).values() if entry["kind"] == "filter"]
+    assert entry["notes"] == "Impeller was clean"
+
+
+async def test_skipping_a_care_task_leaves_the_care_due(call: Caller) -> None:
+    filter_id = await _add(call)
+    task_id = f"care-{filter_id}-20261219"
+
+    await call.ok("skip_task", task_id=task_id)
+
+    assert (await _plan(call))[task_id][1] == "skip"
+    assert _care(await call.ok("get_filter"))["Replace Carbon bag"] == "due"
+
+
+async def test_a_care_task_comes_from_the_filter_and_cannot_be_removed(call: Caller) -> None:
+    filter_id = await _add(call)
+
+    assert await call.error("remove_task", task_id=f"care-{filter_id}-20261219", reason="No") == "invalid_input"
+    assert await call.error("complete_task", task_id=f"care-{filter_id}-20261220") == "not_found"
+
+
+async def test_a_care_task_with_nothing_left_to_record_just_completes(
+    call: Caller, loaded_entry: MockConfigEntry
+) -> None:
+    filter_id = await _add(call)
+    early = f"care-{filter_id}-20270116"
+    await apply(call, await call.ok("update_task", task_id=early, note="Gently", reason="Reminder"))
+    await call.ok("record_filter_check", filter_id=filter_id, done=[{"care": "clean", "media_id": "ceramic"}])
+
+    await call.ok("complete_task", task_id=early)
+
+    service: TankkeeperService = loaded_entry.runtime_data
+    assert service.task(early).status.value == "complete"
+    assert len([entry for entry in service.records(Collection.LOG).values() if entry["kind"] == "filter"]) == 1
+
+
+async def test_a_care_task_of_a_removed_filter_just_completes(call: Caller, loaded_entry: MockConfigEntry) -> None:
+    filter_id = await _add(call)
+    task_id = f"care-{filter_id}-20261219"
+    await apply(call, await call.ok("update_task", task_id=task_id, note="Soon", reason="Reminder"))
+    await apply(call, await call.ok("set_filter", action="remove", filter_id=filter_id, reason="Swapped it"))
+
+    await call.ok("complete_task", task_id=task_id)
+
+    service: TankkeeperService = loaded_entry.runtime_data
+    assert service.task(task_id).status.value == "complete"
+
+
+async def test_completing_a_care_task_early_records_the_care_today(call: Caller, loaded_entry: MockConfigEntry) -> None:
+    filter_id = await _add(call)
+    task_id = f"care-{filter_id}-20270116"
+
+    await call.ok("complete_task", task_id=task_id)
+
+    service: TankkeeperService = loaded_entry.runtime_data
+    assert service.task(task_id).status.value == "complete"
+    assert dict_of(list_of(_record(loaded_entry, filter_id)["media"])[2])["cleaned"] == "2026-12-19"

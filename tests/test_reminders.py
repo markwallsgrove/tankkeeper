@@ -1,4 +1,6 @@
-"""Reminders go to the notify services at the task times, with Complete (Record for a test) and Skip actions."""
+"""Reminders go to the notify services at the task times, with Complete (Record for a test or filter care) and Skip."""
+
+from datetime import date
 
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import Context, HomeAssistant, ServiceCall
@@ -11,6 +13,9 @@ from pytest_homeassistant_custom_component.common import (
 )
 
 from custom_components.tankkeeper.domain import Collection, Source
+from custom_components.tankkeeper.filters import care_task_id
+from custom_components.tankkeeper.plan import Slot, Task
+from custom_components.tankkeeper.reminders import actions_for, url_for
 from custom_components.tankkeeper.service import TankkeeperService
 
 from .common import Caller, apply, dict_of, list_of, str_of
@@ -300,3 +305,13 @@ async def test_unloading_stops_the_reminders(
     await _action(hass, f"TANKKEEPER_COMPLETE|{task_id}")
 
     assert phone == []
+
+
+def test_filter_care_records_on_its_form_in_place_of_complete() -> None:
+    task = Task(id=care_task_id("efx", date(2026, 11, 26)), day=date(2026, 11, 26), slot=Slot.TASK, text="Inspect EFX")
+
+    assert url_for(task) == f"/tankkeeper?record={task.id}"
+    assert actions_for(task) == [
+        {"action": "URI", "title": "Record", "uri": f"/tankkeeper?record={task.id}"},
+        {"action": f"TANKKEEPER_SKIP|{task.id}", "title": "Skip"},
+    ]

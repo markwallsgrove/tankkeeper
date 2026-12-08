@@ -5,13 +5,16 @@ Care is due a number of days after it was last done, or after the filter was set
 
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from enum import StrEnum
 import re
 
 from .domain import InvalidInputError, JsonValue, Record
+from .plan import TASK_SEPARATOR, Slot, Task
 
 MAX_DAYS = 730
+CARE_TASK_PREFIX = "care-"
+_CARE_DAY = "%Y%m%d"
 _SLUG = re.compile(r"[^a-z0-9]+")
 
 
@@ -334,6 +337,46 @@ def care_items(filter_: Filter, today: date, *, cycling: bool) -> list[CareItem]
                 )
             )
     return sorted(items, key=lambda item: item.due_on)
+
+
+def care_due_on(filter_: Filter, day: date, *, cycling: bool) -> list[CareItem]:
+    """The care items of a filter due on a day. Held care is left out."""
+    return [
+        item for item in care_items(filter_, day, cycling=cycling) if item.due is not Due.HELD and item.due_on == day
+    ]
+
+
+def care_task_id(filter_id: str, day: date) -> str:
+    """The task id of a filter's care due on a day."""
+    return f"{CARE_TASK_PREFIX}{filter_id}-{day.strftime(_CARE_DAY)}"
+
+
+def parse_care_task_id(task_id: str) -> tuple[str, date] | None:
+    """The filter id and day of a care task's id, or None when the id is not one."""
+    if not task_id.startswith(CARE_TASK_PREFIX):
+        return None
+    filter_id, _, day = task_id.removeprefix(CARE_TASK_PREFIX).rpartition("-")
+    try:
+        return (filter_id, datetime.strptime(day, _CARE_DAY).date()) if filter_id else None
+    except ValueError:
+        return None
+
+
+def care_tasks(filters: Iterable[Filter], last: date, *, cycling: bool) -> list[Task]:
+    """A task for each day up to the last one that a filter has care due. Held care makes no task.
+
+    The tasks are not stored: recording the care moves its due day, so the task moves with it.
+    """
+    tasks: list[Task] = []
+    for filter_ in filters:
+        items = [item for item in care_items(filter_, last, cycling=cycling) if item.due is not Due.HELD]
+        for day in sorted({item.due_on for item in items if item.due_on <= last}):
+            due = [item for item in items if item.due_on == day]
+            text = TASK_SEPARATOR.join(item.text for item in due)
+            if any(item.media_id is not None for item in due):
+                text = f"{filter_.name}: {text}"
+            tasks.append(Task(id=care_task_id(filter_.id, day), day=day, slot=Slot.TASK, text=text))
+    return tasks
 
 
 def record_check(filter_: Filter, day: date, done: Iterable[Done], flow: Flow | None) -> Filter:

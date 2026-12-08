@@ -1,5 +1,5 @@
 import { mdiAirFilter, mdiCheckboxMarkedCircleOutline } from "@mdi/js";
-import { css, html, nothing, type TemplateResult } from "lit";
+import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
@@ -14,9 +14,19 @@ import {
   type TrendTile,
 } from "../charts";
 import { renderCheckInPanel, renderWhyPanel, statusCardStyles } from "../status-card";
-import { careLabel, daysLeft, dueChip, dueWhen, filterForTask, nextJob, used } from "../filters";
+import {
+  careLabel,
+  careTaskFilter,
+  daysLeft,
+  dueChip,
+  dueWhen,
+  filterForTask,
+  nextJob,
+  used,
+} from "../filters";
 import { addDays, changeText, dayName, isoDate, shortTime, sourceText } from "../format";
 import "../tk-history";
+import type { RecordRequest } from "./log";
 import { kindOf } from "../tk-week";
 import "./camera";
 import "./feeding";
@@ -59,6 +69,7 @@ export class TkOverview extends TkView {
     proposals: { state: true },
     result: { state: true },
     allChecks: { state: true },
+    recordTask: { attribute: false },
   };
 
   static override styles = [
@@ -480,6 +491,9 @@ export class TkOverview extends TkView {
   declare result: PhotoCheck | undefined;
   /** Whether the Why panel lists every check, not only the problems or the first few. */
   declare allChecks: boolean;
+  /** The filter care task a reminder's Record link names: its filter's care form opens once the filters load. */
+  declare recordTask: RecordRequest | undefined;
+  private recordFilter: string | undefined;
 
   constructor() {
     super();
@@ -491,6 +505,21 @@ export class TkOverview extends TkView {
     this.proposals = [];
     this.result = undefined;
     this.allChecks = false;
+    this.recordTask = undefined;
+    this.recordFilter = undefined;
+  }
+
+  protected override willUpdate(changed: PropertyValues): void {
+    super.willUpdate(changed);
+    if (changed.has("recordTask") && this.recordTask !== undefined) {
+      this.recordFilter = careTaskFilter(this.recordTask.taskId);
+    }
+    const filters = this.filters?.filters;
+    if (this.recordFilter === undefined || filters === undefined) return;
+    const id = this.recordFilter;
+    this.recordFilter = undefined;
+    if (filters.some((filter) => filter.id === id && filter.removed === null))
+      this.openDialog(`care:${id}`);
   }
 
   /** A check from the toolbar can change the records, so the view loads again. */
@@ -570,11 +599,15 @@ export class TkOverview extends TkView {
   /** The filter a task of today is about, when it is a plain task that names one. */
   private taskFilter(task: Task): TankFilter | undefined {
     if (kindOf(task) !== "task") return undefined;
-    return filterForTask(task.text, this.filters?.filters ?? []);
+    const filters = this.filters?.filters ?? [];
+    const care = careTaskFilter(task.id);
+    if (care !== undefined)
+      return filters.find((filter) => filter.id === care && filter.removed === null);
+    return filterForTask(task.text, filters);
   }
 
   /**
-   * Record filter care, then complete the tasks it was for. The form closes once the care is
+   * Record filter care, then complete the tasks it was for. Recording completes filter care tasks itself. The form closes once the care is
    * recorded, so a task that fails to complete leaves its error on the view, not a Save that would
    * record the care twice.
    */
@@ -583,7 +616,10 @@ export class TkOverview extends TkView {
     const done = await this.run(async (api) => {
       await api.call("record_filter_check", args);
       care.recorded = true;
-      for (const task of tasks) await api.call("complete_task", { task_id: task.id });
+      for (const task of tasks) {
+        if (careTaskFilter(task.id) === undefined)
+          await api.call("complete_task", { task_id: task.id });
+      }
     });
     if (!care.recorded) return false;
     if (!done) {

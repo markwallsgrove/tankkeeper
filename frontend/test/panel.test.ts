@@ -300,6 +300,25 @@ describe("tankkeeper-panel", () => {
     },
   );
 
+  it("opens the Overview for the filter care task a reminder names", async () => {
+    const element = await panelAt("/tankkeeper?record=care-efx-20261126");
+
+    expect(selected(element)).toBe("overview");
+    expect((find(element, "tk-overview") as TkOverview).recordTask).toEqual({
+      taskId: "care-efx-20261126",
+    });
+    expect(window.location.search).toBe("");
+  });
+
+  it("forgets the care task once the Overview is left", async () => {
+    const element = await panelAt("/tankkeeper?record=care-efx-20261126");
+
+    await openPage(element, "plan");
+    await openPage(element, "today");
+
+    expect((find(element, "tk-overview") as TkOverview).recordTask).toBeUndefined();
+  });
+
   it("forgets the reminder's task once the Log is left", async () => {
     const element = await panelAt("/tankkeeper?record=t1");
 
