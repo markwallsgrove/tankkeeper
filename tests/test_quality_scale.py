@@ -128,7 +128,7 @@ def test_code_backs_the_done_rules() -> None:
         "next_light_change",
         "status",
     }
-    assert set(icons["entity"]["binary_sensor"]) == {"light_problem"}
+    assert set(icons["entity"]["binary_sensor"]) == {"light_problem", "away"}
     assert set(icons["entity"]["calendar"]) == {calendar.TRANSLATION_KEY}
     assert set(icons["entity"]["todo"]) == {todo.TRANSLATION_KEY}
     assert set(icons["entity"]["conversation"]) == {"agent"}

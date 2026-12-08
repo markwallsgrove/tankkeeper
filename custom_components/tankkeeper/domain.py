@@ -64,6 +64,7 @@ class Collection(StrEnum):
     LIGHTS = "lights"
     DECISIONS = "decisions"
     FILTERS = "filters"
+    AWAY = "away"
 
 
 SETUP_COLLECTIONS = (

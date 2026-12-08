@@ -1,7 +1,7 @@
 """Reminders to the notify services at the task times, with Complete (Record for a test or filter care) and Skip."""
 
 from collections.abc import Awaitable, Callable, Iterable
-from datetime import datetime, time
+from datetime import date, datetime, time, timedelta
 import logging
 
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
@@ -114,17 +114,33 @@ class ReminderSender:
 
     async def _async_task_time(self, now: datetime) -> None:
         today = dt_util.as_local(now).date()
+        if self._service.away_on(today) is not None:
+            return
         tasks = self._service.tasks()
         await self._async_send(tasks_due(tasks, today, Slot.TASK), None)
         await self._async_send(tasks_overdue(tasks, today, self._service.reminders_on), NOT_CONFIRMED)
+        await self._async_send_preps(today + timedelta(days=1))
 
     async def _async_dose_time(self, now: datetime) -> None:
-        await self._async_send(tasks_due(self._service.tasks(), dt_util.as_local(now).date(), Slot.DOSE), None)
+        today = dt_util.as_local(now).date()
+        if self._service.away_on(today) is None:
+            await self._async_send(tasks_due(self._service.tasks(), today, Slot.DOSE), None)
 
     async def _async_resend_time(self, now: datetime) -> None:
-        await self._async_send(
-            tasks_open_on(self._service.tasks(), dt_util.as_local(now).date(), self._reminders), NOT_COMPLETE
-        )
+        today = dt_util.as_local(now).date()
+        if self._service.away_on(today) is None:
+            await self._async_send(tasks_open_on(self._service.tasks(), today, self._reminders), NOT_COMPLETE)
+
+    async def _async_send_preps(self, day: date) -> None:
+        """The day before a water change, say how much water and conditioner to get ready."""
+        for task, message in self._service.water_change_preps(day):
+            await self._async_notify(
+                {
+                    "message": message,
+                    "title": self._service.tank_name(),
+                    "data": {"tag": f"{tag_for(task.id)}-prep", "url": TODO_URL},
+                }
+            )
 
     async def _async_send(self, tasks: Iterable[Task], status: str | None) -> None:
         name = self._service.tank_name()

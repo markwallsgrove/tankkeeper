@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from custom_components.tankkeeper.away import Away
 from custom_components.tankkeeper.domain import InvalidInputError, Record
 from custom_components.tankkeeper.lights import AutomationProblem, LightEvent, LightEventKind, LightStatus
 from custom_components.tankkeeper.plan import Series, Slot, Task, TaskStatus
@@ -316,6 +317,22 @@ def test_dose_skipped_counts_each_product_and_only_the_last_week() -> None:
     assert result.level is Level.WATCH
     assert result.reason == "Bio-CO2 was skipped on 24 Nov. Easy-Life was skipped on 25 Nov."
     assert result.action == "Give the next dose as planned."
+
+
+def test_late_tests_and_skipped_doses_on_away_days_do_not_count() -> None:
+    away = Away(id="a", start=TODAY - timedelta(days=4), end=TODAY - timedelta(days=1))
+    tasks = (
+        _task(TODAY - timedelta(days=3), "Test pH"),
+        _dose(2, "Bio-CO2 1.5 ml", TaskStatus.SKIP),
+        _dose(1, "Bio-CO2 1.5 ml", TaskStatus.SKIP),
+    )
+
+    status = evaluate(
+        Facts(now=NOW, tz=LONDON, stage=None, readings=(), tasks=tasks, lights=(), away=(away,)), RuleSettings()
+    )
+
+    assert _result(status, Rule.TEST_OVERDUE) is None
+    assert _result(status, Rule.DOSE_SKIPPED) is None
 
 
 def test_dose_skipped_twice_reason() -> None:

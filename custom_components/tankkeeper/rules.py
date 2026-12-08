@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta, tzinfo
 from enum import StrEnum
 import re
 
+from .away import Away, away_on
 from .domain import InvalidInputError, Record
 from .feeding import FEED_LESS_ACTION, Feed, Feeding, overfeeding
 from .filters import Due, Filter, Flow, care_items, disturbed
@@ -155,11 +156,16 @@ class Facts:
     filters: tuple[Filter, ...] = ()
     feeding: Feeding | None = None
     feeds: tuple[Feed, ...] = ()
+    away: tuple[Away, ...] = ()
 
     @property
     def today(self) -> date:
         """The local date."""
         return self.now.astimezone(self.tz).date()
+
+    def home_tasks(self) -> list[Task]:
+        """The tasks on days someone is home. Nothing is done while away, so no rule holds it against the plan."""
+        return [task for task in self.tasks if away_on(self.away, task.day) is None]
 
     def tank_readings(self, name: str) -> list[tuple[datetime, float]]:
         """Tank readings of one value, oldest first. Readings at the same time keep their order.
@@ -457,7 +463,7 @@ def _cycle_stalled(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]
 
 
 def _test_overdue(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
-    tests = sorted((task for task in facts.tasks if task.is_test), key=lambda task: task.day)
+    tests = sorted((task for task in facts.home_tasks() if task.is_test), key=lambda task: task.day)
     if not tests:
         return
     tested = [reading.time.astimezone(facts.tz).date() for reading in facts.readings if reading.source == "tank"]
@@ -489,7 +495,7 @@ def _dose_skipped(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
     finished = sorted(
         (
             task
-            for task in facts.tasks
+            for task in facts.home_tasks()
             if task.slot is Slot.DOSE and task.status is not TaskStatus.OPEN and oldest <= task.day <= facts.today
         ),
         key=lambda task: task.day,

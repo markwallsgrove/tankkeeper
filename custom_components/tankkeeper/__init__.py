@@ -11,6 +11,7 @@ from homeassistant.helpers.llm import async_register_api
 from homeassistant.helpers.typing import ConfigType
 
 from . import panel, websocket
+from .away_runner import AwayRunner
 from .camera_runner import CameraRunner
 from .const import CONF_CLOUD, CONF_DOSING_VOLUME, CONF_SETUP, CONF_TANK_NAME, CONF_VOLUME, DOMAIN
 from .domain import Collection, NothingToChangeError, Record, Source
@@ -71,6 +72,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TankkeeperConfigEntry) -
     entry.async_on_unload(ReviewRunner(hass, service).start())
     entry.async_on_unload(ProposalNotifier(hass, service).start())
     entry.async_on_unload(CameraRunner(hass, service).start())
+    entry.async_on_unload(AwayRunner(hass, service).start())
     entry.async_on_unload(await panel.async_register(hass, entry.entry_id))
 
     async def _async_reload_on_link(hass: HomeAssistant, entry: TankkeeperConfigEntry) -> None:

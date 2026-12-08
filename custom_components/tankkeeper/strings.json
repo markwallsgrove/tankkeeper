@@ -318,6 +318,9 @@
     "binary_sensor": {
       "light_problem": {
         "name": "Light problem"
+      },
+      "away": {
+        "name": "Away"
       }
     },
     "ai_task": {

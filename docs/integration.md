@@ -26,6 +26,7 @@ TankKeeper keeps a fish tank's records in Home Assistant and gives Claude tools 
   - **Today** (`todo.tankkeeper_today`): today's tasks. Tick an item to complete its task. Tick it with a description that starts with `Skip` to skip it; the rest of the description is the note.
   - **Next light change** (sensor, only with a light): when a light next turns on or off, and which lights.
   - **Assist agent** (`conversation.<tank>_assist_agent`): chats about the tank through the agent you choose, and records the conversation. See [Assist agent](#assist-agent).
+  - **Away** (binary sensor): on while today is in an [away period](#away-periods). Its `start`, `end` and `note` attributes describe today's period or the next one.
   - **Light problem** (binary sensor, only with a light): on when a light's entity is unavailable, its automation is off or missing, a helper is wrong or missing, or the light did not follow the helper times. The `problems` attribute lists each light with what is wrong.
 - **Reminders**, **status alerts** and **proposals still waiting** to the notify services you choose (see [options](#options)).
 - **A repair issue** for each light with a problem. It clears by itself.
@@ -78,6 +79,8 @@ Every tool name starts with `tankkeeper__`.
 | `add_task` | Propose a new task for a day, in the task or dose slot. With `every_days` or `weekdays` it repeats from that day, until an optional `until` day. |
 | `update_task` | Propose changes to a task: text, day, slot, state or note. For a repeating task, `scope` is `this` (one occurrence, the default) or `future` (it and every later one); only `future` changes the repeat. |
 | `remove_task` | Propose taking a task out of the plan. For a repeating task, `scope` is `this` or `future`. |
+| `list_away` | Every away period, with its last day home, first day back and the tasks it changed, and the one today falls in. |
+| `set_away` | Propose adding, changing or removing an [away period](#away-periods), with the plan moved around it. `prep` tasks go on the last day home and `catch_up` tasks on the first day back. |
 | `set_reminders` | Propose the notify services for reminders and for status alerts, and the task, dose and resend times. |
 | `get_status` | The status, each rule's result, the stage and the rule limits. |
 | `set_rules` | Propose new rule limits. |
@@ -247,6 +250,25 @@ Each filter's care is a task on the day it is due: one task per filter per day, 
 - Completing the task records its care as done, with no flow. Skipping it leaves the care due.
 - It comes from the filter's care days, so it can't be removed: change the days with `set_filter`.
 
+### Away periods
+
+An away period is days nobody is home, from `start` to `end`, both away, with a note such as who visits. Periods can't share a day, and one lasts at most 60 days. Adding, changing and removing one are proposals that always wait for you.
+
+Adding one moves every open task in it:
+
+- A dose goes to the nearer of the last day home and the first day back (the last day home on a tie), at its normal amount. One that would land on a day with the same dose open is skipped, so no day gets it twice.
+- A test is skipped.
+- Anything else, filter care included, goes to the first day back.
+- `prep` tasks go on the last day home and `catch_up` tasks on the first day back.
+
+The period keeps every task it changed. Removing it puts them back; changing it puts them back and plans again. A task you changed since keeps your change.
+
+While away:
+
+- No task, dose or feeding reminders are sent.
+- The **Test overdue** and **Dose skipped** rules leave out tasks on away days. The **Light problem** rule still alerts.
+- At 20:05 the status alert devices get the day of the trip, when each light came on and went off, the status, and the day's latest photo when the camera has one.
+
 ### Light
 
 A light is a `light` or `switch` entity, its model, its control, a daily schedule, a Home Assistant automation and its helpers. The control is **on/off**, **dimmable** (brightness and ramp) or **colour** (brightness and ramp; TankKeeper sets no colour). The schedule turns the light on and off on the same day. The ramp fades the light in at on and out at off.
@@ -286,7 +308,9 @@ When a rule gets worse, the status alert devices get the status, the reasons and
 
 ### Reminders
 
-At the task time, each open task for today in the task slot is sent, and open tasks from the last 7 days are sent as *not confirmed*. At the dose time, each open dose is sent. At the resend time (21:00 by default), each of today's tasks still open is sent again as *not complete yet*.
+At the task time, each open task for today in the task slot is sent, and open tasks from the last 7 days are sent as *not confirmed*. At the dose time, each open dose is sent. At the resend time (21:00 by default), each of today's tasks still open is sent again as *not complete yet*. Nothing is sent on an [away](#away-periods) day.
+
+At the task time the day before a water change, the reminder devices get what to get ready, such as `Water change tomorrow: prepare 13.5 L, conditioner 1.4 ml`. The litres are the task's percentage of the water volume, and the conditioner dose comes from the label of a product named or used as a conditioner or dechlorinator.
 
 A reminder has **Complete** and **Skip** actions (Home Assistant Companion app). A water test or filter care task has **Record** in place of Complete: it opens the test form, or the filter care form with the flow. Press one on any device and TankKeeper records it and clears the reminder on every device. A task done another way (Claude, the calendar, the to-do list) clears its reminders too.
 
@@ -461,7 +485,7 @@ actions:
 - Reminders sent before a restart are not cleared on other devices after it.
 - A batch needs a `conversation_id`. A conversation has one open batch per person.
 - A proposal made while no status alert device is set is sent when it is waiting and a device is set.
-- Tasks can't repeat. Add one for each day, or ask Claude to.
+- The calendar can't add a repeating task. Add it in the panel, or ask Claude to.
 - Conversations and the records Claude reads are sent to Anthropic when you talk to Claude. Photos are sent to Anthropic when Claude looks at them.
 - The panel's chat talks to the agent with `conversation/process`, so a reply shows when it is complete, not word by word. Home Assistant's streaming Assist pipeline can't be told which agent to use.
 - **Continue in Chat** is only for chats started in the panel. Other conversations can be read but not continued.
@@ -484,7 +508,7 @@ Assist chat and Claude's comments use the Anthropic API and are paid per use, on
 - **"The proposal belongs to another conversation".** Apply it from the conversation that made it, or reject it and make it again.
 - **No reminders.** Check that the device is chosen in the options, and that its `notify.mobile_app_…` action works from **Developer tools > Actions**.
 - **Complete or Skip did nothing.** The task may be done already, or removed; the reminder is cleared anyway. Check the task in `calendar.tankkeeper`.
-- **"TankKeeper tasks can't repeat".** Add a single event for each day.
+- **"The calendar can't make a repeating task".** Add it in the TankKeeper panel, or ask Claude to.
 - **The status is Watch or Act.** Read the `rules` attribute of the status sensor, or ask Claude for `get_status`. Each rule says why and what to do.
 - **No status alerts.** Check that the device is chosen under **Status alert devices** in the options. Only Watch, Act and back on course are sent.
 - **Light problem is on.** Read the `problems` attribute, or ask Claude for `get_light`. Check that the light or plug has power and shows in Home Assistant, that the automation is on, and that each helper exists and holds a time only. A missed change clears when the light is in the state the helpers want.
