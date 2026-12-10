@@ -1022,6 +1022,17 @@ describe("tk-overview", () => {
     expect(findAll(element, "p.error")).toEqual([]);
   });
 
+  it("clears a proposal's error when the next try works", async () => {
+    const conn = connection().fail("accept_proposal", "invalid_input", "Already decided");
+    const element = await view(conn);
+    find(element, "#waiting ha-icon-button.accept").click();
+    await settle(element);
+    conn.on("accept_proposal", { state: "accepted" });
+    find(element, "#waiting ha-icon-button.accept").click();
+    await settle(element);
+    expect(findAll(element, ".action-error")).toEqual([]);
+  });
+
   it("shows a failed reject on its proposal", async () => {
     const conn = connection().fail("reject_proposal", "invalid_input", "Already decided");
     const element = await view(conn);
