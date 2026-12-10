@@ -2025,42 +2025,39 @@ async def set_away(service: TankkeeperService, data: Record, actor: Actor) -> Js
         end=end,
         note=(note or "") if current is None or note is not None else current.note,
     )
+    prep, catch_up = ([], []) if current is None else current.added_texts()
     targets = service.away_targets(
         period,
-        prep=cast(list[str], data.get("prep", [])),
-        catch_up=cast(list[str], data.get("catch_up", [])),
+        prep=cast(list[str], data.get("prep", prep)),
+        catch_up=cast(list[str], data.get("catch_up", catch_up)),
         replacing=current,
     )
-    moved = len(targets) - 1
+    _, away_id, record = targets[0]
+    recorded = Away.from_record(away_id, cast(Record, record))
     verb = "Add" if current is None else "Change to"
     return await _away_change(
         service,
         data,
         actor,
-        summary=f"{verb} away {period.summary()}, changing {_count_text(moved, 'task')}",
+        summary=f"{verb} away {period.summary()}, changing {_count_text(len(recorded.changes), 'task')}",
         targets=targets,
+        period=recorded,
     )
 
 
 async def _away_change(
-    service: TankkeeperService, data: Record, actor: Actor, *, summary: str, targets: list[Target]
+    service: TankkeeperService,
+    data: Record,
+    actor: Actor,
+    *,
+    summary: str,
+    targets: list[Target],
+    period: Away | None = None,
 ) -> JsonObjectType:
-    """Propose the change, or with preview only say what it would change."""
+    """Propose the change, or with preview only say what it would change: the period it would store, if any."""
     if not data.get("preview"):
         return await _propose(service, data, actor, tool="set_away", summary=summary, targets=targets)
-    return {
-        "preview": True,
-        "summary": summary,
-        "changes": [
-            {
-                "collection": collection.value,
-                "record_id": record_id,
-                "before": service.state.get(collection, record_id),
-                "after": after,
-            }
-            for collection, record_id, after in targets
-        ],
-    }
+    return {"preview": True, "summary": summary, "away": None if period is None else _away_json(period)}
 
 
 def _away_json(period: Away) -> JsonObjectType:
@@ -2076,8 +2073,9 @@ def _away_json(period: Away) -> JsonObjectType:
             {
                 "task_id": change.task_id,
                 "text": str((change.after or change.before or {}).get("text", "")),
-                "from": _record_date(change.before),
+                "from": None if change.origin is None else change.origin.isoformat(),
                 "to": _record_date(change.after),
+                "skipped": change.after is not None and change.after.get("state") == TaskStatus.SKIP.value,
             }
             for change in period.changes
         ],
@@ -3030,8 +3028,9 @@ SPECS: tuple[Spec, ...] = (
         "away. Adding one moves every open task in it: a dose to the nearer of the last day home and the first day "
         "back, at its normal amount and never twice on one day; a test is skipped; anything else goes to the first "
         "day back. prep tasks go on the last day home and catch_up tasks on the first day back; take them from the "
-        "decisions. Changing one puts its tasks back and plans again; removing one puts them back. A period that "
-        "overlaps another is refused: change that one. With preview, it only returns the records it would change. "
+        "decisions. Changing one puts its tasks back and plans again, keeping its prep and catch_up unless given; "
+        "removing one puts them back. Days before today stay as they are. A period that overlaps another is "
+        "refused: change that one. With preview, it only returns the period it would store, with its changes. "
         "Returns a confirm code; nothing changes until tankkeeper__apply_change.",
         schema={
             p.Required("action"): p.In(["add", "update", "remove"]),

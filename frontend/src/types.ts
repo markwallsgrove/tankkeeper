@@ -240,8 +240,10 @@ export interface Plan {
 export interface AwayChange {
   task_id: string;
   text: string;
+  /** The day the task was on; null for a task the period added. */
   from: string | null;
   to: string | null;
+  skipped: boolean;
 }
 
 /** Days nobody is home, from start to end, both away. */
@@ -262,11 +264,11 @@ export interface AwayList {
   away_today: string | null;
 }
 
-/** What set_away would change, from a preview. Nothing is saved. */
+/** The period set_away would store, with its changes, from a preview. Nothing is saved. */
 export interface AwayPreview {
   preview: true;
   summary: string;
-  changes: Change[];
+  away: Away | null;
 }
 
 export interface LogEntry {

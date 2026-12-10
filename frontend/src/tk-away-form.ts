@@ -27,7 +27,7 @@ import type { Away, AwayPreview, Values } from "./types";
 /** Fired as tk-away-saved once the period is saved. */
 export const AWAY_SAVED = "tk-away-saved";
 
-const KINDS: ReviewKind[] = ["moved", "skipped", "added", "removed", "restored"];
+const KINDS: ReviewKind[] = ["moved", "skipped", "added"];
 
 /**
  * Add or change an away period in two steps. The first asks for the days, a note, and the tasks before going
@@ -414,7 +414,7 @@ export class TkAwayForm extends LitElement {
   }
 
   private renderReview(preview: AwayPreview): TemplateResult {
-    const rows = reviewRows(preview.changes);
+    const rows = reviewRows(preview.away?.changes ?? []);
     return html`<div class="step">Step 2 of 2</div>
       <div>
         <h3>Away ${awayRange({ start: this.start, end: this.end }, this.today)}</h3>

@@ -14,6 +14,7 @@ from custom_components.tankkeeper.plan import Slot, Task, TaskStatus
 DAY = date(2026, 12, 14)
 texts = gs.sampled_from(["Bio-CO2 3.6 ml", "Easy-Life 2 ml", "Full test", "Rinse sponge", "Water change 25%"])
 days = gs.temporal.dates(min_value=DAY - timedelta(days=4), max_value=DAY + timedelta(days=10))
+FAR_BACK = DAY - timedelta(days=30)
 
 
 @hegel.composite
@@ -42,7 +43,7 @@ def tasks(tc: hegel.TestCase) -> list[Task]:
     return found
 
 
-def _plan(period: Away, plan: list[Task], prep: list[str], catch_up: list[str]) -> list[Task]:
+def _plan(period: Away, plan: list[Task], prep: list[str], catch_up: list[str], today: date = FAR_BACK) -> list[Task]:
     ids = (f"n{index}" for index in itertools.count())
     return plan_away(
         period,
@@ -51,6 +52,7 @@ def _plan(period: Away, plan: list[Task], prep: list[str], catch_up: list[str]) 
         catch_up=catch_up,
         slot_for=lambda text: Slot.DOSE if text.endswith(" ml") else Slot.TASK,
         new_id=lambda: next(ids),
+        today=today,
     )
 
 
@@ -88,13 +90,13 @@ def test_a_moved_task_lands_on_an_edge_and_keeps_its_text(tc: hegel.TestCase) ->
 
 
 @hegel.test
-def test_no_day_gets_a_dose_twice_it_did_not_already_have(tc: hegel.TestCase) -> None:
+def test_no_day_gets_a_dose_twice_it_did_not_already_have_open_or_done(tc: hegel.TestCase) -> None:
     period, plan = tc.draw(periods()), tc.draw(tasks())
     prep, catch_up = tc.draw(gs.lists(texts, max_size=3)), tc.draw(gs.lists(texts, max_size=3))
     after = _after(plan, _plan(period, plan, prep, catch_up))
 
     def doubled(items: list[Task]) -> set[tuple[date, str]]:
-        counts = Counter((task.day, task.text) for task in items if task.status is TaskStatus.OPEN)
+        counts = Counter((task.day, task.text) for task in items if task.status is not TaskStatus.SKIP)
         return {key for key, count in counts.items() if count > 1}
 
     assert doubled(after) <= doubled(plan)
@@ -113,11 +115,12 @@ def test_tests_in_the_period_are_skipped(tc: hegel.TestCase) -> None:
 def test_restore_puts_back_every_record_it_changed(tc: hegel.TestCase) -> None:
     period, plan = tc.draw(periods()), tc.draw(tasks())
     stored = {task.id: task.to_record() for task in plan if tc.draw(gs.booleans())}
-    changed = _plan(period, plan, tc.draw(gs.lists(texts, max_size=2)), tc.draw(gs.lists(texts, max_size=2)))
-    applied = Away(id=period.id, start=period.start, end=period.end, changes=task_changes(changed, stored))
+    today = tc.draw(days)
+    changed = _plan(period, plan, tc.draw(gs.lists(texts, max_size=2)), tc.draw(gs.lists(texts, max_size=2)), today)
+    applied = Away(id=period.id, start=period.start, end=period.end, changes=task_changes(changed, plan, stored))
     after = stored | {task.id: task.to_record() for task in changed}
 
-    put_back = restore(applied, after)
+    put_back = restore(applied, after, today)
     restored = {key: value for key, value in (after | put_back).items() if value is not None}
 
     assert restored == stored
@@ -128,12 +131,36 @@ def test_restore_keeps_a_change_the_owner_made_since(tc: hegel.TestCase) -> None
     period, plan = tc.draw(periods()), tc.draw(tasks())
     changed = _plan(period, plan, [], [])
     tc.assume(bool(changed))
-    applied = Away(id=period.id, start=period.start, end=period.end, changes=task_changes(changed, {}))
+    applied = Away(id=period.id, start=period.start, end=period.end, changes=task_changes(changed, plan, {}))
     after = {task.id: task.to_record() for task in changed}
     touched = changed[0].id
     after[touched] = {**after[touched], "status": "done"}
 
-    assert touched not in restore(applied, after)
+    assert touched not in restore(applied, after, FAR_BACK)
+
+
+@hegel.test
+def test_days_before_today_are_left_as_they_are(tc: hegel.TestCase) -> None:
+    period, plan, today = tc.draw(periods()), tc.draw(tasks()), tc.draw(days)
+    prep, catch_up = tc.draw(gs.lists(texts, max_size=2)), tc.draw(gs.lists(texts, max_size=2))
+    before = {task.id: task.day for task in plan}
+
+    for task in _plan(period, plan, prep, catch_up, today):
+        assert before.get(task.id, today) >= today
+        assert task.day >= today
+
+
+@hegel.test
+def test_restore_does_not_reopen_a_day_that_has_passed(tc: hegel.TestCase) -> None:
+    period, plan = tc.draw(periods()), tc.draw(tasks())
+    changed = _plan(period, plan, [], [])
+    applied = Away(id=period.id, start=period.start, end=period.end, changes=task_changes(changed, plan, {}))
+    later = tc.draw(days)
+    after = {task.id: task.to_record() for task in changed}
+
+    for task_id in restore(applied, after, later):
+        origin = next(change.origin for change in applied.changes if change.task_id == task_id)
+        assert origin is None or origin >= later
 
 
 @hegel.test

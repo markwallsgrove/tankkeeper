@@ -366,23 +366,26 @@ class TankkeeperService:
         Raises InvalidInputError when it overlaps another period.
         """
         check_overlap(period, [other for other in self.away_periods() if replacing is None or other.id != replacing.id])
+        today = self.today()
         stored = dict(self.state.records[Collection.TASKS])
-        put_back = {} if replacing is None else restore(replacing, stored)
+        put_back = {} if replacing is None else restore(replacing, stored, today)
         for task_id, record in put_back.items():
             if record is None:
                 stored.pop(task_id, None)
             else:
                 stored[task_id] = record
         products = self.product_names()
+        planned = self._tasks_from(stored, period.last_home, period.first_back)
         changed = plan_away(
             period,
-            self._tasks_from(stored, period.last_home, period.first_back),
+            planned,
             prep=prep,
             catch_up=catch_up,
             slot_for=lambda text: slot_for(text, products),
             new_id=ulid_now,
+            today=today,
         )
-        recorded = replace(period, changes=task_changes(changed, stored))
+        recorded = replace(period, changes=task_changes(changed, planned, stored))
         targets: dict[str, Record | None] = {**put_back, **{task.id: task.to_record() for task in changed}}
         return [
             (Collection.AWAY, recorded.id, recorded.to_record()),
@@ -392,7 +395,7 @@ class TankkeeperService:
     def away_removal(self, away_id: str) -> list[Target]:
         """The records that take an away period away and put back the tasks it changed."""
         period = self.away_period(away_id)
-        put_back = restore(period, self.state.records[Collection.TASKS])
+        put_back = restore(period, self.state.records[Collection.TASKS], self.today())
         return [
             (Collection.AWAY, away_id, None),
             *((Collection.TASKS, task_id, record) for task_id, record in put_back.items()),

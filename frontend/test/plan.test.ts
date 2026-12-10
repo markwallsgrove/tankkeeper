@@ -110,8 +110,14 @@ const away: Away = {
   first_back: "2026-11-30",
   tasks_changed: ["t2", "c1"],
   changes: [
-    { task_id: "t2", text: "Dose Easy Green", from: "2026-11-28", to: "2026-11-27" },
-    { task_id: "c1", text: "Full test", from: null, to: "2026-11-30" },
+    {
+      task_id: "t2",
+      text: "Dose Easy Green",
+      from: "2026-11-28",
+      to: "2026-11-27",
+      skipped: false,
+    },
+    { task_id: "c1", text: "Full test", from: null, to: "2026-11-30", skipped: false },
   ],
 };
 

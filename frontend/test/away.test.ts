@@ -24,37 +24,17 @@ export const trip: Away = {
   first_back: "2026-12-19",
   tasks_changed: ["t1", "t2", "t3", "t4"],
   changes: [
-    { task_id: "t1", text: "Bio-CO2 3.6 ml", from: "2026-12-15", to: "2026-12-13" },
-    { task_id: "t2", text: "Test water", from: "2026-12-16", to: "2026-12-16" },
-    { task_id: "t3", text: "Top up to the line", from: null, to: "2026-12-13" },
-    { task_id: "t4", text: "Full test", from: null, to: "2026-12-19" },
+    { task_id: "t1", text: "Bio-CO2 3.6 ml", from: "2026-12-15", to: "2026-12-13", skipped: false },
+    { task_id: "t2", text: "Test water", from: "2026-12-16", to: "2026-12-16", skipped: true },
+    { task_id: "t3", text: "Top up to the line", from: null, to: "2026-12-13", skipped: false },
+    { task_id: "t4", text: "Full test", from: null, to: "2026-12-19", skipped: false },
   ],
 };
 
 const preview: AwayPreview = {
   preview: true,
-  summary: "Add away 2026-12-14 to 2026-12-18, changing 4 tasks",
-  changes: [
-    { collection: "away", record_id: "a1", before: null, after: { start: "2026-12-14" } },
-    {
-      collection: "tasks",
-      record_id: "t1",
-      before: { date: "2026-12-15", text: "Bio-CO2 3.6 ml", state: "open" },
-      after: { date: "2026-12-13", text: "Bio-CO2 3.6 ml", state: "open" },
-    },
-    {
-      collection: "tasks",
-      record_id: "t2",
-      before: { date: "2026-12-16", text: "Test water", state: "open" },
-      after: { date: "2026-12-16", text: "Test water", state: "skip" },
-    },
-    {
-      collection: "tasks",
-      record_id: "t4",
-      before: null,
-      after: { date: "2026-12-19", text: "Full test", state: "open" },
-    },
-  ],
+  summary: "Add away 2026-12-14 to 2026-12-18, changing 3 tasks",
+  away: { ...trip, changes: trip.changes.filter((change) => change.task_id !== "t3") },
 };
 
 describe("away helpers", () => {
@@ -88,26 +68,11 @@ describe("away helpers", () => {
     expect(awayExtras(trip)).toEqual({ prep: ["Top up to the line"], catchUp: ["Full test"] });
   });
 
-  it("sorts a preview's task changes by what happens to them", () => {
-    const restored = {
-      collection: "tasks",
-      record_id: "t5",
-      before: { date: "2026-12-16", text: "Trim", state: "skip" },
-      after: { date: "2026-12-16", text: "Trim", state: "open" },
-    };
-    const removed = {
-      collection: "tasks",
-      record_id: "t6",
-      before: { date: "2026-12-13", text: "Top up", state: "open" },
-      after: null,
-    };
-    expect(
-      reviewRows([...preview.changes, restored, removed]).map((row) => [row.kind, row.text]),
-    ).toEqual([
+  it("sorts a period's task changes by what happens to them", () => {
+    expect(reviewRows(trip.changes).map((row) => [row.kind, row.text])).toEqual([
       ["moved", "Bio-CO2 3.6 ml"],
-      ["removed", "Top up"],
+      ["added", "Top up to the line"],
       ["skipped", "Test water"],
-      ["restored", "Trim"],
       ["added", "Full test"],
     ]);
   });
@@ -173,7 +138,6 @@ describe("tk-away-form", () => {
     expect(rows(element, "moved")).toEqual([["Bio-CO2 3.6 ml", "Tue 15 Dec", "Sun 13 Dec"]]);
     expect(rows(element, "skipped")).toEqual([["Test water", "Wed 16 Dec"]]);
     expect(rows(element, "added")).toEqual([["Full test", "Sat 19 Dec"]]);
-    expect(findAll(element, ".removed")).toEqual([]);
 
     find(element, "button.back").click();
     await settle(element);
@@ -191,7 +155,10 @@ describe("tk-away-form", () => {
   });
 
   it("changes a period with its tasks filled in, and shows errors", async () => {
-    const conn = new FakeConnection().on("set_away", { ...preview, changes: [] });
+    const conn = new FakeConnection().on("set_away", {
+      ...preview,
+      away: { ...trip, changes: [] },
+    });
     const element = mount<TkAwayForm>("tk-away-form", {
       api: new TankkeeperApi(conn),
       today: "2026-12-08",

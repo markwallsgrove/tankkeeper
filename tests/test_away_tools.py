@@ -120,18 +120,88 @@ async def test_changing_an_away_period_plans_from_the_original_tasks(call: Calle
     assert await _plan(call) == [("2026-12-15", "Bio-CO2 3.6 ml", "open")]
 
 
-async def test_changing_an_away_period_takes_away_its_old_prep_tasks(call: Caller) -> None:
-    await _away(call, prep=["Check the light timer"])
+async def test_changing_an_away_period_keeps_its_prep_tasks_unless_given(call: Caller) -> None:
+    await _away(call, prep=["Check the light timer"], catch_up=["Full test"])
     [period] = list_of((await call.ok("list_away"))["away"])
+    away_id = dict_of(period)["id"]
 
-    await apply(
-        call,
-        await call.ok("set_away", action="update", away_id=dict_of(period)["id"], end="2026-12-19", reason="Longer"),
-    )
+    await apply(call, await call.ok("set_away", action="update", away_id=away_id, start="2026-12-15", reason="Later"))
 
-    assert await _plan(call) == []
+    assert await _plan(call) == [("2026-12-14", "Check the light timer", "open"), ("2026-12-19", "Full test", "open")]
     [changed] = list_of((await call.ok("list_away"))["away"])
     assert dict_of(changed)["note"] == "Nobody visiting"
+
+    await apply(call, await call.ok("set_away", action="update", away_id=away_id, prep=[], catch_up=[], reason="None"))
+
+    assert await _plan(call) == []
+
+
+async def test_a_repeating_dose_moves_as_itself_and_is_not_added_again(call: Caller) -> None:
+    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
+    await apply(call, await call.ok("add_task", text="Bio-CO2 1.5 ml", date="2026-12-13", every_days=2, reason="Plan"))
+    await _away(call)
+    [period] = list_of((await call.ok("list_away"))["away"])
+
+    assert [(c["from"], c["to"], c["skipped"]) for c in map(dict_of, list_of(dict_of(period)["changes"]))] == [
+        ("2026-12-15", "2026-12-15", True),
+        ("2026-12-17", "2026-12-17", True),
+    ]
+
+    await apply(
+        call, await call.ok("set_away", action="update", away_id=dict_of(period)["id"], note="Neighbour", reason="Note")
+    )
+
+    assert [task for task in await _plan(call) if task[0] <= "2026-12-19"] == [
+        ("2026-12-13", "Bio-CO2 1.5 ml", "open"),
+        ("2026-12-15", "Bio-CO2 1.5 ml", "skip"),
+        ("2026-12-17", "Bio-CO2 1.5 ml", "skip"),
+        ("2026-12-19", "Bio-CO2 1.5 ml", "open"),
+    ]
+
+
+async def test_a_dose_given_on_the_last_day_home_is_not_given_twice(call: Caller) -> None:
+    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
+    given = await _task(call, "Bio-CO2 3.6 ml", "2026-12-13")
+    await _task(call, "Bio-CO2 3.6 ml", "2026-12-14")
+    await call.ok("complete_task", task_id=given)
+
+    await _away(call)
+
+    assert await _plan(call) == [
+        ("2026-12-13", "Bio-CO2 3.6 ml", "complete"),
+        ("2026-12-14", "Bio-CO2 3.6 ml", "skip"),
+    ]
+
+
+async def test_a_period_that_has_started_moves_doses_to_the_first_day_back(
+    call: Caller, freezer: FrozenDateTimeFactory
+) -> None:
+    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
+    await _task(call, "Bio-CO2 3.6 ml", "2026-12-15")
+    freezer.move_to("2026-12-14T12:00:00+00:00")
+
+    await _away(call, prep=["Check the light timer"])
+
+    assert await _plan(call) == [("2026-12-19", "Bio-CO2 3.6 ml", "open")]
+
+
+async def test_removing_a_period_that_has_started_leaves_the_days_gone_by(
+    call: Caller, freezer: FrozenDateTimeFactory
+) -> None:
+    await _task(call, "Rinse sponge", "2026-12-14")
+    await _task(call, "Full test", "2026-12-14")
+    await _task(call, "Full test", "2026-12-17")
+    await _away(call)
+    [period] = list_of((await call.ok("list_away"))["away"])
+    freezer.move_to("2026-12-16T12:00:00+00:00")
+
+    await apply(call, await call.ok("set_away", action="remove", away_id=dict_of(period)["id"], reason="Back early"))
+
+    assert await _plan(call) == [
+        ("2026-12-14", "Full test", "skip"),
+        ("2026-12-17", "Full test", "open"),
+        ("2026-12-19", "Rinse sponge", "open"),
+    ]
 
 
 async def test_a_preview_says_what_would_change_and_changes_nothing(call: Caller) -> None:
@@ -144,16 +214,34 @@ async def test_a_preview_says_what_would_change_and_changes_nothing(call: Caller
     )
 
     assert preview["summary"] == "Add away 2026-12-14 to 2026-12-18, changing 1 task"
-    [away, task] = map(dict_of, list_of(preview["changes"]))
-    assert (away["collection"], away["before"]) == ("away", None)
-    assert (task["record_id"], dict_of(task["before"])["date"], dict_of(task["after"])["date"]) == (
-        task_id,
-        "2026-12-15",
-        "2026-12-13",
-    )
+    [change] = map(dict_of, list_of(dict_of(preview["away"])["changes"]))
+    assert change == {
+        "task_id": task_id,
+        "text": "Bio-CO2 3.6 ml",
+        "from": "2026-12-15",
+        "to": "2026-12-13",
+        "skipped": False,
+    }
     assert await _plan(call) == before
     assert (await call.ok("list_away"))["away"] == []
     assert (await call.ok("list_proposals"))["proposals"] == []
+
+
+async def test_a_preview_of_a_change_counts_only_what_the_period_does(call: Caller) -> None:
+    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
+    await _task(call, "Bio-CO2 3.6 ml", "2026-12-15")
+    await _away(call, prep=["Check the light timer"])
+    [period] = list_of((await call.ok("list_away"))["away"])
+
+    preview = await call.ok(
+        "set_away", action="update", away_id=dict_of(period)["id"], note="Neighbour", preview=True, reason="Note"
+    )
+
+    assert preview["summary"] == "Change to away 2026-12-14 to 2026-12-18, changing 2 tasks"
+    assert sorted((str(c["from"]), c["text"]) for c in map(dict_of, list_of(dict_of(preview["away"])["changes"]))) == [
+        ("2026-12-15", "Bio-CO2 3.6 ml"),
+        ("None", "Check the light timer"),
+    ]
 
 
 async def test_a_preview_of_a_removal_changes_nothing(call: Caller) -> None:
@@ -164,8 +252,7 @@ async def test_a_preview_of_a_removal_changes_nothing(call: Caller) -> None:
         "set_away", action="remove", away_id=dict_of(period)["id"], preview=True, reason="Cancelled"
     )
 
-    [away] = map(dict_of, list_of(preview["changes"]))
-    assert (away["after"], preview["preview"]) == (None, True)
+    assert (preview["away"], preview["preview"]) == (None, True)
     assert len(list_of((await call.ok("list_away"))["away"])) == 1
 
 
@@ -273,3 +360,46 @@ async def test_a_water_change_is_announced_the_day_before(
     await _fire(hass, freezer, "2026-12-09T09:00:00+00:00")
 
     assert [call.data["message"] for call in phone] == ["Water change tomorrow: prepare 13.5 L, conditioner 1.4 ml"]
+
+
+async def test_a_water_change_on_the_first_day_back_is_announced_while_away(
+    hass: HomeAssistant, call: Caller, freezer: FrozenDateTimeFactory
+) -> None:
+    phone: list[ServiceCall] = async_mock_service(hass, "notify", "mobile_app_phone")
+    await apply(call, await call.ok("set_reminders", notify=["mobile_app_phone"], reason="Phone"))
+    await _task(call, "Water change 25%", "2026-12-16")
+    await _away(call)
+
+    await _fire(hass, freezer, "2026-12-18T09:00:00+00:00")
+
+    assert [call.data["message"] for call in phone] == ["Water change tomorrow: prepare 13.5 L"]
+
+
+async def test_tasks_left_on_away_days_are_not_chased_on_the_first_day_back(
+    hass: HomeAssistant, call: Caller, freezer: FrozenDateTimeFactory
+) -> None:
+    phone: list[ServiceCall] = async_mock_service(hass, "notify", "mobile_app_phone")
+    await apply(call, await call.ok("set_reminders", notify=["mobile_app_phone"], reason="Phone"))
+    await _away(call)
+    await _task(call, "Rinse sponge", "2026-12-16")
+
+    await _fire(hass, freezer, "2026-12-19T09:00:00+00:00")
+
+    assert phone == []
+
+
+async def test_the_water_change_announcement_clears_when_the_water_change_is_done(
+    hass: HomeAssistant, call: Caller, freezer: FrozenDateTimeFactory
+) -> None:
+    phone: list[ServiceCall] = async_mock_service(hass, "notify", "mobile_app_phone")
+    await apply(call, await call.ok("set_reminders", notify=["mobile_app_phone"], reason="Phone"))
+    task_id = await _task(call, "Water change 25%", "2026-12-10")
+    await _fire(hass, freezer, "2026-12-09T09:00:00+00:00")
+    phone.clear()
+
+    await call.ok("complete_task", task_id=task_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert [call.data for call in phone] == [
+        {"message": "clear_notification", "data": {"tag": f"tankkeeper-{task_id}-prep"}}
+    ]

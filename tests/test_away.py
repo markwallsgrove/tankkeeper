@@ -46,7 +46,7 @@ def test_a_period_round_trips_with_its_changes() -> None:
         start=TRIP.start,
         end=TRIP.end,
         note="Nobody visiting",
-        changes=(TaskChange(task_id="t1", before=None, after={"text": "Full test"}),),
+        changes=(TaskChange(task_id="t1", origin=TRIP.start, before=None, after={"text": "Full test"}),),
     )
 
     assert Away.from_record("a", period.to_record()) == period

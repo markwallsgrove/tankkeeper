@@ -67,6 +67,11 @@ def tag_for(task_id: str) -> str:
     return f"{DOMAIN}-{task_id}"
 
 
+def prep_key(task_id: str) -> str:
+    """The key for a water change's day-before message, so it clears with the task like a reminder."""
+    return f"{task_id}-prep"
+
+
 class ReminderSender:
     """Sends reminders at the set times and records the Complete and Skip actions."""
 
@@ -114,12 +119,13 @@ class ReminderSender:
 
     async def _async_task_time(self, now: datetime) -> None:
         today = dt_util.as_local(now).date()
+        await self._async_send_preps(today + timedelta(days=1))
         if self._service.away_on(today) is not None:
             return
         tasks = self._service.tasks()
+        overdue = tasks_overdue(tasks, today, self._service.reminders_on)
         await self._async_send(tasks_due(tasks, today, Slot.TASK), None)
-        await self._async_send(tasks_overdue(tasks, today, self._service.reminders_on), NOT_CONFIRMED)
-        await self._async_send_preps(today + timedelta(days=1))
+        await self._async_send([task for task in overdue if self._service.away_on(task.day) is None], NOT_CONFIRMED)
 
     async def _async_dose_time(self, now: datetime) -> None:
         today = dt_util.as_local(now).date()
@@ -132,13 +138,14 @@ class ReminderSender:
             await self._async_send(tasks_open_on(self._service.tasks(), today, self._reminders), NOT_COMPLETE)
 
     async def _async_send_preps(self, day: date) -> None:
-        """The day before a water change, say how much water and conditioner to get ready."""
+        """The day before a water change, say how much water and conditioner to get ready. Sent while away too."""
         for task, message in self._service.water_change_preps(day):
+            self._sent.add(prep_key(task.id))
             await self._async_notify(
                 {
                     "message": message,
                     "title": self._service.tank_name(),
-                    "data": {"tag": f"{tag_for(task.id)}-prep", "url": TODO_URL},
+                    "data": {"tag": tag_for(prep_key(task.id)), "url": TODO_URL},
                 }
             )
 
@@ -185,7 +192,12 @@ class ReminderSender:
     @callback
     def _records_changed(self) -> None:
         self._reschedule()
-        open_ids = {task.id for task in self._service.tasks() if task.status is TaskStatus.OPEN}
+        open_ids = {
+            key
+            for task in self._service.tasks()
+            if task.status is TaskStatus.OPEN
+            for key in (task.id, prep_key(task.id))
+        }
         for task_id in sorted(self._sent - open_ids):
             self._sent.discard(task_id)
             self._hass.async_create_task(self._async_clear(task_id), eager_start=False)

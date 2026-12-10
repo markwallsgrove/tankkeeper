@@ -4,7 +4,8 @@ While away, nothing is reminded or fed, and the late-test and skipped-dose rules
 period moves the open tasks out of it: a dose to the nearer edge (the last day home, or the first day back on a tie
 the last day home), at its normal amount and never twice on one day; filter care and other tasks to the first day
 back; a test is skipped. It adds the prep tasks on the last day home and the catch-up tasks on the first day back.
-The away record keeps every task it changed, so taking it away puts them back.
+Days before today are left as they are. The away record keeps every task it changed, so taking it away puts back the
+ones from today on.
 
 No Home Assistant imports.
 """
@@ -24,24 +25,40 @@ _CONDITIONER = re.compile(r"condition|dechlorinat", re.IGNORECASE)
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TaskChange:
-    """One task record an away period changed: what it was and what the away period made it. None is no record."""
+    """One task an away period changed: its stored record before and after, None for no record.
+
+    origin is the day the task was on, None for a task the period added. A repeating task's occurrence or filter care
+    has an origin but no record before.
+    """
 
     task_id: str
+    origin: date | None
     before: Record | None
     after: Record | None
 
+    @property
+    def added(self) -> bool:
+        """Whether the away period added the task, as a prep or catch-up task."""
+        return self.origin is None
+
     def to_json(self) -> Record:
         """Serialise for storage."""
-        return {"task_id": self.task_id, "before": self.before, "after": self.after}
+        return {
+            "task_id": self.task_id,
+            "origin": None if self.origin is None else self.origin.isoformat(),
+            "before": self.before,
+            "after": self.after,
+        }
 
     @classmethod
     def from_json(cls, data: JsonValue) -> TaskChange:
         """Read from storage."""
         if not isinstance(data, dict):
             raise ValueError("A task change is an object")
-        before, after = data.get("before"), data.get("after")
+        before, after, origin = data.get("before"), data.get("after"), data.get("origin")
         return cls(
             task_id=str(data["task_id"]),
+            origin=date.fromisoformat(origin) if isinstance(origin, str) else None,
             before=before if isinstance(before, dict) else None,
             after=after if isinstance(after, dict) else None,
         )
@@ -86,6 +103,13 @@ class Away:
     def overlaps(self, other: Away) -> bool:
         """Whether the two periods share a day."""
         return self.start <= other.end and other.start <= self.end
+
+    def added_texts(self) -> tuple[list[str], list[str]]:
+        """The prep and catch-up tasks the period added, by text."""
+        added = [change.after for change in self.changes if change.added and change.after is not None]
+        prep = [str(record["text"]) for record in added if record.get("date") == self.last_home.isoformat()]
+        catch_up = [str(record["text"]) for record in added if record.get("date") != self.last_home.isoformat()]
+        return prep, catch_up
 
     def summary(self) -> str:
         """The dates, for history and alerts."""
@@ -135,50 +159,59 @@ def plan_away(
     catch_up: Sequence[str],
     slot_for: Callable[[str], Slot],
     new_id: Callable[[], str],
+    today: date,
 ) -> list[Task]:
     """The tasks that change to keep the plan out of the away period, and the new prep and catch-up tasks.
 
-    Every open task in the period moves or is skipped. A dose goes to the nearer edge at its normal amount; one that
-    would land on a day with the same dose open is skipped, so no day gets a double dose.
+    Every open task in the period from today on moves or is skipped. A dose goes to the nearer edge that is not
+    past, at its normal amount; one that would land on a day with the same dose open or done is skipped, so no day
+    gets a double dose. Prep tasks are left out once the last day home is past.
     """
     note = f"Away {period.summary()}"
-    open_on: dict[date, set[str]] = {}
+    planned_on: dict[date, set[str]] = {}
     for task in tasks:
-        if task.status is TaskStatus.OPEN and not period.covers(task.day):
-            open_on.setdefault(task.day, set()).add(_key(task.text))
+        if task.status is not TaskStatus.SKIP and not period.covers(task.day):
+            planned_on.setdefault(task.day, set()).add(_key(task.text))
     changed: list[Task] = []
     for task in sorted(tasks, key=lambda item: (item.day, item.id)):
-        if task.status is not TaskStatus.OPEN or not period.covers(task.day):
+        if task.status is not TaskStatus.OPEN or not period.covers(task.day) or task.day < today:
             continue
-        day = _edge_for(period, task)
-        if day is None or _key(task.text) in open_on.get(day, set()):
+        day = _edge_for(period, task, today)
+        if day is None or _key(task.text) in planned_on.get(day, set()):
             changed.append(replace(task, status=TaskStatus.SKIP, note=_noted(task.note, note)))
             continue
-        open_on.setdefault(day, set()).add(_key(task.text))
+        planned_on.setdefault(day, set()).add(_key(task.text))
         changed.append(replace(task, day=day, note=_noted(task.note, f"Moved from {task.day.isoformat()}: {note}")))
     for day, texts in ((period.last_home, prep), (period.first_back, catch_up)):
         for text in texts:
-            if _key(text) in open_on.get(day, set()):
+            if day < today or _key(text) in planned_on.get(day, set()):
                 continue
-            open_on.setdefault(day, set()).add(_key(text))
+            planned_on.setdefault(day, set()).add(_key(text))
             changed.append(Task(id=new_id(), day=day, slot=slot_for(text), text=text.strip(), note=note))
     return changed
 
 
-def task_changes(changed: Iterable[Task], stored: Mapping[str, Record]) -> tuple[TaskChange, ...]:
-    """What storing the changed tasks does to the stored records."""
-    return tuple(TaskChange(task_id=task.id, before=stored.get(task.id), after=task.to_record()) for task in changed)
+def task_changes(
+    changed: Iterable[Task], planned: Iterable[Task], stored: Mapping[str, Record]
+) -> tuple[TaskChange, ...]:
+    """What storing the changed tasks does to the stored records. planned is the plan they came from."""
+    origins = {task.id: task.day for task in planned}
+    return tuple(
+        TaskChange(task_id=task.id, origin=origins.get(task.id), before=stored.get(task.id), after=task.to_record())
+        for task in changed
+    )
 
 
-def restore(period: Away, stored: Mapping[str, Record]) -> dict[str, Record | None]:
+def restore(period: Away, stored: Mapping[str, Record], today: date) -> dict[str, Record | None]:
     """The task records that put back what the away period changed, by id. None removes the record.
 
-    A task changed since, such as a moved dose that was given, keeps its change.
+    A task changed since, such as a moved dose that was given, keeps its change. So does a task from a day before
+    today, so taking away a period that has started does not leave past days open.
     """
     return {
         change.task_id: change.before
         for change in reversed(period.changes)
-        if stored.get(change.task_id) == change.after
+        if stored.get(change.task_id) == change.after and (change.origin is None or change.origin >= today)
     }
 
 
@@ -212,12 +245,12 @@ def is_conditioner(product: Mapping[str, JsonValue]) -> bool:
     return any(_CONDITIONER.search(str(product.get(field) or "")) for field in ("name", "purpose"))
 
 
-def _edge_for(period: Away, task: Task) -> date | None:
-    """Where a task in the period goes: a dose to the nearer edge, a test nowhere, the rest to the first day back."""
+def _edge_for(period: Away, task: Task, today: date) -> date | None:
+    """Where a task goes: a dose to the nearer edge not past, a test nowhere (None), the rest to the first day back."""
     if task.slot is Slot.DOSE:
         before = (task.day - period.last_home).days
         after = (period.first_back - task.day).days
-        return period.last_home if before <= after else period.first_back
+        return period.last_home if before <= after and period.last_home >= today else period.first_back
     if task.is_test:
         return None
     return period.first_back

@@ -390,9 +390,9 @@ async def test_reminders_go_out_for_occurrences_and_their_actions_work(
     first, occurrence = f"{series_id}@2026-11-26", f"{series_id}@2026-11-27"
     assert [(call.data.get("title"), dict_of(call.data["data"])["tag"]) for call in phone] == [
         ("Nano: not complete yet", f"tankkeeper-{first}"),
+        ("Nano", f"tankkeeper-{series_id}@2026-11-28-prep"),
         ("Nano", f"tankkeeper-{occurrence}"),
         ("Nano: not confirmed", f"tankkeeper-{first}"),
-        ("Nano", f"tankkeeper-{series_id}@2026-11-28-prep"),
     ]
     hass.bus.async_fire(
         "mobile_app_notification_action", {"action": f"TANKKEEPER_COMPLETE|{occurrence}"}, context=Context(user_id="u")

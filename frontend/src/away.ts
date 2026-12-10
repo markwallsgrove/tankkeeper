@@ -1,7 +1,7 @@
 import { mdiBagSuitcaseOutline } from "@mdi/js";
 import { css } from "lit";
 import { dayName } from "./format";
-import type { Away, Change, Values } from "./types";
+import type { Away, AwayChange } from "./types";
 
 export const SUITCASE = mdiBagSuitcaseOutline;
 
@@ -66,7 +66,7 @@ export function awayNote(
 ): string | undefined {
   for (const period of periods) {
     const change = period.changes.find((item) => item.task_id === taskId);
-    if (change === undefined || change.to === null) continue;
+    if (change === undefined || change.to === null || change.skipped) continue;
     if (change.from === null) return change.to === period.last_home ? "Before you go" : "Catch-up";
     if (change.from !== change.to) return `Moved from ${dayName(change.from, today)}`;
   }
@@ -82,7 +82,7 @@ export function awayExtras(period: Away): { prep: string[]; catchUp: string[] } 
   };
 }
 
-export type ReviewKind = "moved" | "skipped" | "added" | "removed" | "restored";
+export type ReviewKind = "moved" | "skipped" | "added";
 
 export interface ReviewRow {
   kind: ReviewKind;
@@ -95,34 +95,15 @@ export const REVIEW_HEADINGS: Record<ReviewKind, string> = {
   moved: "Moved",
   skipped: "Skipped",
   added: "Added",
-  removed: "Taken away",
-  restored: "Back on the plan",
 };
 
-function field(record: Values | null, name: string): string | null {
-  const value = record?.[name];
-  return typeof value === "string" ? value : null;
-}
-
-/** The task changes in a preview, each sorted under what happens to it. The away record itself is left out. */
-export function reviewRows(changes: readonly Change[]): ReviewRow[] {
+/** A period's task changes, each sorted under what happens to it. */
+export function reviewRows(changes: readonly AwayChange[]): ReviewRow[] {
   return changes
-    .filter((change) => change.collection === "tasks")
     .map((change) => {
-      const from = field(change.before, "date");
-      const to = field(change.after, "date");
-      const text = field(change.after, "text") ?? field(change.before, "text") ?? "";
       const kind: ReviewKind =
-        change.before === null
-          ? "added"
-          : change.after === null
-            ? "removed"
-            : from !== to
-              ? "moved"
-              : field(change.after, "state") === "skip"
-                ? "skipped"
-                : "restored";
-      return { kind, text, from, to };
+        change.from === null ? "added" : change.skipped ? "skipped" : "moved";
+      return { kind, text: change.text, from: change.from, to: change.to };
     })
     .sort((a, b) => (a.to ?? a.from ?? "").localeCompare(b.to ?? b.from ?? ""));
 }

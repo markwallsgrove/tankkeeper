@@ -80,7 +80,7 @@ Every tool name starts with `tankkeeper__`.
 | `update_task` | Propose changes to a task: text, day, slot, state or note. For a repeating task, `scope` is `this` (one occurrence, the default) or `future` (it and every later one); only `future` changes the repeat. |
 | `remove_task` | Propose taking a task out of the plan. For a repeating task, `scope` is `this` or `future`. |
 | `list_away` | Every away period, with its last day home, first day back and the tasks it changed (each with its text and its day before and after), and the one today falls in. |
-| `set_away` | Propose adding, changing or removing an [away period](#away-periods), with the plan moved around it. `prep` tasks go on the last day home and `catch_up` tasks on the first day back. With `preview`, it only says which tasks would change and proposes nothing. |
+| `set_away` | Propose adding, changing or removing an [away period](#away-periods), with the plan moved around it. `prep` tasks go on the last day home and `catch_up` tasks on the first day back. With `preview`, it only returns the period it would store, with each task change, and proposes nothing. |
 | `set_reminders` | Propose the notify services for reminders and for status alerts, and the task, dose and resend times. |
 | `get_status` | The status, each rule's result, the stage and the rule limits. |
 | `set_rules` | Propose new rule limits. |
@@ -254,18 +254,19 @@ Each filter's care is a task on the day it is due: one task per filter per day, 
 
 An away period is days nobody is home, from `start` to `end`, both away, with a note such as who visits. Periods can't share a day, and one lasts at most 60 days. From Claude, adding, changing and removing one are proposals that always wait for you; in the panel they apply when you press Save or confirm Remove.
 
-Adding one moves every open task in it:
+Adding one moves every open task in it from today on:
 
-- A dose goes to the nearer of the last day home and the first day back (the last day home on a tie), at its normal amount. One that would land on a day with the same dose open is skipped, so no day gets it twice.
+- A dose goes to the nearer of the last day home and the first day back (the last day home on a tie, and the first day back once the last day home is past), at its normal amount. One that would land on a day with the same dose open or done is skipped, so no day gets it twice.
 - A test is skipped.
 - Anything else, filter care included, goes to the first day back.
-- `prep` tasks go on the last day home and `catch_up` tasks on the first day back.
+- `prep` tasks go on the last day home, unless it is past, and `catch_up` tasks on the first day back.
 
-The period keeps every task it changed. Removing it puts them back; changing it puts them back and plans again. A task you changed since keeps your change.
+The period keeps every task it changed. Removing it puts them back; changing it puts them back and plans again, with the same `prep` and `catch_up` tasks unless you give new ones. A task you changed since keeps your change, and tasks on days before today stay as they are.
 
 While away:
 
-- No task, dose or feeding reminders are sent.
+- No task, dose or feeding reminders are sent. Tasks left on away days are not chased on the first day back.
+- The water change alert still goes out the day before.
 - The **Test overdue** and **Dose skipped** rules leave out tasks on away days. The **Light problem** rule still alerts.
 - At 20:05 the status alert devices get the day of the trip, when each light came on and went off, the status, and the day's latest photo when the camera has one.
 
