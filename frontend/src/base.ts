@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { errorMessage, type TankkeeperApi } from "./api";
-import { HISTORY, SAVE, buttonStyles, iconButton } from "./buttons";
+import { ALERT, HISTORY, SAVE, buttonStyles, icon, iconButton } from "./buttons";
 import "./tk-dialog";
 import "./tk-filter-care";
 import "./tk-form";
@@ -86,6 +86,26 @@ export const shared = css`
   }
   .error {
     color: var(--error-color);
+  }
+  .action-error {
+    display: flex;
+    gap: var(--tk-space-3, 12px);
+    align-items: flex-start;
+    margin-top: var(--tk-space-2, 8px);
+    padding: var(--tk-space-3, 12px) var(--tk-space-4, 16px);
+    border-radius: var(--tk-radius-control, 8px);
+    background: var(--tk-act-tint, #fdecea);
+  }
+  .action-error .icon {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    fill: var(--tk-act, var(--error-color));
+  }
+  .action-error strong {
+    display: block;
+    font: var(--tk-type-label, inherit);
+    color: var(--tk-act, var(--error-color));
   }
   .level.ok {
     color: var(--tk-ok, var(--success-color));
@@ -280,6 +300,18 @@ export interface CareDialog {
   save: (args: Values) => Promise<boolean>;
 }
 
+/** Where an action's error shows: on the item it acted on, under a heading, not at the top of the view. */
+export interface ActionPlace {
+  /** The item's id. */
+  key: string;
+  heading: string;
+}
+
+interface ActionError {
+  heading: string;
+  message: string;
+}
+
 /** A view that loads from the API, and loads again when a record it shows changed. */
 export abstract class TkView extends LitElement {
   static override properties = {
@@ -289,6 +321,7 @@ export abstract class TkView extends LitElement {
     version: { state: true },
     dialog: { state: true },
     openHistories: { state: true },
+    actionErrors: { state: true },
   };
 
   declare api: TankkeeperApi | undefined;
@@ -299,6 +332,8 @@ export abstract class TkView extends LitElement {
   declare dialog: string | undefined;
   /** The keys of the histories that are open. */
   declare openHistories: ReadonlySet<string>;
+  /** The errors of failed actions, by the key of the item each acted on. */
+  declare actionErrors: ReadonlyMap<string, ActionError>;
   private loads = 0;
 
   constructor() {
@@ -309,6 +344,7 @@ export abstract class TkView extends LitElement {
     this.version = 0;
     this.dialog = undefined;
     this.openHistories = new Set();
+    this.actionErrors = new Map();
     this.addEventListener(CHANGED, (event) => {
       if (event.composedPath()[0] !== this) void this.reload();
     });
@@ -343,22 +379,45 @@ export abstract class TkView extends LitElement {
     }
   }
 
-  /** Run an action, then load again. Returns whether it worked. */
-  protected async run(action: (api: TankkeeperApi) => Promise<unknown>): Promise<boolean> {
+  /** Run an action, then load again. Returns whether it worked. With a place, its error shows there. */
+  protected async run(
+    action: (api: TankkeeperApi) => Promise<unknown>,
+    place?: ActionPlace,
+  ): Promise<boolean> {
     const api = this.api;
     if (api === undefined) return false;
     this.busy = true;
     try {
       await action(api);
       this.error = "";
+      if (place !== undefined) this.setActionError(place.key, undefined);
       await this.reload();
       return true;
     } catch (error: unknown) {
-      this.error = errorMessage(error);
+      const message = errorMessage(error);
+      if (place === undefined) this.error = message;
+      else this.setActionError(place.key, { heading: place.heading, message });
       return false;
     } finally {
       this.busy = false;
     }
+  }
+
+  private setActionError(key: string, error: ActionError | undefined): void {
+    const errors = new Map(this.actionErrors);
+    if (error === undefined) errors.delete(key);
+    else errors.set(key, error);
+    this.actionErrors = errors;
+  }
+
+  /** The error of the last failed action on an item, to show beside its buttons. */
+  protected renderActionError(key: string): TemplateResult | typeof nothing {
+    const error = this.actionErrors.get(key);
+    if (error === undefined) return nothing;
+    return html`<div class="action-error" role="alert">
+      ${icon(ALERT)}
+      <div><strong>${error.heading}</strong> <span>${error.message}</span></div>
+    </div>`;
   }
 
   /** Tell the views around this one that a record changed. */

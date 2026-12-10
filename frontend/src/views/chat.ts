@@ -1,7 +1,7 @@
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { live } from "lit/directives/live.js";
 import { errorMessage, isNotFound, type TankkeeperApi } from "../api";
-import { TkView, shared, type ChatStart } from "../base";
+import { TkView, shared, type ActionPlace, type ChatStart } from "../base";
 import { CHATS, CHAT_PLUS, CHECK, CLOSE, SEND, UNDO, iconButton, textButton } from "../buttons";
 import { changeText, shortTime } from "../format";
 import { markdown } from "../markdown";
@@ -381,8 +381,11 @@ export class TkChat extends TkView {
     message.scrollIntoView({ block: "center" });
   }
 
-  private async act(action: (api: TankkeeperApi) => Promise<unknown>): Promise<void> {
-    if (await this.run(action)) this.changed();
+  private async act(
+    action: (api: TankkeeperApi) => Promise<unknown>,
+    place?: ActionPlace,
+  ): Promise<void> {
+    if (await this.run(action, place)) this.changed();
   }
 
   private keydown(event: KeyboardEvent): void {
@@ -442,20 +445,29 @@ export class TkChat extends TkView {
                     <strong class="pre">${proposal.summary}</strong>
                     <div class="pre">${proposal.reason}</div>
                     ${proposal.changes.map((change) => html`<div class="muted">${changeText(change)}</div>`)}
+                    ${this.renderActionError(proposal.proposal_id)}
                     <div class="actions">
                       ${iconButton({
                         icon: CLOSE,
                         label: "Reject",
                         className: "reject",
                         disabled: this.busy,
-                        onClick: () => void this.act((api) => api.reject(proposal.proposal_id)),
+                        onClick: () =>
+                          void this.act((api) => api.reject(proposal.proposal_id), {
+                            key: proposal.proposal_id,
+                            heading: "Couldn't reject this",
+                          }),
                       })}
                       ${iconButton({
                         icon: CHECK,
                         label: "Accept",
                         className: "accept",
                         disabled: this.busy,
-                        onClick: () => void this.act((api) => api.accept(proposal.proposal_id)),
+                        onClick: () =>
+                          void this.act((api) => api.accept(proposal.proposal_id), {
+                            key: proposal.proposal_id,
+                            heading: "Couldn't accept this",
+                          }),
                       })}
                     </div>
                   </li>`,

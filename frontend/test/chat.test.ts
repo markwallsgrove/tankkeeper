@@ -433,6 +433,24 @@ describe("tk-chat", () => {
     expect(text(find(element, "p.error"))).toBe("Already undone");
   });
 
+  it("shows a failed accept on its waiting change, above the buttons", async () => {
+    const conn = connection()
+      .on("get_conversation", { id: "panel_x", messages: [], changes: [] })
+      .on("list_proposals", { proposals: [proposal] })
+      .on("conversation/process", reply("Done", "action_done", "panel_x"))
+      .fail("accept_proposal", "invalid_input", "Already decided");
+    const element = await chat(conn);
+    await say(element, "Note snails");
+
+    find(element, ".waiting ha-icon-button.accept").click();
+    await settle(element);
+
+    const alert = find(element, ".waiting li .action-error");
+    expect(text(alert)).toBe("Couldn't accept this Already decided");
+    expect(alert.nextElementSibling?.classList.contains("actions")).toBe(true);
+    expect(findAll(element, "p.error")).toEqual([]);
+  });
+
   it("starts a new chat with a new conversation", async () => {
     const conn = connection();
     const element = await chat(conn);
