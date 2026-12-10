@@ -13,5 +13,5 @@ body:
     id: version
     attributes:
       label: TankKeeper version
-      description: Settings → Devices & services → TankKeeper.
+      description: HACS → TankKeeper shows the version.
       placeholder: "0.40.1"
