@@ -505,11 +505,12 @@ describe("tk-log", () => {
 
     const form = find(element, "tk-dialog.dose tk-form.dose") as unknown as { values: object };
     expect(form.values).toEqual({ product: "Easy Green", amount_ml: 1.5 });
-    save(element, "tk-form.dose", { product: "Easy Green", amount_ml: 2 });
+    // The form sends only what was changed, so recording it as it starts sends nothing of its own.
+    save(element, "tk-form.dose", {});
     await settle(element);
     expect(conn.last("record_dose").args).toEqual({
       product: "Easy Green",
-      amount_ml: 2,
+      amount_ml: 1.5,
       task_id: "t4",
     });
     expect(findAll(element, "tk-dialog")).toEqual([]);

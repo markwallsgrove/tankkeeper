@@ -678,6 +678,8 @@ export class TkLog extends TkView {
   }
 
   override render(): TemplateResult {
+    const dose =
+      this.recordTask?.form === "dose" ? doseOf(this.recordTask.text, this.products) : {};
     return html`
       <section>
         <div class="head">
@@ -712,13 +714,12 @@ export class TkLog extends TkView {
         className: "dose",
         heading: "Record a dose",
         fields: this.doseFields(),
-        values:
-          this.recordTask?.form === "dose"
-            ? doseOf(this.recordTask.text, this.products)
-            : undefined,
+        values: dose,
         submitLabel: "Record",
         submitIcon: DOSE,
-        save: (values) => this.record("record_dose", { ...values, ...this.taskFor("dose") }),
+        // The form sends only the fields changed from the dose it starts with.
+        save: (values) =>
+          this.record("record_dose", { ...dose, ...values, ...this.taskFor("dose") }),
       })}
       ${this.formDialog({
         key: "test",

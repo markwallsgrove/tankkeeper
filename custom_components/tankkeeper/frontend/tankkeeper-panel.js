@@ -2048,21 +2048,21 @@ var j="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,1
           >
             ${i}
           </button>`)}
-    </div>`}renderBody(){let C=this.items();return(this.view==="trends"?this.entries.length===0:C.length===0)?r`<p class="empty muted">${h(F1)} ${$9[this.kind]}</p>`:this.view==="trends"?this.renderTrends():this.renderRail(C)}render(){return r`
+    </div>`}renderBody(){let C=this.items();return(this.view==="trends"?this.entries.length===0:C.length===0)?r`<p class="empty muted">${h(F1)} ${$9[this.kind]}</p>`:this.view==="trends"?this.renderTrends():this.renderRail(C)}render(){let C=this.recordTask?.form==="dose"?E9(this.recordTask.text,this.products):{};return r`
       <section>
         <div class="head">
           <h2 class="grow">Log</h2>
-          ${this.renderToggle("views","View",w9,this.view,C=>this.view=C)}
+          ${this.renderToggle("views","View",w9,this.view,H=>this.view=H)}
         </div>
         <div class="actions record">
           ${s({icon:H1,label:"Record a dose",className:"dose",disabled:this.busy,onClick:()=>{this.openDialog("dose")}})}
           ${s({icon:V1,label:"Record a test",className:"test",disabled:this.busy,onClick:()=>{this.openDialog("test")}})}
         </div>
-        ${this.renderToggle("kinds","Kind",b9,this.kind,C=>this.kind=C)}
+        ${this.renderToggle("kinds","Kind",b9,this.kind,H=>this.kind=H)}
         ${this.renderError()} ${this.renderBody()}
       </section>
-      ${this.formDialog({key:"dose",className:"dose",heading:"Record a dose",fields:this.doseFields(),values:this.recordTask?.form==="dose"?E9(this.recordTask.text,this.products):void 0,submitLabel:"Record",submitIcon:H1,save:C=>this.record("record_dose",{...C,...this.taskFor("dose")})})}
-      ${this.formDialog({key:"test",className:"test",heading:"Record a test result",fields:T9,submitLabel:"Record",submitIcon:V1,save:C=>this.recordTest(C)})}
+      ${this.formDialog({key:"dose",className:"dose",heading:"Record a dose",fields:this.doseFields(),values:C,submitLabel:"Record",submitIcon:H1,save:H=>this.record("record_dose",{...C,...H,...this.taskFor("dose")})})}
+      ${this.formDialog({key:"test",className:"test",heading:"Record a test result",fields:T9,submitLabel:"Record",submitIcon:V1,save:H=>this.recordTest(H)})}
     `}};customElements.define("tk-log",L3);var r1=w3,g7="While away: no reminders, no feeding, the Light problem alert stays on, and a report at 20:05 each evening.",F9=864e5;function r3(L,C){return Math.round((new Date(`${C}T00:00:00Z`).getTime()-new Date(`${L}T00:00:00Z`).getTime())/F9)}function t2(L){return r3(L.start,L.end)+1}function $1(L,C){return L.find(H=>H.start<=C&&C<=H.end)}function G2(L,C){return L.filter(H=>H.end>=C).sort((H,V)=>H.start.localeCompare(V.start))}function l1(L,C){let H=f(L.start,C),V=f(L.end,C);return`${L.start.slice(0,7)===L.end.slice(0,7)?H.split(" ").slice(0,2).join(" "):H} to ${V}`}function Q2(L,C){if(C>=L.start)return`Away, day ${String(r3(L.start,C)+1)} of ${String(t2(L))}`;let H=r3(C,L.start);return H===1?"Away tomorrow":`Away in ${String(H)} days`}function f7(L,C){if(L.some(H=>H.last_home===C))return"Last day home";if(L.some(H=>H.first_back===C))return"First day back"}function k7(L,C,H){for(let V of L){let e=V.changes.find(t=>t.task_id===C);if(!(e===void 0||e.to===null||e.skipped)){if(e.from===null)return e.to===V.last_home?"Before you go":"Catch-up";if(e.from!==e.to)return`Moved from ${f(e.from,H)}`}}}function y7(L){let C=L.changes.filter(H=>H.from===null&&H.to!==null);return{prep:C.filter(H=>H.to===L.last_home).map(H=>H.text),catchUp:C.filter(H=>H.to!==L.last_home).map(H=>H.text)}}var O7={moved:"Moved",skipped:"Skipped",added:"Added"};function b7(L){return L.map(C=>({kind:C.from===null?"added":C.skipped?"skipped":"moved",text:C.text,from:C.from,to:C.to})).sort((C,H)=>(C.to??C.from??"").localeCompare(H.to??H.from??""))}var P1=d`
   .hatched {
     background: repeating-linear-gradient(
