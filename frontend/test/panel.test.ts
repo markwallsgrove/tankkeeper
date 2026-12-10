@@ -4,6 +4,7 @@ import type { TankkeeperPanel } from "../src/tankkeeper-panel";
 import { PAGE, openChat, openGallery, openPage as askForPage, openRecord } from "../src/base";
 import type { TkChat } from "../src/views/chat";
 import type { TkLog } from "../src/views/log";
+import { HELP_URL } from "../src/help";
 import { ANALYSED } from "../src/views/analyse";
 import type { TkOverview } from "../src/views/overview";
 import type { PhotoCheck } from "../src/types";
@@ -464,13 +465,27 @@ describe("tankkeeper-panel", () => {
     history.replaceState(null, "", "/");
   });
 
+  it("has a help button in its header that opens the help in a new tab", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const element = await panelAt("/tankkeeper");
+
+    const help = find(element, "header ha-icon-button.help");
+    expect(help.getAttribute("label")).toBe("Get help");
+    help.click();
+
+    expect(open).toHaveBeenCalledWith(HELP_URL, "_blank", "noopener");
+    open.mockRestore();
+    history.replaceState(null, "", "/");
+  });
+
   it("puts Analyse now before the cog on Today, and hands its check to the overview", async () => {
     const element = await panelAt("/tankkeeper");
 
-    const tools = findAll(element, "header > tk-analyse, header > ha-icon-button.settings");
-    expect(tools.map((tool) => tool.tagName.toLowerCase())).toEqual([
+    const tools = findAll(element, "header > tk-analyse, header > ha-icon-button");
+    expect(tools.map((tool) => tool.getAttribute("class") ?? tool.tagName.toLowerCase())).toEqual([
       "tk-analyse",
-      "ha-icon-button",
+      "help",
+      "settings",
     ]);
     const check = {
       id: "c9",

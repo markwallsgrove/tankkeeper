@@ -1,0 +1,17 @@
+name: Ask a question
+description: Get help setting up or using TankKeeper.
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What are you trying to do, and what happened?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: TankKeeper version
+      description: Settings → Devices & services → TankKeeper.
+      placeholder: "0.40.1"
