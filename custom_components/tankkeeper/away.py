@@ -41,6 +41,17 @@ class TaskChange:
         """Whether the away period added the task, as a prep or catch-up task."""
         return self.origin is None
 
+    @property
+    def day(self) -> date | None:
+        """The day the change is about: where the task was, or where an added task went. None for neither."""
+        if self.origin is not None:
+            return self.origin
+        return None if self.after is None else date.fromisoformat(str(self.after["date"]))
+
+    def unchanged(self, stored: Mapping[str, Record]) -> bool:
+        """Whether the task is still as the away period left it."""
+        return stored.get(self.task_id) == self.after
+
     def to_json(self) -> Record:
         """Serialise for storage."""
         return {
@@ -104,9 +115,13 @@ class Away:
         """Whether the two periods share a day."""
         return self.start <= other.end and other.start <= self.end
 
-    def added_texts(self) -> tuple[list[str], list[str]]:
-        """The prep and catch-up tasks the period added, by text."""
-        added = [change.after for change in self.changes if change.added and change.after is not None]
+    def added_texts(self, stored: Mapping[str, Record]) -> tuple[list[str], list[str]]:
+        """The prep and catch-up tasks the period added that are still as it left them, by text."""
+        added = [
+            change.after
+            for change in self.changes
+            if change.added and change.after is not None and change.unchanged(stored)
+        ]
         prep = [str(record["text"]) for record in added if record.get("date") == self.last_home.isoformat()]
         catch_up = [str(record["text"]) for record in added if record.get("date") != self.last_home.isoformat()]
         return prep, catch_up
@@ -206,13 +221,58 @@ def restore(period: Away, stored: Mapping[str, Record], today: date) -> dict[str
     """The task records that put back what the away period changed, by id. None removes the record.
 
     A task changed since, such as a moved dose that was given, keeps its change. So does a task from a day before
-    today, so taking away a period that has started does not leave past days open.
+    today, or a prep or catch-up task on one, so taking away a period that has started does not change past days.
     """
     return {
         change.task_id: change.before
         for change in reversed(period.changes)
-        if stored.get(change.task_id) == change.after and (change.origin is None or change.origin >= today)
+        if change.unchanged(stored) and (change.day is None or change.day >= today)
     }
+
+
+def replan(
+    old: Away,
+    new: Away,
+    stored: Mapping[str, Record],
+    today: date,
+    *,
+    prep: Sequence[str],
+    catch_up: Sequence[str],
+) -> tuple[dict[str, Record | None], tuple[TaskChange, ...]]:
+    """What changing an away period puts back, and the old changes that stay part of it.
+
+    A change to a day before today stays. So does a prep or catch-up task still wanted on the same day, so it keeps
+    its id and any reminder sent for it.
+    """
+    edges = {old.last_home: (new.last_home, prep), old.first_back: (new.first_back, catch_up)}
+
+    def kept(change: TaskChange) -> bool:
+        if not change.unchanged(stored) or change.day is None:
+            return False
+        if change.day < today:
+            return True
+        if not change.added or change.day not in edges or change.after is None:
+            return False
+        day, texts = edges[change.day]
+        return day == change.day and _key(str(change.after["text"])) in {_key(text) for text in texts}
+
+    stays = tuple(change for change in old.changes if kept(change))
+    staying = {change.task_id for change in stays}
+    put_back = {task_id: record for task_id, record in restore(old, stored, today).items() if task_id not in staying}
+    return put_back, stays
+
+
+def merge_changes(kept: Iterable[TaskChange], changed: Iterable[TaskChange]) -> tuple[TaskChange, ...]:
+    """The old changes that stay with the new ones. A task changed again keeps where it was first."""
+    first = {change.task_id: change for change in kept}
+    merged = [
+        replace(change, origin=first[change.task_id].origin, before=first[change.task_id].before)
+        if change.task_id in first
+        else change
+        for change in changed
+    ]
+    again = {change.task_id for change in merged}
+    return (*(change for change in first.values() if change.task_id not in again), *merged)
 
 
 def water_change_prep(

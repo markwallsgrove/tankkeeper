@@ -27,7 +27,9 @@ from .away import (
     away_on,
     check_overlap,
     is_conditioner,
+    merge_changes,
     plan_away,
+    replan,
     restore,
     task_changes,
     water_change_prep,
@@ -368,7 +370,9 @@ class TankkeeperService:
         check_overlap(period, [other for other in self.away_periods() if replacing is None or other.id != replacing.id])
         today = self.today()
         stored = dict(self.state.records[Collection.TASKS])
-        put_back = {} if replacing is None else restore(replacing, stored, today)
+        put_back, kept = (
+            ({}, ()) if replacing is None else replan(replacing, period, stored, today, prep=prep, catch_up=catch_up)
+        )
         for task_id, record in put_back.items():
             if record is None:
                 stored.pop(task_id, None)
@@ -385,7 +389,7 @@ class TankkeeperService:
             new_id=ulid_now,
             today=today,
         )
-        recorded = replace(period, changes=task_changes(changed, planned, stored))
+        recorded = replace(period, changes=merge_changes(kept, task_changes(changed, planned, stored)))
         targets: dict[str, Record | None] = {**put_back, **{task.id: task.to_record() for task in changed}}
         return [
             (Collection.AWAY, recorded.id, recorded.to_record()),

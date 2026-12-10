@@ -261,12 +261,12 @@ Adding one moves every open task in it from today on:
 - Anything else, filter care included, goes to the first day back.
 - `prep` tasks go on the last day home, unless it is past, and `catch_up` tasks on the first day back.
 
-The period keeps every task it changed. Removing it puts them back; changing it puts them back and plans again, with the same `prep` and `catch_up` tasks unless you give new ones. A task you changed since keeps your change, and tasks on days before today stay as they are.
+The period keeps every task it changed. Removing it puts them back; changing it puts them back and plans again, with the same `prep` and `catch_up` tasks unless you give new ones. A `prep` or `catch_up` task still on the same day stays as it is, and one you removed or edited is not added again. A task you changed since keeps your change, and tasks on days before today stay as they are, part of the period.
 
 While away:
 
 - No task, dose or feeding reminders are sent. Tasks left on away days are not chased on the first day back.
-- The water change alert still goes out the day before.
+- The water change alert still goes out the day before, unless the water change is on an away day.
 - The **Test overdue** and **Dose skipped** rules leave out tasks on away days. The **Light problem** rule still alerts.
 - At 20:05 the status alert devices get the day of the trip, when each light came on and went off, the status, and the day's latest photo when the camera has one.
 

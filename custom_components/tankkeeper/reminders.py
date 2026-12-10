@@ -9,6 +9,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
+from .away import away_on
 from .const import DOMAIN
 from .domain import Source, TankkeeperError
 from .filters import parse_care_task_id
@@ -119,13 +120,15 @@ class ReminderSender:
 
     async def _async_task_time(self, now: datetime) -> None:
         today = dt_util.as_local(now).date()
-        await self._async_send_preps(today + timedelta(days=1))
-        if self._service.away_on(today) is not None:
+        periods = self._service.away_periods()
+        if away_on(periods, today + timedelta(days=1)) is None:
+            await self._async_send_preps(today + timedelta(days=1))
+        if away_on(periods, today) is not None:
             return
         tasks = self._service.tasks()
         overdue = tasks_overdue(tasks, today, self._service.reminders_on)
         await self._async_send(tasks_due(tasks, today, Slot.TASK), None)
-        await self._async_send([task for task in overdue if self._service.away_on(task.day) is None], NOT_CONFIRMED)
+        await self._async_send([task for task in overdue if away_on(periods, task.day) is None], NOT_CONFIRMED)
 
     async def _async_dose_time(self, now: datetime) -> None:
         today = dt_util.as_local(now).date()

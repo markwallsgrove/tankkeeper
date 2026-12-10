@@ -2006,12 +2006,13 @@ async def set_away(service: TankkeeperService, data: Record, actor: Actor) -> Js
     action = _str(data, "action")
     if action == "remove":
         period = service.away_period(_str(data, "away_id"))
+        targets = service.away_removal(period.id)
         return await _away_change(
             service,
             data,
             actor,
-            summary=f"Remove away {period.summary()} and put its tasks back",
-            targets=service.away_removal(period.id),
+            summary=f"Remove away {period.summary()}, putting back {_count_text(len(targets) - 1, 'task')}",
+            targets=targets,
         )
     current = None if action == "add" else service.away_period(_str(data, "away_id"))
     start = _optional_day(data, "start") or (None if current is None else current.start)
@@ -2025,21 +2026,27 @@ async def set_away(service: TankkeeperService, data: Record, actor: Actor) -> Js
         end=end,
         note=(note or "") if current is None or note is not None else current.note,
     )
-    prep, catch_up = ([], []) if current is None else current.added_texts()
+    prep, catch_up = ([], []) if current is None else current.added_texts(service.state.records[Collection.TASKS])
     targets = service.away_targets(
         period,
         prep=cast(list[str], data.get("prep", prep)),
         catch_up=cast(list[str], data.get("catch_up", catch_up)),
         replacing=current,
     )
-    _, away_id, record = targets[0]
-    recorded = Away.from_record(away_id, cast(Record, record))
-    verb = "Add" if current is None else "Change to"
+    recorded = Away.from_record(
+        period.id, next(cast(Record, record) for collection, _, record in targets if collection is Collection.AWAY)
+    )
+    summary = f"Add away {period.summary()}" if current is None else f"Change to away {period.summary()}"
+    summary += f", changing {_count_text(len(recorded.changes), 'task')}"
+    changed = {change.task_id for change in recorded.changes}
+    put_back = sum(1 for collection, task_id, _ in targets if collection is Collection.TASKS and task_id not in changed)
+    if put_back:
+        summary += f" and putting back {_count_text(put_back, 'task')}"
     return await _away_change(
         service,
         data,
         actor,
-        summary=f"{verb} away {period.summary()}, changing {_count_text(len(recorded.changes), 'task')}",
+        summary=summary,
         targets=targets,
         period=recorded,
     )
