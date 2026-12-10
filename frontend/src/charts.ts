@@ -283,6 +283,43 @@ export function trendTiles(
   });
 }
 
+/** One reading of the latest test, with the same value from the test before it of the same water. */
+export interface LatestReading {
+  key: TestValue;
+  name: string;
+  unit: string;
+  value: number;
+  /** The value in the earlier test, or null when no earlier test has it. */
+  previous: number | null;
+  /** The level of the value's rule for a tank test, or null when no rule checks it. */
+  level: Level | null;
+}
+
+export interface LatestTest {
+  entry: LogEntry;
+  readings: LatestReading[];
+}
+
+/** The newest test, its readings in the charted order and what each was before. Null before the first test. */
+export function latestTest(log: LogEntry[], rules: RuleResult[]): LatestTest | null {
+  const tests = log
+    .filter((entry) => entry.kind === "test")
+    .sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
+  const [entry, ...earlier] = tests;
+  if (entry === undefined) return null;
+  const tap = entry.source === "tap";
+  const same = earlier.filter((test) => (test.source === "tap") === tap);
+  const readings = TEST_VALUES.flatMap((key): LatestReading[] => {
+    const value = entry.values?.[key];
+    if (value === undefined) return [];
+    const [name, unit] = nameAndUnit(key);
+    const previous = same.find((test) => test.values?.[key] !== undefined)?.values?.[key] ?? null;
+    const level = tap ? null : (rules.find((rule) => rule.rule === key)?.level ?? null);
+    return [{ key, name, unit, value, previous, level }];
+  });
+  return { entry, readings };
+}
+
 const SPARK_WIDTH = 240;
 const SPARK_HEIGHT = 44;
 const SPARK_PAD = 4;

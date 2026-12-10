@@ -566,7 +566,11 @@ class DeleteRequest:
 
 @dataclass(slots=True)
 class TankState:
-    """Every record of one tank, with its history, proposals, conversations, reviews, photo checks and light log."""
+    """Every record of one tank, with its history, proposals, conversations, reviews, photo checks and light log.
+
+    test_reviews holds Claude's write-up of each test by test id. It sits outside the history, so a write-up
+    never blocks undoing the test.
+    """
 
     records: dict[Collection, dict[str, Record]] = field(
         default_factory=lambda: {collection: {} for collection in Collection}
@@ -577,6 +581,7 @@ class TankState:
     light_log: list[Record] = field(default_factory=list)
     reviews: list[Record] = field(default_factory=list)
     photo_checks: list[Record] = field(default_factory=list)
+    test_reviews: dict[str, str] = field(default_factory=dict)
 
     def get(self, collection: Collection, record_id: str) -> Record | None:
         """The record, or None when it does not exist."""
@@ -620,6 +625,7 @@ class TankState:
             "light_log": list(self.light_log),
             "reviews": list(self.reviews),
             "photo_checks": list(self.photo_checks),
+            "test_reviews": dict(self.test_reviews),
         }
 
     @classmethod
@@ -642,6 +648,7 @@ class TankState:
             light_log=[_record(item) for item in _list(data.get("light_log", []))],
             reviews=[_record(item) for item in _list(data.get("reviews", []))],
             photo_checks=[_record(item) for item in _list(data.get("photo_checks", []))],
+            test_reviews={test_id: _str(review) for test_id, review in _record(data.get("test_reviews", {})).items()},
         )
 
 
@@ -919,6 +926,7 @@ def batch_view(state: TankState, proposal: Proposal) -> TankState:
         light_log=state.light_log,
         reviews=state.reviews,
         photo_checks=state.photo_checks,
+        test_reviews=state.test_reviews,
     )
 
 

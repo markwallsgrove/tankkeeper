@@ -1,15 +1,16 @@
 import { mdiCheckboxMarkedCircleOutline } from "@mdi/js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TankkeeperApi } from "../src/api";
-import { CHAT, RECORD } from "../src/base";
+import { CHAT, PAGE, RECORD } from "../src/base";
 import { CHAT as CHAT_ICON, CHECK, CLOSE, DOSE, TEST } from "../src/buttons";
 import "../src/views/overview";
-import type { TkOverview } from "../src/views/overview";
+import { readingChange, type TkOverview } from "../src/views/overview";
 import type {
   CameraInfo,
   CareItem,
   ClaudeSettings,
   Light,
+  LogEntry,
   PhotoCheck,
   RecordRequest,
 } from "../src/types";
@@ -471,6 +472,74 @@ describe("tk-overview", () => {
     expect(text(find(ph, ".value"))).toBe("7.2");
     expect(findAll(ph, ".pill")).toHaveLength(0);
     expect(text(find(ph, ".sub"))).toBe("1 test");
+  });
+
+  it("shows the latest test against the one before, with Claude's write-up, and links to the log", async () => {
+    const entries: LogEntry[] = [
+      {
+        id: "t2",
+        kind: "test",
+        time: "2026-11-26T09:12:00+00:00",
+        source: "tank",
+        values: { ammonia: 0.25, nitrite: 1, ph: 7.2 },
+        review: "The cycle has reached its second stage.",
+      },
+      {
+        id: "t1",
+        kind: "test",
+        time: "2026-11-24T09:00:00+00:00",
+        source: "tank",
+        values: { ammonia: 1, ph: 7.2 },
+      },
+    ];
+    const element = await view(connection().on("get_log", { entries }));
+
+    const section = find(element, "#latest-test");
+    expect(text(find(section, ".sec-head .muted"))).toBe(
+      "Tank test · 2026-11-26 09:12 · Open in log",
+    );
+    const readings = findAll(section, ".reading");
+    expect(readings.map((reading) => text(reading))).toEqual([
+      "Ammonia 0.25 ppm ↓ from 1",
+      "Nitrite 1 ppm",
+      "pH 7.2 same",
+    ]);
+    expect(readings[0]?.classList.contains("watch")).toBe(true);
+    expect(text(find(section, ".meaning"))).toBe(
+      "What it means · Claude The cycle has reached its second stage.",
+    );
+    const pages: string[] = [];
+    element.addEventListener(PAGE, (event) => pages.push((event as CustomEvent<string>).detail));
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+    find(section, "a.all").dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(true);
+    expect(pages).toEqual(["log"]);
+  });
+
+  it("shows the latest test without a write-up until Claude reviews it, and no section before a test", async () => {
+    const entries: LogEntry[] = [
+      {
+        id: "t1",
+        kind: "test",
+        time: "2026-11-26T09:00:00+00:00",
+        source: "tap",
+        values: { ph: 7.6 },
+      },
+    ];
+    const element = await view(connection().on("get_log", { entries }));
+    expect(text(find(element, "#latest-test .sec-head .muted"))).toContain("Tap test");
+    expect(findAll(element, "#latest-test .meaning")).toHaveLength(0);
+
+    const empty = await view(connection().on("get_log", { entries: [] }));
+    expect(findAll(empty, "#latest-test")).toHaveLength(0);
+  });
+
+  it("says how a reading moved since the test before", () => {
+    const reading = { key: "ph", name: "pH", unit: "", level: null } as const;
+    expect(readingChange({ ...reading, value: 7, previous: null })).toBe("");
+    expect(readingChange({ ...reading, value: 7, previous: 7 })).toBe("same");
+    expect(readingChange({ ...reading, value: 7.4, previous: 7 })).toBe("↑ from 7");
+    expect(readingChange({ ...reading, value: 6.8, previous: 7 })).toBe("↓ from 7");
   });
 
   it("says when there are no tests yet, and links to every chart", async () => {

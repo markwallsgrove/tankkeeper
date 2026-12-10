@@ -290,6 +290,8 @@ export interface LogEntry {
   amount_ml?: number;
   why?: string | null;
   notes?: string | null;
+  /** A test: Claude's write-up of what the results mean and why they may have changed. */
+  review?: string | null;
   tasks?: string[];
   water_litres?: number | null;
   water_change_percent?: number | null;

@@ -153,7 +153,6 @@ from .reviews import Review, comments_on, kept
 from .rules import RULES_ID, CheckIn, Facts, LightCheck, Reading, RuleSettings, Stage, Status, check_in, evaluate
 
 CHANGED_SINCE = "The plan changed while Claude was reviewing it"
-
 type Target = tuple[Collection, str, Record | None]
 type PhotoChecker = Callable[[CheckReason, Area | None, str | None], Awaitable[PhotoCheck]]
 
@@ -888,6 +887,35 @@ class TankkeeperService:
         return await self._record_completing(
             record, task if task is not None and task.is_test else None, actor, summary
         )
+
+    def newest_test(self, test_ids: Iterable[str]) -> tuple[str, Record] | None:
+        """The newest of these tests still in the log and its id, or None when none is."""
+        log = self.records(Collection.LOG)
+        timed = [
+            (moment, test_id)
+            for test_id in test_ids
+            if test_id in log and (moment := dt_util.parse_datetime(str(log[test_id].get("time")))) is not None
+        ]
+        newest = max(timed, default=None)
+        return None if newest is None else (newest[1], log[newest[1]])
+
+    def test_review(self, test_id: str) -> str | None:
+        """Claude's write-up of the test, or None when there is none."""
+        return self._state.test_reviews.get(test_id)
+
+    async def async_review_test(self, test_id: str, values: object, review: str) -> bool:
+        """Keep Claude's write-up of a test. A test removed since, or with changed values, gets none.
+
+        Write-ups of tests no longer in the log are dropped.
+        """
+        log = self.records(Collection.LOG)
+        test = log.get(test_id)
+        if test is None or test.get("values") != values:
+            return False
+        kept = {kept_id: text for kept_id, text in self._state.test_reviews.items() if kept_id in log}
+        self._state.test_reviews = {**kept, test_id: review}
+        await self._async_save()
+        return True
 
     async def async_record_dose(self, record: Record, task_id: str, actor: Actor, summary: str) -> HistoryEntry:
         """Add a dose and complete the dose task it was for, as one change that undoes together.

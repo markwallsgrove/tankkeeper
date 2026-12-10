@@ -224,6 +224,20 @@ describe("tk-log", () => {
     expect(text(find(entry("f3"), ".name"))).toBe("Filter check");
   });
 
+  it("shows Claude's review of a test under its readings", async () => {
+    const time = "2026-11-28T09:00:00+00:00";
+    const conn = connection().on("get_log", {
+      entries: [
+        { id: "t1", kind: "test", time, values: { ammonia: 0.25 }, review: "Ammonia is falling." },
+        { id: "t2", kind: "test", time, values: { ammonia: 1 } },
+      ],
+    });
+    const element = await open(conn);
+    const entry = (id: string): Element => find(element, `li[data-entry="${id}"]`);
+    expect(text(find(entry("t1"), ".review"))).toBe("Claude's review Ammonia is falling.");
+    expect(findAll(entry("t2"), ".review")).toHaveLength(0);
+  });
+
   it("names an event with only water in it", async () => {
     const conn = connection().on("get_log", {
       entries: [{ id: "e4", kind: "event", time: "2026-11-28T09:00:00+00:00", water_litres: 10 }],

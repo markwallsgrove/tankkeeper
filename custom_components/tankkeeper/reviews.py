@@ -10,6 +10,7 @@ from .rules import LEVEL_TITLES, Level, Rule, Status
 
 MAX_REVIEWS = 100
 MAX_COMMENT = 1000
+MAX_TEST_REVIEW = 2000
 TASK_DONE = ("complete", "skip")
 RECORD_TRIGGERS = {Collection.CONTENTS: Trigger.CONTENTS, Collection.PRODUCTS: Trigger.PRODUCTS}
 TRIGGER_ORDER = tuple(Trigger)
@@ -95,6 +96,19 @@ def event_triggers(entries: Iterable[HistoryEntry]) -> set[Trigger]:
             ):
                 found.add(Trigger.TASK)
     return found
+
+
+def new_tests(entries: Iterable[HistoryEntry]) -> set[str]:
+    """The ids of the tests the history entries add."""
+    return {
+        change.record_id
+        for entry in entries
+        for change in entry.changes
+        if change.collection is Collection.LOG
+        and change.before is None
+        and change.after is not None
+        and change.after.get("kind") == "test"
+    }
 
 
 def light_level(status: Status) -> Level:
