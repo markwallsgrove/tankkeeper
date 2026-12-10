@@ -699,13 +699,15 @@ export class TkOverview extends TkView {
 
   /** The Log button of a test or dose task: it opens the Log's form for the task, and saving it completes the task. */
   private logButton(task: Task, form: "test" | "dose"): TemplateResult {
-    const request: RecordRequest =
-      form === "dose" ? { form, taskId: task.id, text: task.text } : { form, taskId: task.id };
     return html`<button
       class="complete log"
       ?disabled=${this.busy}
       @click=${() => {
-        openRecord(this, request);
+        // A new request on each click, so the Log page opens the form again.
+        openRecord(
+          this,
+          form === "dose" ? { form, taskId: task.id, text: task.text } : { form, taskId: task.id },
+        );
       }}
     >
       Log

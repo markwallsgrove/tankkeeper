@@ -654,6 +654,28 @@ describe("tk-overview", () => {
     expect(conn.types().filter((type) => type.endsWith("complete_task"))).toEqual([]);
   });
 
+  it("sends a new request on each Log click, so the Log page reopens the form", async () => {
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-03",
+      tasks: [tasks[0]],
+      reminders: {},
+    });
+    const element = await view(conn);
+    const requests: RecordRequest[] = [];
+    document.body.addEventListener(RECORD, (event) => {
+      requests.push((event as CustomEvent<RecordRequest>).detail);
+    });
+
+    const log = find(element, "#today button.log");
+    log.click();
+    log.click();
+
+    expect(requests).toHaveLength(2);
+    expect(requests[0]).toEqual(requests[1]);
+    expect(requests[0]).not.toBe(requests[1]);
+  });
+
   describe("filter care", () => {
     const filterTask = {
       id: "t9",

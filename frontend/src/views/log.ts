@@ -331,6 +331,8 @@ export class TkLog extends TkView {
   declare products: string[];
   /** The test or dose task the form completes, as when a reminder's Record or a task's Log opens the log. Each new request opens the form. */
   declare recordTask: RecordRequest | undefined;
+  /** The product and amount of the dose task the form completes, which the dose form starts with. */
+  private taskDose: Values = {};
 
   constructor() {
     super();
@@ -355,6 +357,9 @@ export class TkLog extends TkView {
     )
       this.openDialog(this.recordTask.form);
     if (changed.has("dialog") && this.dialog === undefined) this.recordTask = undefined;
+    if (changed.has("recordTask") || changed.has("products") || changed.has("dialog"))
+      this.taskDose =
+        this.recordTask?.form === "dose" ? doseOf(this.recordTask.text, this.products) : {};
   }
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
@@ -678,8 +683,7 @@ export class TkLog extends TkView {
   }
 
   override render(): TemplateResult {
-    const dose =
-      this.recordTask?.form === "dose" ? doseOf(this.recordTask.text, this.products) : {};
+    const dose = this.taskDose;
     return html`
       <section>
         <div class="head">
