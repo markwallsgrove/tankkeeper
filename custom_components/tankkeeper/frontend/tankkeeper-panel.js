@@ -3246,6 +3246,11 @@ var q="M19,18.31V20A2,2 0 0,1 17,22H7A2,2 0 0,1 5,20V16.3C4.54,16.12 3.95,16 3,1
         background: none;
         border: 1px dashed var(--secondary-text-color);
       }
+      #week .days {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
       #week .days > li {
         display: grid;
         gap: var(--tk-space-2);

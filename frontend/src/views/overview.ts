@@ -482,6 +482,11 @@ export class TkOverview extends TkView {
         background: none;
         border: 1px dashed var(--secondary-text-color);
       }
+      #week .days {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
       #week .days > li {
         display: grid;
         gap: var(--tk-space-2);
