@@ -391,5 +391,23 @@
   "record_feed": {
     "required": ["meal", "outcome"],
     "optional": ["date", "notes"]
+  },
+  "list_away": {
+    "required": [],
+    "optional": []
+  },
+  "set_away": {
+    "required": ["action"],
+    "optional": [
+      "away_id",
+      "catch_up",
+      "end",
+      "evidence",
+      "note",
+      "prep",
+      "preview",
+      "reason",
+      "start"
+    ]
   }
 }

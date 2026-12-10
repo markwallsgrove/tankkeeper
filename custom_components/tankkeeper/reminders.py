@@ -1,7 +1,7 @@
 """Reminders to the notify services at the task times, with Complete (Record for a test or filter care) and Skip."""
 
 from collections.abc import Awaitable, Callable, Iterable
-from datetime import datetime, time
+from datetime import date, datetime, time, timedelta
 import logging
 
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
@@ -9,6 +9,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_track_time_change
 from homeassistant.util import dt as dt_util
 
+from .away import away_on
 from .const import DOMAIN
 from .domain import Source, TankkeeperError
 from .filters import parse_care_task_id
@@ -67,6 +68,11 @@ def tag_for(task_id: str) -> str:
     return f"{DOMAIN}-{task_id}"
 
 
+def prep_key(task_id: str) -> str:
+    """The key for a water change's day-before message, so it clears with the task like a reminder."""
+    return f"{task_id}-prep"
+
+
 class ReminderSender:
     """Sends reminders at the set times and records the Complete and Skip actions."""
 
@@ -114,17 +120,37 @@ class ReminderSender:
 
     async def _async_task_time(self, now: datetime) -> None:
         today = dt_util.as_local(now).date()
+        periods = self._service.away_periods()
+        if away_on(periods, today + timedelta(days=1)) is None:
+            await self._async_send_preps(today + timedelta(days=1))
+        if away_on(periods, today) is not None:
+            return
         tasks = self._service.tasks()
+        overdue = tasks_overdue(tasks, today, self._service.reminders_on)
         await self._async_send(tasks_due(tasks, today, Slot.TASK), None)
-        await self._async_send(tasks_overdue(tasks, today, self._service.reminders_on), NOT_CONFIRMED)
+        await self._async_send([task for task in overdue if away_on(periods, task.day) is None], NOT_CONFIRMED)
 
     async def _async_dose_time(self, now: datetime) -> None:
-        await self._async_send(tasks_due(self._service.tasks(), dt_util.as_local(now).date(), Slot.DOSE), None)
+        today = dt_util.as_local(now).date()
+        if self._service.away_on(today) is None:
+            await self._async_send(tasks_due(self._service.tasks(), today, Slot.DOSE), None)
 
     async def _async_resend_time(self, now: datetime) -> None:
-        await self._async_send(
-            tasks_open_on(self._service.tasks(), dt_util.as_local(now).date(), self._reminders), NOT_COMPLETE
-        )
+        today = dt_util.as_local(now).date()
+        if self._service.away_on(today) is None:
+            await self._async_send(tasks_open_on(self._service.tasks(), today, self._reminders), NOT_COMPLETE)
+
+    async def _async_send_preps(self, day: date) -> None:
+        """The day before a water change, say how much water and conditioner to get ready."""
+        for task, message in self._service.water_change_preps(day):
+            self._sent.add(prep_key(task.id))
+            await self._async_notify(
+                {
+                    "message": message,
+                    "title": self._service.tank_name(),
+                    "data": {"tag": tag_for(prep_key(task.id)), "url": TODO_URL},
+                }
+            )
 
     async def _async_send(self, tasks: Iterable[Task], status: str | None) -> None:
         name = self._service.tank_name()
@@ -169,7 +195,12 @@ class ReminderSender:
     @callback
     def _records_changed(self) -> None:
         self._reschedule()
-        open_ids = {task.id for task in self._service.tasks() if task.status is TaskStatus.OPEN}
+        open_ids = {
+            key
+            for task in self._service.tasks()
+            if task.status is TaskStatus.OPEN
+            for key in (task.id, prep_key(task.id))
+        }
         for task_id in sorted(self._sent - open_ids):
             self._sent.discard(task_id)
             self._hass.async_create_task(self._async_clear(task_id), eager_start=False)

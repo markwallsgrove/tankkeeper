@@ -236,6 +236,41 @@ export interface Plan {
   reminders: Reminders;
 }
 
+/** A task an away period changed: the day it was on and the day it is on now. null is no task. */
+export interface AwayChange {
+  task_id: string;
+  text: string;
+  /** The day the task was on; null for a task the period added. */
+  from: string | null;
+  to: string | null;
+  skipped: boolean;
+}
+
+/** Days nobody is home, from start to end, both away. */
+export interface Away {
+  id: string;
+  start: string;
+  end: string;
+  note: string;
+  last_home: string;
+  first_back: string;
+  tasks_changed: string[];
+  changes: AwayChange[];
+}
+
+export interface AwayList {
+  away: Away[];
+  /** The id of the period today falls in. */
+  away_today: string | null;
+}
+
+/** The period set_away would store, with its changes, from a preview. Nothing is saved. */
+export interface AwayPreview {
+  preview: true;
+  summary: string;
+  away: Away | null;
+}
+
 export interface LogEntry {
   id: string;
   kind: string;

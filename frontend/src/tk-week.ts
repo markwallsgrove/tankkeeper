@@ -1,6 +1,7 @@
 import { LitElement, css, html, nothing, type TemplateResult } from "lit";
+import { awayOn, awayStyles } from "./away";
 import { addDays } from "./format";
-import type { Task } from "./types";
+import type { Away, Task } from "./types";
 
 /** mdiRepeat from @mdi/js. */
 export const REPEAT = "M17,17H7V14L3,18L7,22V19H19V13H17M7,7H17V10L21,6L17,2V5H5V11H7V7Z";
@@ -34,7 +35,7 @@ function head(day: string): string {
 }
 
 /**
- * One week of the plan as a grid of chips, or on a narrow screen a strip of task counts.
+ * One week of the plan as a grid of chips, or on a narrow screen a strip of task counts. Away days are hatched.
  * It fires tk-pick-task with a task id when a chip is clicked, tk-pick-day with a day when the strip is tapped,
  * and tk-week-change with the Monday shown after Previous or Next.
  */
@@ -45,6 +46,7 @@ export class TkWeek extends LitElement {
     end: { attribute: false },
     today: { attribute: false },
     picked: { attribute: false },
+    away: { attribute: false },
     week: { state: true },
   };
 
@@ -53,6 +55,7 @@ export class TkWeek extends LitElement {
   declare end: string;
   declare today: string;
   declare picked: string | undefined;
+  declare away: Away[];
   declare week: string | undefined;
 
   constructor() {
@@ -62,146 +65,157 @@ export class TkWeek extends LitElement {
     this.end = "";
     this.today = "";
     this.picked = undefined;
+    this.away = [];
     this.week = undefined;
   }
 
-  static override styles = css`
-    :host {
-      display: block;
-      margin-bottom: 12px;
-    }
-    nav {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-    .label {
-      flex: 1;
-      text-align: center;
-      font-size: 0.9em;
-      color: var(--secondary-text-color);
-    }
-    nav button {
-      font: inherit;
-      padding: 4px 10px;
-      border: 1px solid var(--divider-color);
-      border-radius: 4px;
-      color: var(--primary-text-color);
-      background: none;
-      cursor: pointer;
-    }
-    nav button:disabled {
-      opacity: 0.4;
-      cursor: default;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 4px;
-    }
-    .day {
-      min-height: 72px;
-      padding: 4px;
-      border: 1px solid var(--divider-color);
-      border-radius: 6px;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      min-width: 0;
-    }
-    .day.outside {
-      opacity: 0.4;
-    }
-    .today {
-      border-color: var(--primary-color);
-      box-shadow: inset 0 0 0 1px var(--primary-color);
-    }
-    .head {
-      font-size: 0.8em;
-      color: var(--secondary-text-color);
-    }
-    .today .head {
-      color: var(--primary-color);
-      font-weight: 600;
-    }
-    .chip {
-      display: flex;
-      align-items: center;
-      gap: 2px;
-      width: 100%;
-      font: inherit;
-      font-size: 0.75em;
-      text-align: left;
-      padding: 2px 4px;
-      border: none;
-      border-radius: 4px;
-      color: rgba(0, 0, 0, 0.87);
-      cursor: pointer;
-      overflow: hidden;
-      white-space: nowrap;
-      text-overflow: ellipsis;
-    }
-    .chip span {
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .chip.task {
-      background: var(--primary-color);
-    }
-    .chip.dose {
-      background: var(--success-color, #43a047);
-    }
-    .chip.test {
-      background: var(--warning-color, #ffa600);
-    }
-    .chip.done {
-      opacity: 0.5;
-      text-decoration: line-through;
-    }
-    ha-svg-icon {
-      --mdc-icon-size: 12px;
-      flex: none;
-    }
-    .strip {
-      display: none;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 4px;
-    }
-    .strip button {
-      display: grid;
-      justify-items: center;
-      gap: 2px;
-      font: inherit;
-      font-size: 0.8em;
-      padding: 4px 0;
-      border: 1px solid var(--divider-color);
-      border-radius: 6px;
-      color: var(--primary-text-color);
-      background: none;
-      cursor: pointer;
-    }
-    .strip button:disabled {
-      opacity: 0.4;
-      cursor: default;
-    }
-    .strip button.picked {
-      background: var(--primary-color);
-      color: rgba(0, 0, 0, 0.87);
-    }
-    .count {
-      font-weight: 600;
-      min-height: 1.2em;
-    }
-    @media (max-width: 600px) {
+  static override styles = [
+    awayStyles,
+    css`
+      :host {
+        display: block;
+        margin-bottom: 12px;
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .label {
+        flex: 1;
+        text-align: center;
+        font-size: 0.9em;
+        color: var(--secondary-text-color);
+      }
+      nav button {
+        font: inherit;
+        padding: 4px 10px;
+        border: 1px solid var(--divider-color);
+        border-radius: 4px;
+        color: var(--primary-text-color);
+        background: none;
+        cursor: pointer;
+      }
+      nav button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
       .grid {
-        display: none;
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 4px;
+      }
+      .day {
+        min-height: 72px;
+        padding: 4px;
+        border: 1px solid var(--divider-color);
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+      }
+      .day.hatched {
+        border-color: transparent;
+      }
+      .away-label {
+        font-size: 0.75em;
+        color: var(--secondary-text-color);
+      }
+      .day.outside {
+        opacity: 0.4;
+      }
+      .today {
+        border-color: var(--primary-color);
+        box-shadow: inset 0 0 0 1px var(--primary-color);
+      }
+      .head {
+        font-size: 0.8em;
+        color: var(--secondary-text-color);
+      }
+      .today .head {
+        color: var(--primary-color);
+        font-weight: 600;
+      }
+      .chip {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        width: 100%;
+        font: inherit;
+        font-size: 0.75em;
+        text-align: left;
+        padding: 2px 4px;
+        border: none;
+        border-radius: 4px;
+        color: rgba(0, 0, 0, 0.87);
+        cursor: pointer;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      .chip span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .chip.task {
+        background: var(--primary-color);
+      }
+      .chip.dose {
+        background: var(--success-color, #43a047);
+      }
+      .chip.test {
+        background: var(--warning-color, #ffa600);
+      }
+      .chip.done {
+        opacity: 0.5;
+        text-decoration: line-through;
+      }
+      ha-svg-icon {
+        --mdc-icon-size: 12px;
+        flex: none;
       }
       .strip {
-        display: grid;
+        display: none;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 4px;
       }
-    }
-  `;
+      .strip button {
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        font: inherit;
+        font-size: 0.8em;
+        padding: 4px 0;
+        border: 1px solid var(--divider-color);
+        border-radius: 6px;
+        color: var(--primary-text-color);
+        background: none;
+        cursor: pointer;
+      }
+      .strip button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .strip button.picked {
+        background: var(--primary-color);
+        color: rgba(0, 0, 0, 0.87);
+      }
+      .count {
+        font-weight: 600;
+        min-height: 1.2em;
+      }
+      @media (max-width: 600px) {
+        .grid {
+          display: none;
+        }
+        .strip {
+          display: grid;
+        }
+      }
+    `,
+  ];
 
   private first(): string {
     return mondayOf(this.start);
@@ -263,11 +277,13 @@ export class TkWeek extends LitElement {
     const week = this.shown();
     const days = WEEK.map((index) => addDays(week, index));
     const onDay = (day: string): Task[] => this.tasks.filter((task) => task.date === day);
+    const away = (day: string): boolean => awayOn(this.away, day) !== undefined;
     const dayClass = (day: string, base: string): string =>
       [
         base,
         ...(day === this.today ? ["today"] : []),
         ...(this.inside(day) ? [] : ["outside"]),
+        ...(away(day) ? ["hatched", "away"] : []),
       ].join(" ");
     return html`<nav>
         <button
@@ -301,6 +317,7 @@ export class TkWeek extends LitElement {
               aria-current=${day === this.today ? "date" : nothing}
             >
               <span class="head">${head(day)}</span>
+              ${away(day) ? html`<span class="away-label">Away</span>` : nothing}
               ${onDay(day).map((task) => this.chip(task))}
             </div>`,
         )}
@@ -311,19 +328,22 @@ export class TkWeek extends LitElement {
           const classes = [
             ...(day === this.today ? ["today"] : []),
             ...(day === this.picked ? ["picked"] : []),
+            ...(away(day) ? ["hatched", "away"] : []),
           ].join(" ");
+          const tasks = `${String(count)} ${count === 1 ? "task" : "tasks"}`;
           return html`<button
             class=${classes}
             data-day=${day}
             aria-current=${day === this.today ? "date" : nothing}
             aria-pressed=${day === this.picked ? "true" : "false"}
-            aria-label=${`${head(day)}: ${String(count)} ${count === 1 ? "task" : "tasks"}`}
+            aria-label=${`${head(day)}: ${away(day) ? `away, ${tasks}` : tasks}`}
             ?disabled=${!this.inside(day)}
             @click=${() => {
               this.fire("tk-pick-day", day);
             }}
           >
-            <span>${head(day)}</span><span class="count">${count === 0 ? "" : String(count)}</span>
+            <span>${head(day)}</span
+            ><span class="count">${away(day) ? "Away" : count === 0 ? "" : String(count)}</span>
           </button>`;
         })}
       </div>`;

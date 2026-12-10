@@ -3,6 +3,7 @@ import { css, html, nothing, type PropertyValues, type TemplateResult } from "li
 import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
+import { SUITCASE, awayAhead, awayHeadline, awayOn, awayRange, awayStyles } from "../away";
 import { TkView, openChat, shared } from "../base";
 import { CHAT, CHECK, CLOSE, DOSE, PLUS, TEST, icon, iconButton, textButton } from "../buttons";
 import {
@@ -31,6 +32,8 @@ import { kindOf } from "../tk-week";
 import "./camera";
 import "./feeding";
 import type {
+  Away,
+  AwayList,
   CareItem,
   FilterInfo,
   Level,
@@ -75,7 +78,25 @@ export class TkOverview extends TkView {
   static override styles = [
     shared,
     statusCardStyles,
+    awayStyles,
     css`
+      .away-card {
+        display: grid;
+        gap: var(--tk-space-3, 12px);
+        padding: var(--tk-space-4, 16px);
+        border: 1px solid var(--divider-color);
+        border-radius: var(--tk-radius-card, 12px);
+      }
+      .away-card .top {
+        display: flex;
+        gap: var(--tk-space-3, 12px);
+        align-items: center;
+      }
+      .away-card h2 {
+        margin: 0;
+        font: var(--tk-type-body, 400 16px / 1.5 sans-serif);
+        font-weight: 600;
+      }
       :host {
         container-type: inline-size;
       }
@@ -487,6 +508,7 @@ export class TkOverview extends TkView {
   declare log: LogEntry[];
   declare filters: FilterInfo | undefined;
   declare proposals: Proposal[];
+  declare away: Away[];
   /** The check Analyse tank now last ran, from the toolbar. */
   declare result: PhotoCheck | undefined;
   /** Whether the Why panel lists every check, not only the problems or the first few. */
@@ -503,6 +525,7 @@ export class TkOverview extends TkView {
     this.log = [];
     this.filters = undefined;
     this.proposals = [];
+    this.away = [];
     this.result = undefined;
     this.allChecks = false;
     this.recordTask = undefined;
@@ -529,7 +552,7 @@ export class TkOverview extends TkView {
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
     const today = isoDate(new Date(), api.timeZone);
-    const [status, tank, plan, log, filters, proposals] = await Promise.all([
+    const [status, tank, plan, log, filters, proposals, away] = await Promise.all([
       api.call<Status>("get_status"),
       api.call<TankInfo>("get_tank"),
       api.call<Plan>("get_plan", { start: today, end: addDays(today, WEEK_DAYS) }),
@@ -540,6 +563,7 @@ export class TkOverview extends TkView {
       }),
       api.call<FilterInfo>("get_filter"),
       api.call<{ proposals: Proposal[] }>("list_proposals", { state: "pending" }),
+      api.call<AwayList>("list_away"),
     ]);
     return () => {
       this.status = status;
@@ -548,11 +572,37 @@ export class TkOverview extends TkView {
       this.log = log.entries;
       this.filters = filters;
       this.proposals = proposals.proposals;
+      this.away = away.away;
     };
   }
 
   private async act(action: (api: TankkeeperApi) => Promise<unknown>): Promise<void> {
     if (await this.run(action)) this.changed();
+  }
+
+  /** The next away period, while away or in the week before it starts. */
+  private renderAway(today: string): TemplateResult | typeof nothing {
+    const period = awayAhead(this.away, today).find(
+      (item) => item.start <= addDays(today, WEEK_DAYS),
+    );
+    if (period === undefined) return nothing;
+    const away = today >= period.start;
+    return html`<section class="away-card" data-away=${period.id}>
+      <div class="top">
+        <span class="away-icon">${icon(SUITCASE)}</span>
+        <div>
+          <h2>${awayHeadline(period, today)}</h2>
+          <span class="muted"
+            >${away ? `Back ${dayName(period.first_back, today)}` : awayRange(period, today)}</span
+          >
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip">No reminders</span>
+        <span class="chip">Feeding off</span>
+        <span class="chip">Report at 20:05</span>
+      </div>
+    </section>`;
   }
 
   /** The status card, first on the page: what the newest water test changed, and why the tank has its status. */
@@ -974,7 +1024,7 @@ export class TkOverview extends TkView {
     const week = plan.tasks.filter((task) => task.date > today);
     return html`
       ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
-      ${this.renderStatus(status)} ${this.renderResult()}
+      ${this.renderStatus(status)} ${this.renderAway(today)} ${this.renderResult()}
       <div class="now">
         <section id="today">
           <div class="sec-head">
@@ -983,7 +1033,13 @@ export class TkOverview extends TkView {
               >${todays.length} ${todays.length === 1 ? "task" : "tasks"}</span
             >
           </div>
-          ${todays.length === 0 ? html`<p class="muted">No tasks today</p>` : nothing}
+          ${
+            todays.length === 0
+              ? html`<p class="muted">
+                  ${awayOn(this.away, today) === undefined ? "No tasks today" : "No tasks while you are away"}
+                </p>`
+              : nothing
+          }
           <ul>
             ${repeat(
               todays,

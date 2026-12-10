@@ -1,6 +1,6 @@
 """The one service layer that tools, flows and entities use to read and change records."""
 
-from collections.abc import Awaitable, Callable, Iterable, Iterator, Sequence
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
@@ -22,6 +22,18 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.ulid import ulid_now
 
 from .autonomy import Ask, judge
+from .away import (
+    Away,
+    away_on,
+    check_overlap,
+    is_conditioner,
+    merge_changes,
+    plan_away,
+    replan,
+    restore,
+    task_changes,
+    water_change_prep,
+)
 from .claude import AI_TASK_DOMAIN, CLAUDE_ID, ClaudeSettings, chat_agent, check_settings
 from .cloud import CloudLink
 from .const import CONF_CLOUD, DOMAIN, STORAGE_VERSION
@@ -132,6 +144,7 @@ from .plan import (
     plan_tasks,
     remove_from_series,
     remove_summary,
+    slot_for,
     summary_for,
     task_log_targets,
 )
@@ -153,6 +166,40 @@ class Actor:
     source: Source
     user_id: str | None
     conversation_id: str | None
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AwayEdit:
+    """What adding, changing or removing an away period stores: the period, None once removed, and the tasks."""
+
+    period: Away | None
+    away_id: str
+    changed: frozenset[str]
+    taken_away: frozenset[str]
+    tasks: Mapping[str, Record | None]
+
+    @property
+    def put_back(self) -> int:
+        """How many tasks go back to how they were before the period."""
+        return sum(1 for task_id in self.tasks if task_id not in self.changed and task_id not in self.taken_away)
+
+    @property
+    def removed(self) -> int:
+        """How many tasks the period added are taken away."""
+        return sum(1 for task_id in self.tasks if task_id not in self.changed and task_id in self.taken_away)
+
+    @property
+    def targets(self) -> list[Target]:
+        """The records to store."""
+        return [
+            (Collection.AWAY, self.away_id, None if self.period is None else self.period.to_record()),
+            *((Collection.TASKS, task_id, record) for task_id, record in self.tasks.items()),
+        ]
+
+
+def _added(period: Away, put_back: Mapping[str, Record | None]) -> frozenset[str]:
+    """The prep and catch-up tasks of the period that putting back takes away."""
+    return frozenset(change.task_id for change in period.changes if change.added and change.task_id in put_back)
 
 
 def new_code() -> str:
@@ -255,12 +302,13 @@ class TankkeeperService:
         today = self.today()
         first = today - timedelta(days=FOLLOW_UP_DAYS) if start is None else start
         last = today + timedelta(days=REPEAT_DAYS) if end is None else end
-        records = self.state.records
-        stored = records[Collection.TASKS]
+        return self._tasks_from(self.state.records[Collection.TASKS], first, last)
+
+    def _tasks_from(self, stored: Mapping[str, Record], first: date, last: date) -> list[Task]:
         care = [
             task for task in care_tasks(self.active_filters(), last, cycling=self.cycling()) if task.id not in stored
         ]
-        return [*plan_tasks(stored, records[Collection.SERIES], first, last), *care]
+        return [*plan_tasks(stored, self.state.records[Collection.SERIES], first, last), *care]
 
     def task(self, task_id: str) -> Task:
         """One task, stored, a repeating task's occurrence or filter care, or NotFoundError."""
@@ -331,6 +379,88 @@ class TankkeeperService:
         if task.series_id is None or record is None or parsed is None:
             raise InvalidInputError(f"The task {task.text} does not repeat")
         return Series.from_record(task.series_id, record), parsed[1]
+
+    def away_periods(self) -> list[Away]:
+        """Every away period, earliest first."""
+        periods = (Away.from_record(away_id, record) for away_id, record in self.state.records[Collection.AWAY].items())
+        return sorted(periods, key=lambda period: period.start)
+
+    def away_on(self, day: date) -> Away | None:
+        """The away period that covers the day, or None when someone is home."""
+        return away_on(self.away_periods(), day)
+
+    def away_period(self, away_id: str) -> Away:
+        """One away period, or NotFoundError."""
+        return Away.from_record(away_id, self.state.require(Collection.AWAY, away_id))
+
+    def away_targets(
+        self, period: Away, *, prep: Sequence[str], catch_up: Sequence[str], replacing: Away | None = None
+    ) -> AwayEdit:
+        """What storing an away period and moving the plan out of it changes.
+
+        When it replaces another period, what that one changed is put back first and the plan is made again from there.
+        Raises InvalidInputError when it overlaps another period.
+        """
+        check_overlap(period, [other for other in self.away_periods() if replacing is None or other.id != replacing.id])
+        today = self.today()
+        stored = dict(self.state.records[Collection.TASKS])
+        put_back, kept = (
+            ({}, ()) if replacing is None else replan(replacing, period, stored, today, prep=prep, catch_up=catch_up)
+        )
+        for task_id, record in put_back.items():
+            if record is None:
+                stored.pop(task_id, None)
+            else:
+                stored[task_id] = record
+        products = self.product_names()
+        planned = self._tasks_from(stored, period.last_home, period.first_back)
+        changed = plan_away(
+            period,
+            planned,
+            prep=prep,
+            catch_up=catch_up,
+            slot_for=lambda text: slot_for(text, products),
+            new_id=ulid_now,
+            today=today,
+        )
+        earlier = () if replacing is None else [change for change in replacing.changes if change.task_id in put_back]
+        recorded = replace(period, changes=merge_changes(kept, task_changes(changed, planned, stored), earlier))
+        return AwayEdit(
+            period=recorded,
+            away_id=recorded.id,
+            changed=frozenset(task.id for task in changed),
+            taken_away=frozenset(() if replacing is None else _added(replacing, put_back)),
+            tasks={**put_back, **{task.id: task.to_record() for task in changed}},
+        )
+
+    def away_removal(self, away_id: str) -> AwayEdit:
+        """What taking an away period away and putting back the tasks it changed changes."""
+        period = self.away_period(away_id)
+        put_back = restore(period, self.state.records[Collection.TASKS], self.today())
+        return AwayEdit(
+            period=None, away_id=away_id, changed=frozenset(), taken_away=_added(period, put_back), tasks=put_back
+        )
+
+    def water_change_preps(self, day: date) -> list[tuple[Task, str]]:
+        """The open water changes on a day, each with what to prepare: the litres and the conditioner dose."""
+        tank = self.state.records[Collection.TANK].get(TANK_ID, {})
+        volume = tank.get("dosing_volume_litres") or tank.get("volume_litres")
+        conditioner = next(
+            (
+                product
+                for product in self.state.records[Collection.PRODUCTS].values()
+                if product.get("removed") is None and is_conditioner(product)
+            ),
+            None,
+        )
+        preps = []
+        for task in self.tasks(day, day):
+            message = water_change_prep(
+                task.text, float(volume) if isinstance(volume, int | float) else None, conditioner
+            )
+            if task.day == day and task.status is TaskStatus.OPEN and message is not None:
+                preps.append((task, message))
+        return preps
 
     def reminders(self) -> Reminders:
         """The reminder settings."""
@@ -495,7 +625,9 @@ class TankkeeperService:
         return [(Collection.SETTINGS, FEEDING_ID, feeding.to_json())]
 
     def meals_on(self, day: date) -> list[DueMeal]:
-        """The meals due on a day, from the first light on to the last light off."""
+        """The meals due on a day, from the first light on to the last light off. None while away."""
+        if self.away_on(day) is not None:
+            return []
         schedules = [light.schedule_on(day) for light in self.active_lights()]
         window = (min(item.on for item in schedules), max(item.off for item in schedules)) if schedules else None
         return meals_on(self.feeding(), day, window)
@@ -564,6 +696,7 @@ class TankkeeperService:
             filters=tuple(self.active_filters()),
             feeding=self.feeding(),
             feeds=tuple(self.feeds()),
+            away=tuple(self.away_periods()),
         )
 
     def product_names(self) -> list[str]:

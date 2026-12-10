@@ -43,6 +43,12 @@
         "state": {
           "off": "mdi:lightbulb-on-outline"
         }
+      },
+      "away": {
+        "default": "mdi:home",
+        "state": {
+          "on": "mdi:bag-suitcase"
+        }
       }
     }
   }

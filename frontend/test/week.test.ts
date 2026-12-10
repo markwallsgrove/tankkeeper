@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import "../src/tk-week";
 import type { TkWeek } from "../src/tk-week";
 import { kindOf, mondayOf } from "../src/tk-week";
-import type { Task } from "../src/types";
+import type { Away, Task } from "../src/types";
 import { find, findAll, mount, settle, text } from "./fake";
 
 function task(id: string, date: string, more: Partial<Task> = {}): Task {
@@ -230,6 +230,27 @@ describe("tk-week", () => {
     find(element, ".strip button[data-day='2026-11-26']").click();
 
     expect(seen).toEqual(["2026-11-26"]);
+  });
+
+  it("hatches the days away and says Away on them", async () => {
+    const away: Away = {
+      id: "a1",
+      start: "2026-11-28",
+      end: "2026-11-29",
+      note: "",
+      last_home: "2026-11-27",
+      first_back: "2026-11-30",
+      tasks_changed: [],
+      changes: [],
+    };
+    const element = await week({ away: [away] });
+
+    expect(days(element, ".grid .day.away.hatched")).toEqual(["2026-11-28", "2026-11-29"]);
+    expect(text(find(element, ".grid .day[data-day='2026-11-28']"))).toContain("Away");
+    expect(days(element, ".strip button.away")).toEqual(["2026-11-28", "2026-11-29"]);
+    const strip = find(element, ".strip button[data-day='2026-11-28']");
+    expect(text(strip)).toContain("Away");
+    expect(strip.getAttribute("aria-label")).toContain("away, 1 task");
   });
 
   it("starts on the window's first week when today is outside it", async () => {
