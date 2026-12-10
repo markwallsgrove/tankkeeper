@@ -261,7 +261,7 @@ Adding one moves every open task in it from today on:
 - Anything else, filter care included, goes to the first day back.
 - `prep` tasks go on the last day home, unless it is past, and `catch_up` tasks on the first day back.
 
-The period keeps every task it changed. Removing it puts them back; changing it puts them back and plans again, with the same `prep` and `catch_up` tasks unless you give new ones. A `prep` or `catch_up` task still on the same day stays as it is, one you edited keeps your text, and one you removed is not added again. A task you changed since keeps your change. Tasks the period left on days before today stay as they are, part of the period, and a task it moved from a day gone by goes back to today. A dose from a day gone by stays where the period put it, as today may have its own. The proposal says how many tasks it changes, puts back and takes away.
+The period keeps every task it changed. Removing it puts them back; changing it puts them back and plans again, with the same `prep` and `catch_up` tasks unless you give new ones. A `prep` or `catch_up` task still on the same day stays as it is, and one you removed, edited, skipped or moved is not added again. A task you changed since keeps your change. Tasks the period left on days before today stay as they are, part of the period, and a task it moved from a day gone by goes back to today. A dose from a day gone by stays where the period put it, as today may have its own. The proposal says how many tasks it changes, puts back and takes away.
 
 While away:
 

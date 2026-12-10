@@ -5,7 +5,7 @@ period moves the open tasks out of it: a dose to the nearer edge (the last day h
 the last day home), at its normal amount and never twice on one day; filter care and other tasks to the first day
 back; a test is skipped. It adds the prep tasks on the last day home and the catch-up tasks on the first day back.
 Days before today are left as they are. The away record keeps every task it changed, so taking it away puts back the
-ones from today on: one from a day gone by goes to today.
+ones from today on: one from a day gone by goes to today, but a dose stays where it was moved.
 
 No Home Assistant imports.
 """
@@ -114,11 +114,11 @@ class Away:
         return self.start <= other.end and other.start <= self.end
 
     def added_texts(self, stored: Mapping[str, Record]) -> tuple[list[str], list[str]]:
-        """The prep and catch-up tasks the period added that are still in the plan, by their text now."""
+        """The prep and catch-up tasks the period added that are still as it left them, by text."""
         added = [
-            (change.on, str(stored[change.task_id]["text"]))
+            (change.on, str(change.after["text"]))
             for change in self.changes
-            if change.added and change.on is not None and change.task_id in stored
+            if change.added and change.after is not None and change.on is not None and change.unchanged(stored)
         ]
         return [text for day, text in added if day < self.start], [text for day, text in added if day > self.end]
 

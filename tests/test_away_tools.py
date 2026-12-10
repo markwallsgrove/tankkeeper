@@ -175,6 +175,25 @@ async def test_changing_an_away_period_does_not_add_a_prep_task_again_once_edite
     assert await _plan(call) == [("2026-12-13", "Set the timer", "open")]
 
 
+async def test_changing_an_away_period_does_not_add_a_skipped_or_moved_prep_task_again(call: Caller) -> None:
+    await _away(call, prep=["Check the light timer", "Top up"])
+    [skipped, moved] = sorted(
+        (str_of(c["text"]), str_of(c["task_id"]))
+        for c in map(dict_of, list_of(dict_of(list_of((await call.ok("list_away"))["away"])[0])["changes"]))
+    )
+    await apply(call, await call.ok("update_task", task_id=skipped[1], state="skip", reason="Not needed"))
+    await apply(call, await call.ok("update_task", task_id=moved[1], date="2026-12-12", reason="Earlier"))
+
+    await apply(
+        call, await call.ok("set_away", action="update", away_id=await _away_id(call), start="2026-12-15", reason="L")
+    )
+
+    assert await _plan(call) == [
+        ("2026-12-12", "Top up", "open"),
+        ("2026-12-13", "Check the light timer", "skip"),
+    ]
+
+
 async def test_changing_a_period_that_has_started_keeps_what_it_did_to_days_gone_by(
     call: Caller, freezer: FrozenDateTimeFactory
 ) -> None:
