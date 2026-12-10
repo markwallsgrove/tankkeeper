@@ -175,17 +175,18 @@ class AwayEdit:
     period: Away | None
     away_id: str
     changed: frozenset[str]
+    taken_away: frozenset[str]
     tasks: Mapping[str, Record | None]
 
     @property
     def put_back(self) -> int:
         """How many tasks go back to how they were before the period."""
-        return sum(1 for task_id, record in self.tasks.items() if task_id not in self.changed and record is not None)
+        return sum(1 for task_id in self.tasks if task_id not in self.changed and task_id not in self.taken_away)
 
     @property
     def removed(self) -> int:
         """How many tasks the period added are taken away."""
-        return sum(1 for task_id, record in self.tasks.items() if task_id not in self.changed and record is None)
+        return sum(1 for task_id in self.tasks if task_id not in self.changed and task_id in self.taken_away)
 
     @property
     def targets(self) -> list[Target]:
@@ -194,6 +195,11 @@ class AwayEdit:
             (Collection.AWAY, self.away_id, None if self.period is None else self.period.to_record()),
             *((Collection.TASKS, task_id, record) for task_id, record in self.tasks.items()),
         ]
+
+
+def _added(period: Away, put_back: Mapping[str, Record | None]) -> frozenset[str]:
+    """The prep and catch-up tasks of the period that putting back takes away."""
+    return frozenset(change.task_id for change in period.changes if change.added and change.task_id in put_back)
 
 
 def new_code() -> str:
@@ -423,6 +429,7 @@ class TankkeeperService:
             period=recorded,
             away_id=recorded.id,
             changed=frozenset(task.id for task in changed),
+            taken_away=frozenset(() if replacing is None else _added(replacing, put_back)),
             tasks={**put_back, **{task.id: task.to_record() for task in changed}},
         )
 
@@ -430,7 +437,9 @@ class TankkeeperService:
         """What taking an away period away and putting back the tasks it changed changes."""
         period = self.away_period(away_id)
         put_back = restore(period, self.state.records[Collection.TASKS], self.today())
-        return AwayEdit(period=None, away_id=away_id, changed=frozenset(), tasks=put_back)
+        return AwayEdit(
+            period=None, away_id=away_id, changed=frozenset(), taken_away=_added(period, put_back), tasks=put_back
+        )
 
     def water_change_preps(self, day: date) -> list[tuple[Task, str]]:
         """The open water changes on a day, each with what to prepare: the litres and the conditioner dose."""

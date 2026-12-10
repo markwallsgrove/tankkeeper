@@ -284,6 +284,37 @@ async def test_removing_a_period_that_has_started_moves_tasks_from_days_gone_by_
     ]
 
 
+async def test_removing_a_period_that_has_started_leaves_a_moved_dose_where_it_is(
+    call: Caller, freezer: FrozenDateTimeFactory
+) -> None:
+    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
+    await apply(call, await call.ok("add_task", text="Bio-CO2 1.5 ml", date="2026-12-13", every_days=2, reason="Plan"))
+    await apply(call, await call.ok("set_away", action="add", start="2026-12-14", end="2026-12-19", reason="Trip"))
+    freezer.move_to("2026-12-19T12:00:00+00:00")
+
+    preview = await call.ok("set_away", action="remove", away_id=await _away_id(call), preview=True, reason="Back")
+    await apply(call, await call.ok("set_away", action="remove", away_id=await _away_id(call), reason="Back"))
+
+    assert preview["summary"] == "Remove away 2026-12-14 to 2026-12-19, putting back 1 task"
+    assert [task for task in await _plan(call) if "2026-12-17" <= task[0] <= "2026-12-20"] == [
+        ("2026-12-19", "Bio-CO2 1.5 ml", "open"),
+        ("2026-12-20", "Bio-CO2 1.5 ml", "open"),
+    ]
+
+
+async def test_a_repeating_task_moved_from_a_day_gone_by_goes_back_to_today_without_the_away_note(
+    call: Caller, freezer: FrozenDateTimeFactory
+) -> None:
+    await apply(call, await call.ok("add_task", text="Rinse sponge", date="2026-12-15", every_days=7, reason="Plan"))
+    await _away(call)
+    freezer.move_to("2026-12-16T12:00:00+00:00")
+
+    await apply(call, await call.ok("set_away", action="remove", away_id=await _away_id(call), reason="Back early"))
+
+    plan = await call.ok("get_plan", start="2026-12-16", end="2026-12-16")
+    assert [(task["text"], task["note"]) for task in map(dict_of, list_of(plan["tasks"]))] == [("Rinse sponge", "")]
+
+
 async def test_a_preview_says_what_would_change_and_changes_nothing(call: Caller) -> None:
     await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
     task_id = await _task(call, "Bio-CO2 3.6 ml", "2026-12-15")

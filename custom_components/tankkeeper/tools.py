@@ -2022,9 +2022,7 @@ async def set_away(service: TankkeeperService, data: Record, actor: Actor) -> Js
         end=end,
         note=(note or "") if current is None or note is not None else current.note,
     )
-    prep, catch_up = (
-        ([], []) if current is None else current.added_texts(service.state.records[Collection.TASKS], service.today())
-    )
+    prep, catch_up = ([], []) if current is None else current.added_texts(service.state.records[Collection.TASKS])
     edit = service.away_targets(
         period,
         prep=cast(list[str], data.get("prep", prep)),

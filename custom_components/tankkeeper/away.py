@@ -113,16 +113,12 @@ class Away:
         """Whether the two periods share a day."""
         return self.start <= other.end and other.start <= self.end
 
-    def added_texts(self, stored: Mapping[str, Record], today: date) -> tuple[list[str], list[str]]:
-        """The prep and catch-up tasks the period added, by text: those from today on still as it left them."""
+    def added_texts(self, stored: Mapping[str, Record]) -> tuple[list[str], list[str]]:
+        """The prep and catch-up tasks the period added that are still in the plan, by their text now."""
         added = [
-            (change.on, str(change.after["text"]))
+            (change.on, str(stored[change.task_id]["text"]))
             for change in self.changes
-            if change.added
-            and change.after is not None
-            and change.on is not None
-            and change.on >= today
-            and change.unchanged(stored)
+            if change.added and change.on is not None and change.task_id in stored
         ]
         return [text for day, text in added if day < self.start], [text for day, text in added if day > self.end]
 
@@ -221,7 +217,8 @@ def restore(period: Away, stored: Mapping[str, Record], today: date) -> dict[str
     """The task records that put back what the away period changed, by id. None removes the record.
 
     A task changed since, such as a moved dose that was given, keeps its change, and so does one the period left on
-    a day before today. A moved task from a day before today goes back to today, not to a day gone by.
+    a day before today. A task moved from a day before today goes back to today, not to a day gone by, but a dose
+    stays where it is, as today may have its own.
     """
     put_back: dict[str, Record | None] = {}
     for change in reversed(period.changes):
@@ -229,8 +226,9 @@ def restore(period: Away, stored: Mapping[str, Record], today: date) -> dict[str
             continue
         if change.origin is None or change.origin >= today:
             put_back[change.task_id] = change.before
-        else:
-            put_back[change.task_id] = {**(change.before or change.after), "date": today.isoformat()}
+        elif change.after.get("slot") != Slot.DOSE.value:
+            record = change.before or {**change.after, "note": _unnoted(str(change.after.get("note") or ""), period)}
+            put_back[change.task_id] = {**record, "date": today.isoformat()}
     return put_back
 
 
@@ -245,8 +243,8 @@ def replan(
 ) -> tuple[dict[str, Record | None], tuple[TaskChange, ...]]:
     """What changing an away period puts back, and the old changes that stay part of it.
 
-    A change the period left on a day before today stays. So does a prep or catch-up task still wanted on the same
-    day, so it keeps its id and any reminder sent for it.
+    A change that is not put back stays, such as one on a day before today. So does a prep or catch-up task still
+    wanted on the same day, so it keeps its id and any reminder sent for it.
     """
     wanted = {
         old.last_home: (new.last_home, {_key(text) for text in prep}),
@@ -254,17 +252,20 @@ def replan(
     }
 
     def kept(change: TaskChange) -> bool:
-        if change.after is None or change.on is None or not change.unchanged(stored):
+        if not change.added or change.after is None or change.on is None:
             return False
-        if change.on < today:
-            return True
         day, keys = wanted.get(change.on, (None, set()))
-        return change.added and day == change.on and _key(str(change.after["text"])) in keys
+        return day == change.on and _key(str(change.after["text"])) in keys
 
-    stays = tuple(change for change in old.changes if kept(change))
-    staying = {change.task_id for change in stays}
-    put_back = {task_id: record for task_id, record in restore(old, stored, today).items() if task_id not in staying}
-    return put_back, stays
+    restored = restore(old, stored, today)
+    put_back = {
+        task_id: record
+        for task_id, record in restored.items()
+        if not any(change.task_id == task_id and kept(change) for change in old.changes)
+    }
+    return put_back, tuple(
+        change for change in old.changes if change.task_id not in put_back and change.unchanged(stored)
+    )
 
 
 def merge_changes(
@@ -330,6 +331,11 @@ def _key(text: str) -> str:
 
 def _noted(note: str, line: str) -> str:
     return line if not note else f"{note}\n{line}"
+
+
+def _unnoted(note: str, period: Away) -> str:
+    """The note without the line the period added to it."""
+    return "\n".join(line for line in note.split("\n") if not line.endswith(f"Away {period.summary()}"))
 
 
 def _number(value: float) -> str:
