@@ -153,8 +153,6 @@ from .reviews import Review, comments_on, kept
 from .rules import RULES_ID, CheckIn, Facts, LightCheck, Reading, RuleSettings, Stage, Status, check_in, evaluate
 
 CHANGED_SINCE = "The plan changed while Claude was reviewing it"
-TEST_REVIEWED = "Claude reviewed the test"
-
 type Target = tuple[Collection, str, Record | None]
 type PhotoChecker = Callable[[CheckReason, Area | None, str | None], Awaitable[PhotoCheck]]
 
@@ -890,19 +888,34 @@ class TankkeeperService:
             record, task if task is not None and task.is_test else None, actor, summary
         )
 
-    def latest_test(self) -> tuple[str, Record] | None:
-        """The newest test in the log and its id, or None before the first test."""
-        tests = [
-            (entry_id, entry) for entry_id, entry in self.records(Collection.LOG).items() if entry.get("kind") == "test"
+    def newest_test(self, test_ids: Iterable[str]) -> tuple[str, Record] | None:
+        """The newest of these tests still in the log and its id, or None when none is."""
+        log = self.records(Collection.LOG)
+        timed = [
+            (moment, test_id)
+            for test_id in test_ids
+            if test_id in log and (moment := dt_util.parse_datetime(str(log[test_id].get("time")))) is not None
         ]
-        return max(tests, key=lambda item: str(item[1]["time"]), default=None)
+        newest = max(timed, default=None)
+        return None if newest is None else (newest[1], log[newest[1]])
 
-    async def async_review_test(self, test_id: str, review: str, actor: Actor) -> HistoryEntry | None:
-        """Add Claude's write-up to a test in the log. A test removed since gets none."""
-        test = self.records(Collection.LOG).get(test_id)
-        if test is None:
-            return None
-        return await self.async_set(((Collection.LOG, test_id, {**test, "review": review}),), actor, TEST_REVIEWED)
+    def test_review(self, test_id: str) -> str | None:
+        """Claude's write-up of the test, or None when there is none."""
+        return self._state.test_reviews.get(test_id)
+
+    async def async_review_test(self, test_id: str, values: object, review: str) -> bool:
+        """Keep Claude's write-up of a test. A test removed since, or with changed values, gets none.
+
+        Write-ups of tests no longer in the log are dropped.
+        """
+        log = self.records(Collection.LOG)
+        test = log.get(test_id)
+        if test is None or test.get("values") != values:
+            return False
+        kept = {kept_id: text for kept_id, text in self._state.test_reviews.items() if kept_id in log}
+        self._state.test_reviews = {**kept, test_id: review}
+        await self._async_save()
+        return True
 
     async def async_record_dose(self, record: Record, task_id: str, actor: Actor, summary: str) -> HistoryEntry:
         """Add a dose and complete the dose task it was for, as one change that undoes together.

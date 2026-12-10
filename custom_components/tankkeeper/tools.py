@@ -467,13 +467,13 @@ async def list_contents(service: TankkeeperService, data: Record, actor: Actor) 
 
 
 async def get_log(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
-    """Doses and tests, newest first."""
+    """Doses and tests, newest first. A test Claude wrote up has its review."""
     kind = data["kind"]
     since = _optional_moment(data, "since")
     until = _optional_moment(data, "until")
     entries = sorted(
         (
-            {"id": entry_id, **entry}
+            {"id": entry_id, **entry, **_review_of(service, entry_id)}
             for entry_id, entry in service.records(Collection.LOG).items()
             if kind in ("all", entry.get("kind"))
         ),
@@ -487,6 +487,11 @@ async def get_log(service: TankkeeperService, data: Record, actor: Actor) -> Jso
         and (until is None or _moment(str(entry["time"])) <= until)
     ]
     return {"entries": cast(list[JsonValue], picked[: _int(data, "limit")])}
+
+
+def _review_of(service: TankkeeperService, entry_id: str) -> Record:
+    review = service.test_review(entry_id)
+    return {} if review is None else {"review": review}
 
 
 async def list_notes(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:

@@ -13,7 +13,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
 from custom_components.tankkeeper import reviewer
-from custom_components.tankkeeper.domain import Collection
+from custom_components.tankkeeper.domain import Collection, Record
 from custom_components.tankkeeper.reminders import ACTION_EVENT
 from custom_components.tankkeeper.reviewer import (
     API_PROMPT,
@@ -246,7 +246,7 @@ async def _tests(call: Caller) -> list[JsonObjectType]:
     return [dict_of(item) for item in list_of((await call.ok("get_log", kind="test"))["entries"])]
 
 
-async def test_claude_writes_up_the_newest_test_in_the_log(
+async def test_claude_writes_up_the_newest_test_that_started_the_review(
     hass: HomeAssistant, call: Caller, claude: FakeClaude, freezer: FrozenDateTimeFactory
 ) -> None:
     await _set_claude(call, ai_task=AI_TASK, comments=True)
@@ -262,11 +262,57 @@ async def test_claude_writes_up_the_newest_test_in_the_log(
     assert "review" not in older
     [task] = claude.ai_task.tasks
     assert task.structure is TEST_COMMENT
-    assert "Then review the newest test, from 2026-11-26T08:00:00+00:00 (tank water): ammonia 3.0, nitrite 0.5." in (
+    assert "Then review the test from 2026-11-26T08:00:00+00:00 (tank water): ammonia 3.0, nitrite 0.5." in (
         task.instructions
     )
-    [change] = list_of((await call.ok("get_history", collection="log", limit=1))["history"])
-    assert dict_of(change)["summary"] == "Claude reviewed the test"
+
+
+async def test_a_written_up_test_can_still_be_undone(
+    hass: HomeAssistant,
+    call: Caller,
+    claude: FakeClaude,
+    loaded_entry: MockConfigEntry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    service: TankkeeperService = loaded_entry.runtime_data
+    await _set_claude(call, ai_task=AI_TASK, comments=True)
+    claude.ai_task.answers.append(Answer(data={"comment": "Fine.", "test_review": "Ammonia is high."}))
+    recorded = await call.ok("record_test", values={"ammonia": 3})
+    await _wait(hass, freezer, DELAY_SECONDS)
+    assert service.applied_today() == 0
+
+    await apply(call, await call.ok("undo_change", history_id=recorded["history_id"], reason="Typo"))
+
+    assert await _tests(call) == []
+
+
+async def test_a_back_dated_test_gets_its_own_write_up(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, freezer: FrozenDateTimeFactory
+) -> None:
+    await _set_claude(call, ai_task=AI_TASK, comments=True)
+    claude.ai_task.answers.append(Answer(data={"comment": "Fine.", "test_review": "Today's test."}))
+    claude.ai_task.answers.append(Answer(data={"comment": "Fine.", "test_review": "Yesterday's test."}))
+    await call.ok("record_test", values={"ammonia": 1})
+    await _wait(hass, freezer, DELAY_SECONDS)
+
+    await call.ok("record_test", time="2026-11-25T08:00:00+00:00", values={"ammonia": 0.5})
+    await _wait(hass, freezer, DELAY_SECONDS)
+
+    newest, older = await _tests(call)
+    assert (newest["review"], older["review"]) == ("Today's test.", "Yesterday's test.")
+
+
+async def test_the_newest_test_is_found_by_its_time_not_its_text(loaded_entry: MockConfigEntry) -> None:
+    service: TankkeeperService = loaded_entry.runtime_data
+    tests: dict[str, Record] = {
+        "first": {"kind": "test", "time": "2026-11-26T08:00:00+01:00", "source": "tank", "values": {"ammonia": 1}},
+        "second": {"kind": "test", "time": "2026-11-26T07:30:00+00:00", "source": "tank", "values": {"ammonia": 2}},
+    }
+    await service.async_set(
+        [(Collection.LOG, test_id, test) for test_id, test in tests.items()], REVIEW_ACTOR, "Imported"
+    )
+
+    assert service.newest_test(["first", "second", "gone"]) == ("second", tests["second"])
 
 
 async def test_a_review_without_a_test_asks_for_no_write_up(
@@ -279,7 +325,7 @@ async def test_a_review_without_a_test_asks_for_no_write_up(
 
     [task] = claude.ai_task.tasks
     assert task.structure is COMMENT
-    assert "newest test" not in task.instructions
+    assert "test_review" not in task.instructions
     [test] = await _tests(call)
     assert "review" not in test
 
@@ -321,8 +367,21 @@ async def test_a_test_removed_during_the_review_gets_no_write_up(
     [test] = await _tests(call)
     await service.async_set(((Collection.LOG, str_of(test["id"]), None),), REVIEW_ACTOR, "Removed")
 
-    assert await service.async_review_test(str_of(test["id"]), "Fine.", REVIEW_ACTOR) is None
+    assert not await service.async_review_test(str_of(test["id"]), test["values"], "Fine.")
     assert await _tests(call) == []
+
+
+async def test_a_test_changed_during_the_review_gets_no_write_up(call: Caller, loaded_entry: MockConfigEntry) -> None:
+    service: TankkeeperService = loaded_entry.runtime_data
+    await call.ok("record_test", values={"ammonia": 3})
+    [test] = await _tests(call)
+    fixed: Record = {**test, "values": {"ammonia": 0.3}}
+    del fixed["id"]
+    await service.async_set(((Collection.LOG, str_of(test["id"]), fixed),), REVIEW_ACTOR, "Fixed")
+
+    assert not await service.async_review_test(str_of(test["id"]), test["values"], "Ammonia 3 is high.")
+    [test] = await _tests(call)
+    assert "review" not in test
 
 
 def _adds(*tasks: tuple[str, str]) -> Answer:

@@ -98,6 +98,19 @@ def event_triggers(entries: Iterable[HistoryEntry]) -> set[Trigger]:
     return found
 
 
+def new_tests(entries: Iterable[HistoryEntry]) -> set[str]:
+    """The ids of the tests the history entries add."""
+    return {
+        change.record_id
+        for entry in entries
+        for change in entry.changes
+        if change.collection is Collection.LOG
+        and change.before is None
+        and change.after is not None
+        and change.after.get("kind") == "test"
+    }
+
+
 def light_level(status: Status) -> Level:
     """The light rule's level: it watches the light plugs and their automations, the sensors TankKeeper follows."""
     return next((result.level for result in status.results if result.rule is Rule.LIGHT), Level.ON_COURSE)

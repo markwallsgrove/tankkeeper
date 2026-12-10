@@ -33,6 +33,7 @@ from .reviews import (
     event_triggers,
     light_level,
     message,
+    new_tests,
     ordered,
     result_text,
 )
@@ -81,7 +82,7 @@ comment, at most three sentences, on trends and context the rules can't see, suc
 but never logged. Don't repeat the rules' result. You keep the plan right: if it needs a change, make it. Leave \
 pinned tasks alone. Mark guesses as assumptions. Never invent a dose."""
 TEST_INSTRUCTIONS = """
-Then review the newest test, from {time} ({source} water): {values}. Write test_review for the owner's log, at most \
+Then review the test from {time} ({source} water): {values}. Write test_review for the owner's log, at most \
 six sentences: what the results mean for the tank, how they changed since the earlier tests and why they may have \
 changed. Look at what changed since the earlier tests: water changes, doses, the light, contents and products added \
 or removed, and what the photo checks saw. Mark guesses as assumptions."""
@@ -180,6 +181,7 @@ class ReviewRunner:
         self._level = status.level
         self._light = light_level(status)
         self._pending: set[Trigger] = set()
+        self._tests: set[str] = set()
         self._cancel_wait: CALLBACK_TYPE | None = None
         self._cancel_daily: CALLBACK_TYPE | None = None
         self._daily_time: time | None = None
@@ -210,6 +212,7 @@ class ReviewRunner:
         self._follow_daily_time(settings.daily_time)
         history = self._service.state.history
         found = event_triggers(history[self._seen :])
+        tests = new_tests(history[self._seen :])
         self._seen = len(history)
         status = self._service.status()
         if status.level is not self._level:
@@ -223,6 +226,8 @@ class ReviewRunner:
         if not chosen:
             return
         self._pending |= chosen
+        if Trigger.TEST in chosen:
+            self._tests |= tests
         self._stop_wait()
         self._cancel_wait = async_call_later(self._hass, DELAY_SECONDS, self._due)
 
@@ -230,17 +235,18 @@ class ReviewRunner:
     def _due(self, now: datetime) -> None:
         self._cancel_wait = None
         triggers, self._pending = self._pending, set()
-        self._start_review(triggers)
+        tests, self._tests = self._tests, set()
+        self._start_review(triggers, tests)
 
     @callback
     def _daily(self, now: datetime) -> None:
         self._start_review({Trigger.DAILY})
 
     @callback
-    def _start_review(self, triggers: set[Trigger]) -> None:
+    def _start_review(self, triggers: set[Trigger], tests: Iterable[str] = ()) -> None:
         """Run a review in the background. Stopping the runner cancels it, so nothing is saved after an unload."""
         task = self._hass.async_create_background_task(
-            self.async_review(triggers), f"{DOMAIN} review", eager_start=False
+            self.async_review(triggers, tests), f"{DOMAIN} review", eager_start=False
         )
         self._running.add(task)
         task.add_done_callback(self._running.discard)
@@ -264,14 +270,17 @@ class ReviewRunner:
                 self._hass, self._daily, hour=at.hour, minute=at.minute, second=0
             )
 
-    async def async_review(self, triggers: Iterable[Trigger]) -> Review:
-        """Review the tank now, store the review and send it to the status-alert devices."""
+    async def async_review(self, triggers: Iterable[Trigger], tests: Iterable[str] = ()) -> Review:
+        """Review the tank now, store the review and send it to the status-alert devices.
+
+        Claude writes up the newest of the tests that started the review.
+        """
         async with self._lock:
             with ExitStack() as stack:
                 status = self._service.status()
                 chosen = ordered(triggers)
                 before = set(self._service.state.proposals)
-                test = self._service.latest_test() if Trigger.TEST in chosen else None
+                test = self._service.newest_test(tests)
                 answer = await self._async_comment(status, chosen, test, stack)
                 made = [
                     proposal_id
@@ -294,7 +303,7 @@ class ReviewRunner:
                 )
                 await self._service.async_add_review(review)
                 if test is not None and answer.test_review is not None:
-                    await self._service.async_review_test(test[0], answer.test_review, REVIEW_ACTOR)
+                    await self._service.async_review_test(test[0], test[1].get("values"), answer.test_review)
         await self._async_send(review, [(proposal.summary, proposal.reason) for proposal in applied])
         return review
 
