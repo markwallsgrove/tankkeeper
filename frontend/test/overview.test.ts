@@ -1,11 +1,18 @@
 import { mdiCheckboxMarkedCircleOutline } from "@mdi/js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TankkeeperApi } from "../src/api";
-import { CHAT } from "../src/base";
+import { CHAT, RECORD } from "../src/base";
 import { CHAT as CHAT_ICON, CHECK, CLOSE, DOSE, TEST } from "../src/buttons";
 import "../src/views/overview";
 import type { TkOverview } from "../src/views/overview";
-import type { CameraInfo, CareItem, ClaudeSettings, Light, PhotoCheck } from "../src/types";
+import type {
+  CameraInfo,
+  CareItem,
+  ClaudeSettings,
+  Light,
+  PhotoCheck,
+  RecordRequest,
+} from "../src/types";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
 import { efx, filterInfo } from "./filter-fixture";
 
@@ -216,7 +223,7 @@ describe("tk-overview", () => {
     expect(statusText).toContain("Change 30% of the water");
     expect(findAll(element, "#today li").length).toBe(2);
     expect(icons(find(element, "#today"))).toEqual([]);
-    expect(findAll(element, "#today button").map(text)).toEqual(["Skip", "Done"]);
+    expect(findAll(element, "#today button").map(text)).toEqual(["Skip", "Log"]);
     expect(text(find(element, "#today"))).toContain("complete");
     expect(
       findAll(element, "#cycle .lane").map((lane) => lane.getAttribute("data-parameter")),
@@ -602,7 +609,12 @@ describe("tk-overview", () => {
   });
 
   it("skips and completes today's tasks", async () => {
-    const conn = connection();
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-03",
+      tasks: [{ ...tasks[0], text: "Trim plants" }],
+      reminders: {},
+    });
     const element = await view(conn);
     let changes = 0;
     document.body.addEventListener("tk-changed", () => (changes += 1));
@@ -615,6 +627,53 @@ describe("tk-overview", () => {
     await settle(element);
     expect(conn.last("complete_task").args).toEqual({ task_id: "t1" });
     expect(changes).toBe(2);
+  });
+
+  it("gives test and dose tasks a Log button, which opens the Log's form for the task", async () => {
+    const dose = { ...tasks[1], id: "t4", state: "open" };
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-03",
+      tasks: [tasks[0], dose],
+      reminders: {},
+    });
+    const element = await view(conn);
+    const requests: RecordRequest[] = [];
+    document.body.addEventListener(RECORD, (event) => {
+      requests.push((event as CustomEvent<RecordRequest>).detail);
+    });
+
+    expect(findAll(element, "#today button").map(text)).toEqual(["Skip", "Log", "Skip", "Log"]);
+    for (const button of findAll(element, "#today button.log") as HTMLElement[]) button.click();
+    await settle(element);
+
+    expect(requests).toEqual([
+      { form: "test", taskId: "t1" },
+      { form: "dose", taskId: "t4", text: "Easy Green 1 ml" },
+    ]);
+    expect(conn.types().filter((type) => type.endsWith("complete_task"))).toEqual([]);
+  });
+
+  it("sends a new request on each Log click, so the Log page reopens the form", async () => {
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-03",
+      tasks: [tasks[0]],
+      reminders: {},
+    });
+    const element = await view(conn);
+    const requests: RecordRequest[] = [];
+    document.body.addEventListener(RECORD, (event) => {
+      requests.push((event as CustomEvent<RecordRequest>).detail);
+    });
+
+    const log = find(element, "#today button.log");
+    log.click();
+    log.click();
+
+    expect(requests).toHaveLength(2);
+    expect(requests[0]).toEqual(requests[1]);
+    expect(requests[0]).not.toBe(requests[1]);
   });
 
   describe("filter care", () => {
@@ -839,19 +898,22 @@ describe("tk-overview", () => {
       it("opens the filter's care form for the care task a reminder names", async () => {
         const element = mount<TkOverview>("tk-overview", {
           api: new TankkeeperApi(withCareTask()),
-          recordTask: { taskId: "care-efx-20261126" },
+          recordTask: { form: "care", taskId: "care-efx-20261126" },
         });
         await settle(element);
 
         expect(findAll(element, "#filters [data-filter=efx] tk-filter-care")).toHaveLength(1);
       });
 
-      it.each(["care-gone-20261126", "t1"])(
-        "opens no form for a task that is not a current filter's care: %s",
-        async (taskId) => {
+      it.each<RecordRequest>([
+        { form: "care", taskId: "care-gone-20261126" },
+        { form: "test", taskId: "t1" },
+      ])(
+        "opens no form for a task that is not a current filter's care: $taskId",
+        async (recordTask) => {
           const element = mount<TkOverview>("tk-overview", {
             api: new TankkeeperApi(withCareTask()),
-            recordTask: { taskId },
+            recordTask,
           });
           await settle(element);
 

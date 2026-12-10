@@ -135,6 +135,7 @@ from .plan import (
     Reminders,
     Scope,
     Series,
+    Slot,
     Task,
     TaskEdit,
     TaskStatus,
@@ -883,21 +884,37 @@ class TankkeeperService:
 
         The results are always kept: a tap test, or a task that is gone, done or not a test, completes nothing.
         """
+        task = self._open_task(task_id) if record["source"] == "tank" else None
+        return await self._record_completing(
+            record, task if task is not None and task.is_test else None, actor, summary
+        )
+
+    async def async_record_dose(self, record: Record, task_id: str, actor: Actor, summary: str) -> HistoryEntry:
+        """Add a dose and complete the dose task it was for, as one change that undoes together.
+
+        The dose is always kept: a task that is gone, done or not a dose completes nothing.
+        """
+        task = self._open_task(task_id)
+        return await self._record_completing(
+            record, task if task is not None and task.slot is Slot.DOSE else None, actor, summary
+        )
+
+    async def _record_completing(self, record: Record, task: Task | None, actor: Actor, summary: str) -> HistoryEntry:
+        """Add a log record and complete the task, if any, in the same change."""
         targets: list[Target] = [(Collection.LOG, ulid_now(), record)]
-        task = self._open_test(task_id) if record["source"] == "tank" else None
         if task is not None:
             finished, target = self._finish_target(task, TaskStatus.COMPLETE, None)
             targets.append(target)
             summary = f"{summary}; {summary_for(finished)}"
         return await self.async_set(targets, actor, summary)
 
-    def _open_test(self, task_id: str) -> Task | None:
-        """The open test task, if the id still names one."""
+    def _open_task(self, task_id: str) -> Task | None:
+        """The open task, if the id still names one."""
         try:
             task = self.task(task_id)
         except NotFoundError:
             return None
-        return task if task.is_test and task.status is TaskStatus.OPEN else None
+        return task if task.status is TaskStatus.OPEN else None
 
     async def async_feed(
         self, day: date, meal: int, outcome: Outcome, actor: Actor, note: str | None = None

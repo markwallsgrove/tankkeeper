@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../src/tankkeeper-panel";
 import type { TankkeeperPanel } from "../src/tankkeeper-panel";
-import { PAGE, openChat, openGallery, openPage as askForPage } from "../src/base";
+import { PAGE, openChat, openGallery, openPage as askForPage, openRecord } from "../src/base";
 import type { TkChat } from "../src/views/chat";
 import type { TkLog } from "../src/views/log";
 import { ANALYSED } from "../src/views/analyse";
@@ -296,7 +296,7 @@ describe("tankkeeper-panel", () => {
 
       expect(area(element)).toBe("log");
       expect(selected(element)).toBe("log");
-      expect((find(element, "tk-log") as TkLog).recordTask).toEqual({ taskId: task });
+      expect((find(element, "tk-log") as TkLog).recordTask).toEqual({ form: "test", taskId: task });
       expect(window.location.search).toBe("");
     },
   );
@@ -306,6 +306,7 @@ describe("tankkeeper-panel", () => {
 
     expect(selected(element)).toBe("overview");
     expect((find(element, "tk-overview") as TkOverview).recordTask).toEqual({
+      form: "care",
       taskId: "care-efx-20261126",
     });
     expect(window.location.search).toBe("");
@@ -318,6 +319,17 @@ describe("tankkeeper-panel", () => {
     await openPage(element, "today");
 
     expect((find(element, "tk-overview") as TkOverview).recordTask).toBeUndefined();
+  });
+
+  it("opens the Log's form for the task a Today task's Log button names", async () => {
+    const element = await panelAt("/tankkeeper");
+    const request = { form: "dose", taskId: "t4", text: "Easy Green 1 ml" } as const;
+
+    openRecord(find(element, "tk-overview"), request);
+    await settle(element);
+
+    expect(selected(element)).toBe("log");
+    expect((find(element, "tk-log") as TkLog).recordTask).toBe(request);
   });
 
   it("forgets the reminder's task once the Log is left", async () => {

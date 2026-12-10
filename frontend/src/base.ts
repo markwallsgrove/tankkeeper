@@ -4,7 +4,7 @@ import { ALERT, HISTORY, SAVE, buttonStyles, icon, iconButton } from "./buttons"
 import "./tk-dialog";
 import "./tk-filter-care";
 import "./tk-form";
-import type { Field, TankFilter, Values } from "./types";
+import type { Field, RecordRequest, TankFilter, Values } from "./types";
 
 /** Fired when a record changed, so the views that show it load again. */
 export const CHANGED = "tk-changed";
@@ -264,6 +264,15 @@ export const PAGE = "tk-page";
 export function openPage(from: HTMLElement, page: string): void {
   from.dispatchEvent(
     new CustomEvent<string>(PAGE, { detail: page, bubbles: true, composed: true }),
+  );
+}
+
+export const RECORD = "tk-record";
+
+/** Ask the panel to open the form that records a task, on the page that has it, from an element inside it. */
+export function openRecord(from: HTMLElement, request: RecordRequest): void {
+  from.dispatchEvent(
+    new CustomEvent<RecordRequest>(RECORD, { detail: request, bubbles: true, composed: true }),
   );
 }
 

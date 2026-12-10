@@ -4,7 +4,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import { SUITCASE, awayAhead, awayHeadline, awayOn, awayRange, awayStyles } from "../away";
-import { TkView, openChat, shared, type ActionPlace } from "../base";
+import { TkView, openChat, openRecord, shared, type ActionPlace } from "../base";
 import { CHAT, CHECK, CLOSE, DOSE, PLUS, TEST, icon, iconButton, textButton } from "../buttons";
 import {
   cycleLanes,
@@ -27,7 +27,6 @@ import {
 } from "../filters";
 import { addDays, changeText, dayName, isoDate, shortTime, sourceText } from "../format";
 import "../tk-history";
-import type { RecordRequest } from "./log";
 import { kindOf } from "../tk-week";
 import "./camera";
 import "./feeding";
@@ -41,6 +40,7 @@ import type {
   LogEntry,
   Plan,
   Proposal,
+  RecordRequest,
   Status,
   Task,
   TankFilter,
@@ -534,7 +534,7 @@ export class TkOverview extends TkView {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
-    if (changed.has("recordTask") && this.recordTask !== undefined) {
+    if (changed.has("recordTask") && this.recordTask?.form === "care") {
       this.recordFilter = careTaskFilter(this.recordTask.taskId);
     }
     const filters = this.filters?.filters;
@@ -697,7 +697,24 @@ export class TkOverview extends TkView {
     );
   }
 
-  /** The buttons of an open task: Skip, and Done, or Record what you did on a filter task. */
+  /** The Log button of a test or dose task: it opens the Log's form for the task, and saving it completes the task. */
+  private logButton(task: Task, form: "test" | "dose"): TemplateResult {
+    return html`<button
+      class="complete log"
+      ?disabled=${this.busy}
+      @click=${() => {
+        // A new request on each click, so the Log page opens the form again.
+        openRecord(
+          this,
+          form === "dose" ? { form, taskId: task.id, text: task.text } : { form, taskId: task.id },
+        );
+      }}
+    >
+      Log
+    </button>`;
+  }
+
+  /** The buttons of an open task: Skip, and Done, Log on a test or dose task, or Record what you did on a filter task. */
   private taskActions(task: Task, filter: TankFilter | undefined): TemplateResult {
     const skip = html`<button
       class="skip"
@@ -706,6 +723,10 @@ export class TkOverview extends TkView {
     >
       Skip
     </button>`;
+    const kind = kindOf(task);
+    if (filter === undefined && kind !== "task") {
+      return html`<div class="actions">${skip} ${this.logButton(task, kind)}</div>`;
+    }
     if (filter === undefined) {
       return html`<div class="actions">
         ${skip}
