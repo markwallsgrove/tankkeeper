@@ -23,6 +23,12 @@ export const shared = css`
     padding: var(--tk-space-4, 16px) var(--tk-space-5, 24px);
     margin-bottom: var(--tk-space-4, 16px);
   }
+  @media (max-width: 600px) {
+    section,
+    .card {
+      padding: var(--tk-space-4, 16px);
+    }
+  }
   h2 {
     font: var(--tk-type-section, 600 20px / 1.3 sans-serif);
     margin: 0 0 var(--tk-space-3, 12px);

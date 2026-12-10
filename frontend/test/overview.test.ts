@@ -244,7 +244,7 @@ describe("tk-overview", () => {
       "No readings yet for: Nitrite (ppm), Nitrate (mg/l), KH (dKH), GH (dGH), Phosphate (mg/l), Temperature (°C)",
     );
     expect(text(find(element, "#week"))).not.toContain("Test water");
-    expect(findAll(element, "#week .day").map(text)).toEqual(["Sat 28 09:00 Trim plants"]);
+    expect(findAll(element, "#week .day").map(text)).toEqual(["Sat 28 Nov 1 task Trim plants 09:00"]);
     expect(find(element, "#week .day .ico svg path").getAttribute("d")).toBe(
       mdiCheckboxMarkedCircleOutline,
     );
@@ -1131,7 +1131,7 @@ describe("tk-overview", () => {
       });
     const element = await view(conn);
     expect(text(find(element, "#today"))).toContain("Test water skip");
-    expect(text(find(element, "#week"))).toBe("Next 7 days Sat 28 Trim plants");
+    expect(text(find(element, "#week"))).toBe("Next 7 days Sat 28 Nov 1 task Trim plants");
     expect(text(find(element, "#status li[data-rule=test]"))).toBe("test No test for 4 days");
   });
 

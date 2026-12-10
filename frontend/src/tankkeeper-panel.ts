@@ -270,7 +270,7 @@ export class TankkeeperPanel extends LitElement {
         box-sizing: border-box;
       }
       :host([narrow]) main {
-        padding: var(--tk-space-4);
+        padding: var(--tk-space-4) var(--tk-space-3);
       }
     `,
   ];

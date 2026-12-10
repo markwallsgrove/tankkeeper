@@ -47,15 +47,26 @@ export const photoStyles = css`
   }
   .seen {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: var(--tk-space-1, 4px) var(--tk-space-3, 12px);
   }
-  .seen.marked {
-    grid-template-columns: max-content max-content minmax(0, 1fr);
-    align-items: baseline;
+  .seen .area {
+    display: grid;
+    gap: var(--tk-space-2, 8px);
+    padding: var(--tk-space-3, 12px) 0;
+    border-top: 1px solid var(--divider-color);
+  }
+  .seen .area:first-child {
+    border-top: 0;
+    padding-top: 0;
+  }
+  .seen .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--tk-space-2, 8px);
   }
   .seen .label {
-    color: var(--secondary-text-color);
+    font-weight: 500;
   }
   .chip {
     display: inline-flex;
@@ -147,12 +158,16 @@ export function findingDetail(check: PhotoCheck): TemplateResult {
     ${
       seen.length === 0
         ? nothing
-        : html`<div class="seen ${marked ? "marked" : ""}">
+        : html`<div class="seen">
             ${seen.map(
               ([area, label]) =>
-                html`<span class="label">${label}</span>
-                  ${marked ? html`<span class="change">${chip(mark(check, area))}</span>` : nothing}
-                  <span>${check.seen[area]}</span>`,
+                html`<div class="area">
+                  <div class="head">
+                    <span class="label">${label}</span>
+                    ${marked ? html`<span class="change">${chip(mark(check, area))}</span>` : nothing}
+                  </div>
+                  <span>${check.seen[area]}</span>
+                </div>`,
             )}
           </div>`
     }

@@ -416,19 +416,25 @@ export class TkOverview extends TkView {
       }
       #filters .summary {
         display: grid;
-        flex: 1 1 220px;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: var(--tk-space-2) var(--tk-space-4);
+        flex: 1 1 280px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--tk-space-2);
         margin: 0;
-        padding-left: var(--tk-space-5);
-        border-left: 1px solid var(--divider-color);
-        font: var(--tk-type-body);
+      }
+      #filters .summary div {
+        display: grid;
+        gap: 2px;
+        padding: var(--tk-space-2) var(--tk-space-3);
+        border-radius: var(--tk-radius-control);
+        background: var(--secondary-background-color);
       }
       #filters .summary dt {
+        font: var(--tk-type-meta);
         color: var(--secondary-text-color);
       }
       #filters .summary dd {
         margin: 0;
+        font: var(--tk-type-label);
       }
       #filters .jobs {
         display: grid;
@@ -440,18 +446,16 @@ export class TkOverview extends TkView {
       }
       #filters .jobs li {
         display: grid;
-        grid-template-columns: minmax(0, 13rem) minmax(4rem, 1fr) auto;
-        overflow-wrap: normal;
-        gap: var(--tk-space-4);
+        grid-template-columns: minmax(4rem, 1fr) auto;
+        gap: var(--tk-space-2) var(--tk-space-3);
         align-items: center;
         font: var(--tk-type-body);
       }
       #filters .jobs li > span:first-child {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        grid-column: 1 / -1;
       }
       #filters .jobs .muted {
+        font: var(--tk-type-meta);
         text-align: right;
         white-space: nowrap;
       }
@@ -480,34 +484,36 @@ export class TkOverview extends TkView {
       }
       #week .days > li {
         display: grid;
-        grid-template-columns: 3.5rem minmax(0, 1fr);
-        gap: var(--tk-space-3);
+        gap: var(--tk-space-2);
         padding: var(--tk-space-3) 0;
       }
       #week .when {
-        display: grid;
-        line-height: 1.2;
-      }
-      #week .weekday {
-        color: var(--secondary-text-color);
-        font: var(--tk-type-meta);
-        text-transform: uppercase;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: var(--tk-space-2);
       }
       #week .date {
-        font: var(--tk-type-section);
+        font: var(--tk-type-label);
+        font-weight: 600;
       }
       #week .items {
         display: grid;
-        gap: var(--tk-space-2);
+        gap: var(--tk-space-3);
       }
       #week .items li {
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         gap: var(--tk-space-3);
         padding: 0;
         border: none;
       }
+      #week .task {
+        display: grid;
+        min-width: 0;
+      }
       #week .time {
+        font: var(--tk-type-meta);
         font-variant-numeric: tabular-nums;
       }
       .ico.small {
@@ -949,8 +955,10 @@ export class TkOverview extends TkView {
             <dl class="summary">
               ${summary(filter, rows, info.today).map(
                 ([term, value]) =>
-                  html`<dt>${term}</dt>
-                    <dd>${value}</dd>`,
+                  html`<div>
+                    <dt>${term}</dt>
+                    <dd>${value}</dd>
+                  </div>`,
               )}
             </dl>
           </div>
@@ -1028,8 +1036,8 @@ export class TkOverview extends TkView {
     </section>`;
   }
 
-  /** The tasks after today, by day, each with an icon for its kind. */
-  private renderWeek(week: Task[]): TemplateResult {
+  /** The tasks after today, by day under a header, each with an icon for its kind and its time below the text. */
+  private renderWeek(week: Task[], today: string): TemplateResult {
     const days = [...new Set(week.map((task) => task.date))];
     return html`<section id="week">
       <h2>Next 7 days</h2>
@@ -1038,26 +1046,34 @@ export class TkOverview extends TkView {
         ${days.map(
           (day) =>
             html`<li class="day">
-              <div class="when">
-                <span class="weekday">${WEEKDAY.format(utcDay(day))}</span>
-                <span class="date">${String(utcDay(day).getUTCDate())}</span>
-              </div>
-              <ul class="items">
-                ${week
-                  .filter((task) => task.date === day)
-                  .map(
-                    (task) =>
-                      html`<li>
-                        <span class="ico small">${icon(TASK_ICONS[kindOf(task)])}</span>
-                        ${task.time === null ? nothing : html`<span class="muted time">${task.time}</span>`}
-                        <span>${task.text}</span>
-                      </li>`,
-                  )}
-              </ul>
+              ${this.renderDay(
+                day,
+                week.filter((task) => task.date === day),
+                today,
+              )}
             </li>`,
         )}
       </ol>
     </section>`;
+  }
+
+  private renderDay(day: string, tasks: Task[], today: string): TemplateResult {
+    return html`<div class="when">
+        <span class="date">${dayName(day, today)}</span>
+        <span class="muted count">${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}</span>
+      </div>
+      <ul class="items">
+        ${tasks.map(
+          (task) =>
+            html`<li>
+              <span class="ico small">${icon(TASK_ICONS[kindOf(task)])}</span>
+              <span class="task"
+                ><span>${task.text}</span>
+                ${task.time === null ? nothing : html`<span class="muted time">${task.time}</span>`}</span
+              >
+            </li>`,
+        )}
+      </ul>`;
   }
 
   private renderParameters(status: Status, tank: TankInfo): TemplateResult {
@@ -1176,7 +1192,7 @@ export class TkOverview extends TkView {
         </section>
       </div>
       ${this.renderLatestTest(status)} ${this.renderTrends(status)}
-      <div class="pair">${this.renderFilters(todays)} ${this.renderWeek(week)}</div>
+      <div class="pair">${this.renderFilters(todays)} ${this.renderWeek(week, today)}</div>
       <tk-feeding .api=${this.api} .stamp=${this.version}></tk-feeding>
       ${this.renderCycle(status)} ${this.renderParameters(status, tank)}
       <tk-camera .api=${this.api} .stamp=${this.version}></tk-camera>

@@ -1,7 +1,6 @@
 import {
   mdiChevronRight,
   mdiFlaskOutline,
-  mdiHelpCircleOutline,
   mdiNoteTextOutline,
   mdiSprout,
   mdiWaterOutline,
@@ -167,8 +166,21 @@ export class TkClaudeHome extends TkView {
         color: var(--secondary-text-color);
         flex: none;
       }
-      .answer {
-        flex: none;
+      li.question {
+        display: grid;
+        gap: var(--tk-space-2, 8px);
+        padding: var(--tk-space-3, 12px) 0;
+      }
+      .question .foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--tk-space-2, 8px);
+      }
+      .question .topic {
+        color: var(--secondary-text-color);
+        font: var(--tk-type-meta, inherit);
       }
       .all {
         margin-top: var(--tk-space-2, 8px);
@@ -276,19 +288,19 @@ export class TkClaudeHome extends TkView {
           : html`<ul>
               ${questions.map(
                 (note) =>
-                  html`<li>
-                    <ha-svg-icon .path=${mdiHelpCircleOutline}></ha-svg-icon>
-                    <span class="text"
-                      ><span>${note.text}</span> <span class="sub">${note.topic}</span></span
-                    >
-                    ${textButton({
-                      icon: mdiChevronRight,
-                      label: "Answer",
-                      className: "answer",
-                      onClick: () => {
-                        openChat(this, { kind: "note", id: note.id });
-                      },
-                    })}
+                  html`<li class="question">
+                    <span>${note.text}</span>
+                    <div class="foot">
+                      <span class="topic">${note.topic}</span>
+                      ${textButton({
+                        icon: mdiChevronRight,
+                        label: "Answer",
+                        className: "answer",
+                        onClick: () => {
+                          openChat(this, { kind: "note", id: note.id });
+                        },
+                      })}
+                    </div>
                   </li>`,
               )}
             </ul>`
