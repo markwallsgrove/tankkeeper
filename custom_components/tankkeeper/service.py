@@ -168,6 +168,34 @@ class Actor:
     conversation_id: str | None
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class AwayEdit:
+    """What adding, changing or removing an away period stores: the period, None once removed, and the tasks."""
+
+    period: Away | None
+    away_id: str
+    changed: frozenset[str]
+    tasks: Mapping[str, Record | None]
+
+    @property
+    def put_back(self) -> int:
+        """How many tasks go back to how they were before the period."""
+        return sum(1 for task_id, record in self.tasks.items() if task_id not in self.changed and record is not None)
+
+    @property
+    def removed(self) -> int:
+        """How many tasks the period added are taken away."""
+        return sum(1 for task_id, record in self.tasks.items() if task_id not in self.changed and record is None)
+
+    @property
+    def targets(self) -> list[Target]:
+        """The records to store."""
+        return [
+            (Collection.AWAY, self.away_id, None if self.period is None else self.period.to_record()),
+            *((Collection.TASKS, task_id, record) for task_id, record in self.tasks.items()),
+        ]
+
+
 def new_code() -> str:
     """A random confirm code."""
     return "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
@@ -361,8 +389,8 @@ class TankkeeperService:
 
     def away_targets(
         self, period: Away, *, prep: Sequence[str], catch_up: Sequence[str], replacing: Away | None = None
-    ) -> list[Target]:
-        """The records that store an away period and move the plan out of it.
+    ) -> AwayEdit:
+        """What storing an away period and moving the plan out of it changes.
 
         When it replaces another period, what that one changed is put back first and the plan is made again from there.
         Raises InvalidInputError when it overlaps another period.
@@ -389,21 +417,20 @@ class TankkeeperService:
             new_id=ulid_now,
             today=today,
         )
-        recorded = replace(period, changes=merge_changes(kept, task_changes(changed, planned, stored)))
-        targets: dict[str, Record | None] = {**put_back, **{task.id: task.to_record() for task in changed}}
-        return [
-            (Collection.AWAY, recorded.id, recorded.to_record()),
-            *((Collection.TASKS, task_id, record) for task_id, record in targets.items()),
-        ]
+        earlier = () if replacing is None else [change for change in replacing.changes if change.task_id in put_back]
+        recorded = replace(period, changes=merge_changes(kept, task_changes(changed, planned, stored), earlier))
+        return AwayEdit(
+            period=recorded,
+            away_id=recorded.id,
+            changed=frozenset(task.id for task in changed),
+            tasks={**put_back, **{task.id: task.to_record() for task in changed}},
+        )
 
-    def away_removal(self, away_id: str) -> list[Target]:
-        """The records that take an away period away and put back the tasks it changed."""
+    def away_removal(self, away_id: str) -> AwayEdit:
+        """What taking an away period away and putting back the tasks it changed changes."""
         period = self.away_period(away_id)
         put_back = restore(period, self.state.records[Collection.TASKS], self.today())
-        return [
-            (Collection.AWAY, away_id, None),
-            *((Collection.TASKS, task_id, record) for task_id, record in put_back.items()),
-        ]
+        return AwayEdit(period=None, away_id=away_id, changed=frozenset(), tasks=put_back)
 
     def water_change_preps(self, day: date) -> list[tuple[Task, str]]:
         """The open water changes on a day, each with what to prepare: the litres and the conditioner dose."""

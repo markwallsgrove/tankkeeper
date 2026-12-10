@@ -179,14 +179,16 @@ async def test_changing_a_period_that_has_started_keeps_what_it_did_to_days_gone
     call: Caller, freezer: FrozenDateTimeFactory
 ) -> None:
     await _task(call, "Rinse sponge", "2026-12-14")
+    await _task(call, "Full test", "2026-12-15")
     await _away(call)
     freezer.move_to("2026-12-16T12:00:00+00:00")
 
     await apply(call, await call.ok("set_away", action="update", away_id=await _away_id(call), note="N", reason="N"))
 
     [period] = list_of((await call.ok("list_away"))["away"])
-    assert [(c["from"], c["to"]) for c in map(dict_of, list_of(dict_of(period)["changes"]))] == [
-        ("2026-12-14", "2026-12-19")
+    assert sorted((c["from"], c["to"]) for c in map(dict_of, list_of(dict_of(period)["changes"]))) == [
+        ("2026-12-14", "2026-12-19"),
+        ("2026-12-15", "2026-12-15"),
     ]
 
 
@@ -199,7 +201,7 @@ async def test_removing_a_period_that_is_over_keeps_its_catch_up_tasks(
     preview = await call.ok("set_away", action="remove", away_id=await _away_id(call), preview=True, reason="Tidy")
     await apply(call, await call.ok("set_away", action="remove", away_id=await _away_id(call), reason="Tidy"))
 
-    assert preview["summary"] == "Remove away 2026-12-14 to 2026-12-18, putting back 0 tasks"
+    assert preview["summary"] == "Remove away 2026-12-14 to 2026-12-18"
     assert await _plan(call) == [("2026-12-19", "Full test", "open")]
 
 
@@ -263,7 +265,7 @@ async def test_a_period_that_has_started_moves_doses_to_the_first_day_back(
     assert await _plan(call) == [("2026-12-19", "Bio-CO2 3.6 ml", "open")]
 
 
-async def test_removing_a_period_that_has_started_leaves_the_days_gone_by(
+async def test_removing_a_period_that_has_started_moves_tasks_from_days_gone_by_to_today(
     call: Caller, freezer: FrozenDateTimeFactory
 ) -> None:
     await _task(call, "Rinse sponge", "2026-12-14")
@@ -277,8 +279,8 @@ async def test_removing_a_period_that_has_started_leaves_the_days_gone_by(
 
     assert await _plan(call) == [
         ("2026-12-14", "Full test", "skip"),
+        ("2026-12-16", "Rinse sponge", "open"),
         ("2026-12-17", "Full test", "open"),
-        ("2026-12-19", "Rinse sponge", "open"),
     ]
 
 
@@ -315,7 +317,7 @@ async def test_a_preview_of_a_change_counts_only_what_the_period_does(call: Call
         "set_away", action="update", away_id=dict_of(period)["id"], note="Neighbour", preview=True, reason="Note"
     )
 
-    assert preview["summary"] == "Change to away 2026-12-14 to 2026-12-18, changing 2 tasks"
+    assert preview["summary"] == "Change to away 2026-12-14 to 2026-12-18, changing 1 task"
     assert sorted((str(c["from"]), c["text"]) for c in map(dict_of, list_of(dict_of(preview["away"])["changes"]))) == [
         ("2026-12-15", "Bio-CO2 3.6 ml"),
         ("None", "Check the light timer"),

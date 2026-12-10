@@ -141,7 +141,7 @@ class ReminderSender:
             await self._async_send(tasks_open_on(self._service.tasks(), today, self._reminders), NOT_COMPLETE)
 
     async def _async_send_preps(self, day: date) -> None:
-        """The day before a water change, say how much water and conditioner to get ready. Sent while away too."""
+        """The day before a water change, say how much water and conditioner to get ready."""
         for task, message in self._service.water_change_preps(day):
             self._sent.add(prep_key(task.id))
             await self._async_notify(

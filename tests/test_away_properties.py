@@ -158,9 +158,11 @@ def test_restore_does_not_reopen_a_day_that_has_passed(tc: hegel.TestCase) -> No
     later = tc.draw(days)
     after = {task.id: task.to_record() for task in changed}
 
-    for task_id in restore(applied, after, later):
-        origin = next(change.origin for change in applied.changes if change.task_id == task_id)
-        assert origin is None or origin >= later
+    for task_id, record in restore(applied, after, later).items():
+        on = next(change.on for change in applied.changes if change.task_id == task_id)
+        assert on is not None
+        assert on >= later
+        assert record is None or str(record["date"]) >= later.isoformat()
 
 
 @hegel.test

@@ -94,7 +94,7 @@ from .plan import (
     sort_tasks,
 )
 from .rules import RuleSettings, Stage
-from .service import Actor, TankkeeperService, Target
+from .service import Actor, AwayEdit, TankkeeperService, Target
 
 MCP_PLATFORM = "mcp_server"
 
@@ -2006,13 +2006,9 @@ async def set_away(service: TankkeeperService, data: Record, actor: Actor) -> Js
     action = _str(data, "action")
     if action == "remove":
         period = service.away_period(_str(data, "away_id"))
-        targets = service.away_removal(period.id)
+        edit = service.away_removal(period.id)
         return await _away_change(
-            service,
-            data,
-            actor,
-            summary=f"Remove away {period.summary()}, putting back {_count_text(len(targets) - 1, 'task')}",
-            targets=targets,
+            service, data, actor, summary=_away_summary(f"Remove away {period.summary()}", edit), edit=edit
         )
     current = None if action == "add" else service.away_period(_str(data, "away_id"))
     start = _optional_day(data, "start") or (None if current is None else current.start)
@@ -2026,30 +2022,29 @@ async def set_away(service: TankkeeperService, data: Record, actor: Actor) -> Js
         end=end,
         note=(note or "") if current is None or note is not None else current.note,
     )
-    prep, catch_up = ([], []) if current is None else current.added_texts(service.state.records[Collection.TASKS])
-    targets = service.away_targets(
+    prep, catch_up = (
+        ([], []) if current is None else current.added_texts(service.state.records[Collection.TASKS], service.today())
+    )
+    edit = service.away_targets(
         period,
         prep=cast(list[str], data.get("prep", prep)),
         catch_up=cast(list[str], data.get("catch_up", catch_up)),
         replacing=current,
     )
-    recorded = Away.from_record(
-        period.id, next(cast(Record, record) for collection, _, record in targets if collection is Collection.AWAY)
-    )
-    summary = f"Add away {period.summary()}" if current is None else f"Change to away {period.summary()}"
-    summary += f", changing {_count_text(len(recorded.changes), 'task')}"
-    changed = {change.task_id for change in recorded.changes}
-    put_back = sum(1 for collection, task_id, _ in targets if collection is Collection.TASKS and task_id not in changed)
-    if put_back:
-        summary += f" and putting back {_count_text(put_back, 'task')}"
+    verb = "Add" if current is None else "Change to"
     return await _away_change(
-        service,
-        data,
-        actor,
-        summary=summary,
-        targets=targets,
-        period=recorded,
+        service, data, actor, summary=_away_summary(f"{verb} away {period.summary()}", edit), edit=edit
     )
+
+
+def _away_summary(start: str, edit: AwayEdit) -> str:
+    """What the change does, such as "Add away ..., changing 3 tasks", with what it puts back and takes away."""
+    parts = [] if edit.period is None else [f"changing {_count_text(len(edit.changed), 'task')}"]
+    if edit.put_back:
+        parts.append(f"putting back {_count_text(edit.put_back, 'task')}")
+    if edit.removed:
+        parts.append(f"taking away {_count_text(edit.removed, 'added task')}")
+    return ", ".join([start, " and ".join(parts)]) if parts else start
 
 
 async def _away_change(
@@ -2058,13 +2053,12 @@ async def _away_change(
     actor: Actor,
     *,
     summary: str,
-    targets: list[Target],
-    period: Away | None = None,
+    edit: AwayEdit,
 ) -> JsonObjectType:
     """Propose the change, or with preview only say what it would change: the period it would store, if any."""
     if not data.get("preview"):
-        return await _propose(service, data, actor, tool="set_away", summary=summary, targets=targets)
-    return {"preview": True, "summary": summary, "away": None if period is None else _away_json(period)}
+        return await _propose(service, data, actor, tool="set_away", summary=summary, targets=edit.targets)
+    return {"preview": True, "summary": summary, "away": None if edit.period is None else _away_json(edit.period)}
 
 
 def _away_json(period: Away) -> JsonObjectType:
