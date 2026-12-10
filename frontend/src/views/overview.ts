@@ -4,7 +4,7 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import { SUITCASE, awayAhead, awayHeadline, awayOn, awayRange, awayStyles } from "../away";
-import { TkView, openChat, shared } from "../base";
+import { TkView, openChat, shared, type ActionPlace } from "../base";
 import { CHAT, CHECK, CLOSE, DOSE, PLUS, TEST, icon, iconButton, textButton } from "../buttons";
 import {
   cycleLanes,
@@ -576,8 +576,11 @@ export class TkOverview extends TkView {
     };
   }
 
-  private async act(action: (api: TankkeeperApi) => Promise<unknown>): Promise<void> {
-    if (await this.run(action)) this.changed();
+  private async act(
+    action: (api: TankkeeperApi) => Promise<unknown>,
+    place?: ActionPlace,
+  ): Promise<void> {
+    if (await this.run(action, place)) this.changed();
   }
 
   /** The next away period, while away or in the week before it starts. */
@@ -985,6 +988,7 @@ export class TkOverview extends TkView {
       <div class="pre">${proposal.reason}</div>
       <div class="muted">${sourceText(proposal.source)} · ${shortTime(proposal.created)}</div>
       ${proposal.changes.map((change) => html`<div class="muted">${changeText(change)}</div>`)}
+      ${this.renderActionError(proposal.proposal_id)}
       <div class="actions">
         ${iconButton({
           icon: CHAT,
@@ -999,14 +1003,22 @@ export class TkOverview extends TkView {
           label: "Reject",
           className: "reject",
           disabled: this.busy,
-          onClick: () => void this.act((api) => api.reject(proposal.proposal_id)),
+          onClick: () =>
+            void this.act((api) => api.reject(proposal.proposal_id), {
+              key: proposal.proposal_id,
+              heading: "Couldn't reject this",
+            }),
         })}
         ${iconButton({
           icon: CHECK,
           label: "Accept",
           className: "accept",
           disabled: this.busy,
-          onClick: () => void this.act((api) => api.accept(proposal.proposal_id)),
+          onClick: () =>
+            void this.act((api) => api.accept(proposal.proposal_id), {
+              key: proposal.proposal_id,
+              heading: "Couldn't accept this",
+            }),
         })}
       </div>
     </li>`;

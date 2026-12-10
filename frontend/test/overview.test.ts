@@ -1011,12 +1011,25 @@ describe("tk-overview", () => {
     expect(find(element, ".error").textContent).toBe("TankKeeper is not loaded");
   });
 
-  it("shows an error when an action fails", async () => {
+  it("shows a failed accept on its proposal, above the buttons", async () => {
     const conn = connection().fail("accept_proposal", "invalid_input", "Already decided");
     const element = await view(conn);
     find(element, "#waiting ha-icon-button.accept").click();
     await settle(element);
-    expect(find(element, ".error").textContent).toBe("Already decided");
+    const alert = find(element, "#waiting li .action-error");
+    expect(text(alert)).toBe("Couldn't accept this Already decided");
+    expect(alert.nextElementSibling?.classList.contains("actions")).toBe(true);
+    expect(findAll(element, "p.error")).toEqual([]);
+  });
+
+  it("shows a failed reject on its proposal", async () => {
+    const conn = connection().fail("reject_proposal", "invalid_input", "Already decided");
+    const element = await view(conn);
+    find(element, "#waiting ha-icon-button.reject").click();
+    await settle(element);
+    expect(text(find(element, "#waiting li .action-error"))).toBe(
+      "Couldn't reject this Already decided",
+    );
   });
 
   describe("the check from the toolbar", () => {
