@@ -8,12 +8,12 @@ import {
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { TankkeeperApi } from "./api";
-import { CHAT, GALLERY, PAGE, type ChatStart } from "./base";
+import { CHAT, GALLERY, PAGE, RECORD, type ChatStart } from "./base";
 import { icon } from "./buttons";
 import { careTaskFilter } from "./filters";
 import { settingsButton } from "./settings";
 import { tokens } from "./tokens";
-import type { HomeAssistant, PanelInfo, PhotoCheck, Route } from "./types";
+import type { HomeAssistant, PanelInfo, PhotoCheck, RecordRequest, Route } from "./types";
 import { ANALYSED } from "./views/analyse";
 import "./views/chat";
 import type { TkChat } from "./views/chat";
@@ -23,7 +23,6 @@ import "./views/conversations";
 import "./views/decisions";
 import "./views/gallery";
 import "./views/log";
-import type { RecordRequest } from "./views/log";
 import "./views/overview";
 import "./views/plan";
 import "./views/records";
@@ -49,14 +48,15 @@ export function discussed(search: string): ChatStart | undefined {
 const TASK_ID = /^[0-9A-Za-z_-]{1,64}(@\d{4}-\d{2}-\d{2})?$/;
 
 /** The test or filter care task a reminder's Record link opens the form for, if the address names one. */
-export function recorded(search: string): string | undefined {
+export function recorded(search: string): RecordRequest | undefined {
   const id = new URLSearchParams(search).get("record");
-  return id !== null && TASK_ID.test(id) ? id : undefined;
+  if (id === null || !TASK_ID.test(id)) return undefined;
+  return { form: careTaskFilter(id) === undefined ? "test" : "care", taskId: id };
 }
 
-/** The page whose form records a task: the Overview's filter care form, or the Log's test form. */
-export function recordPage(taskId: string): "overview" | "log" {
-  return careTaskFilter(taskId) === undefined ? "log" : "overview";
+/** The page whose form records a task: the Overview's filter care form, or the Log's test or dose form. */
+export function recordPage(request: RecordRequest): "overview" | "log" {
+  return request.form === "care" ? "overview" : "log";
 }
 
 /** The photo gallery: a page of Today, with no tab of its own. */
@@ -280,7 +280,7 @@ export class TankkeeperPanel extends LitElement {
   declare narrow: boolean;
   declare route: Route | undefined;
   declare page: string;
-  /** The test task the Log's test form completes, while the Log is open. */
+  /** The task whose form is open, while the page that has the form is open. */
   declare recordTask: RecordRequest | undefined;
   declare api: TankkeeperApi | undefined;
   declare dark: boolean;
@@ -306,6 +306,9 @@ export class TankkeeperPanel extends LitElement {
     this.addEventListener(GALLERY, (event) => {
       void this.openGallery((event as CustomEvent<boolean>).detail);
     });
+    this.addEventListener(RECORD, (event) => {
+      this.openRecord((event as CustomEvent<RecordRequest>).detail);
+    });
     this.page = "overview";
     this.recordTask = undefined;
     this.api = undefined;
@@ -325,7 +328,7 @@ export class TankkeeperPanel extends LitElement {
   }
 
   /**
-   * Open the chat about the item the address names, or the test form for its task, then take it out of the address
+   * Open the chat about the item the address names, or the form for its task, then take it out of the address
    * so a reload does not again.
    */
   private followAddress(): void {
@@ -335,10 +338,12 @@ export class TankkeeperPanel extends LitElement {
       history.replaceState(history.state, "", window.location.pathname);
     }
     if (start !== undefined) this.openChat(start);
-    if (task !== undefined) {
-      this.recordTask = { taskId: task };
-      this.page = recordPage(task);
-    }
+    if (task !== undefined) this.openRecord(task);
+  }
+
+  private openRecord(request: RecordRequest): void {
+    this.recordTask = request;
+    this.page = recordPage(request);
   }
 
   /** Open the gallery from its top, since More photos is at the bottom of the overview, or go back to the overview. */
@@ -365,7 +370,7 @@ export class TankkeeperPanel extends LitElement {
     if (
       changed.has("page") &&
       this.recordTask !== undefined &&
-      this.page !== recordPage(this.recordTask.taskId)
+      this.page !== recordPage(this.recordTask)
     ) {
       this.recordTask = undefined;
     }

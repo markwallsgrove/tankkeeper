@@ -49,7 +49,7 @@
   },
   "record_dose": {
     "required": ["amount_ml", "product"],
-    "optional": ["notes", "time", "why"]
+    "optional": ["notes", "task_id", "time", "why"]
   },
   "record_test": {
     "required": ["values"],

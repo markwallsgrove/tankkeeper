@@ -574,7 +574,13 @@ async def record_dose(service: TankkeeperService, data: Record, actor: Actor) ->
         "why": data.get("why"),
         "notes": data.get("notes"),
     }
-    return _recorded(await service.async_record(Collection.LOG, entry, actor, f"Dose: {product.get('name')}"))
+    summary = f"Dose: {product.get('name')}"
+    task_id = _optional_str(data, "task_id")
+    return _recorded(
+        await service.async_record(Collection.LOG, entry, actor, summary)
+        if task_id is None
+        else await service.async_record_dose(entry, task_id, actor, summary)
+    )
 
 
 async def record_test(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
@@ -2208,6 +2214,9 @@ SPECS: tuple[Spec, ...] = (
             p.Optional("time", description="ISO time of the dose. Defaults to now"): NON_EMPTY,
             p.Optional("why"): str,
             p.Optional("notes"): str,
+            p.Optional(
+                "task_id", description="The dose task this dose is for. It completes it if it is still open"
+            ): NON_EMPTY,
             **CONVERSATION,
         },
     ),

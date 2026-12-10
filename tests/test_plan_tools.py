@@ -302,6 +302,48 @@ async def test_record_test_only_completes_a_test_task_with_a_tank_test(call: Cal
     assert [entry["kind"] for entry in await _log(call)] == ["test", "test"]
 
 
+async def test_record_dose_with_a_task_completes_it_in_the_same_change(call: Caller) -> None:
+    await _product(call, "Bio-CO2")
+    task_id = await _task(call, "Bio-CO2 1.5 ml")
+
+    result = await call.ok("record_dose", product="Bio-CO2", amount_ml=1.5, task_id=task_id)
+
+    [task] = await _plan(call)
+    assert task["state"] == "complete"
+    [dose] = [entry for entry in await _log(call) if entry["kind"] == "dose"]
+    assert (dose["id"], dose["amount_ml"]) == (result["record_id"], 1.5)
+    [entry] = list_of((await call.ok("get_history", limit=1))["history"])
+    assert (dict_of(entry)["id"], dict_of(entry)["summary"]) == (
+        result["history_id"],
+        "Dose: Bio-CO2; Complete: Bio-CO2 1.5 ml",
+    )
+
+
+async def test_undoing_a_dose_with_a_task_reopens_the_task(call: Caller) -> None:
+    await _product(call, "Bio-CO2")
+    task_id = await _task(call, "Bio-CO2 1.5 ml")
+    recorded = await call.ok("record_dose", product="Bio-CO2", amount_ml=1.5, task_id=task_id)
+
+    await apply(call, await call.ok("undo_change", history_id=recorded["history_id"], reason="Mistake"))
+
+    [task] = await _plan(call)
+    assert task["state"] == "open"
+    assert await _log(call) == []
+
+
+async def test_record_dose_only_completes_an_open_dose_task(call: Caller) -> None:
+    await _product(call, "Bio-CO2")
+    water_change = await _task(call, "Water change 25%")
+    skipped = await _task(call, "Bio-CO2 1.5 ml")
+    await call.ok("skip_task", task_id=skipped)
+
+    for task_id in (water_change, skipped, "missing"):
+        await call.ok("record_dose", product="Bio-CO2", amount_ml=1.5, task_id=task_id)
+
+    assert {task["id"]: task["state"] for task in await _plan(call)} == {water_change: "open", skipped: "skip"}
+    assert [entry["kind"] for entry in await _log(call)] == ["dose"] * 3
+
+
 async def test_reopening_a_completed_task_takes_it_out_of_the_log(call: Caller) -> None:
     task_id = await _task(call)
     await call.ok("complete_task", task_id=task_id)

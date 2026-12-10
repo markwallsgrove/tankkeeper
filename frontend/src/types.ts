@@ -166,6 +166,15 @@ export interface Task {
   pinned: boolean;
 }
 
+/**
+ * A request to open the form that records a task: the Log's test or dose form, or the Overview's filter care form.
+ * Saving the form completes the task. A new object for each request, so the same task can open the form again.
+ */
+export type RecordRequest =
+  | { readonly form: "test" | "care"; readonly taskId: string }
+  /** The dose task's text names the product and amount the form starts with. */
+  | { readonly form: "dose"; readonly taskId: string; readonly text: string };
+
 /** A repeating task. Its occurrences are the tasks with its id as series_id. */
 export interface Series {
   id: string;

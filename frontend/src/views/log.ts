@@ -7,7 +7,7 @@ import { LABELS, type TestValue } from "../charts";
 import { dayName, dayTitle, isoDate, pad, zoned } from "../format";
 import { REASONS } from "../photo";
 import { railStyles } from "../rail";
-import type { Field, LogEntry, PhotoCheck, Values } from "../types";
+import type { Field, LogEntry, PhotoCheck, RecordRequest, Values } from "../types";
 
 export const LOG_LIMIT = 100;
 /** How many photo checks the timeline asks for. */
@@ -128,9 +128,19 @@ function readings(entry: LogEntry): string[] {
   });
 }
 
-/** A request to record a test task's results. A new object for each request, so the same task can open the form again. */
-export interface RecordRequest {
-  readonly taskId: string;
+/** A dose task's text: a product name and an amount in ml, such as Bio-CO2 1.5 ml. */
+const DOSE_TASK = /^(.+) ([0-9.]+) ml$/i;
+
+/** The product and amount a dose task names, for the dose form to start with. Empty when the product is not one of the products. */
+export function doseOf(text: string, products: readonly string[]): Values {
+  const match = DOSE_TASK.exec(text.trim());
+  if (match === null) return {};
+  const [, name = "", amount = ""] = match;
+  const product = products.find((product) => product.toLowerCase() === name.toLowerCase());
+  const amountMl = Number(amount);
+  return product === undefined || !Number.isFinite(amountMl)
+    ? {}
+    : { product, amount_ml: amountMl };
 }
 
 /**
@@ -319,7 +329,7 @@ export class TkLog extends TkView {
   declare kind: Kind;
   declare view: View;
   declare products: string[];
-  /** The test task the test form completes, as when a reminder's Record opens the log. Each new request opens the form. */
+  /** The test or dose task the form completes, as when a reminder's Record or a task's Log opens the log. Each new request opens the form. */
   declare recordTask: RecordRequest | undefined;
 
   constructor() {
@@ -338,7 +348,12 @@ export class TkLog extends TkView {
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
-    if (changed.has("recordTask") && this.recordTask !== undefined) this.openDialog("test");
+    if (
+      changed.has("recordTask") &&
+      this.recordTask !== undefined &&
+      this.recordTask.form !== "care"
+    )
+      this.openDialog(this.recordTask.form);
     if (changed.has("dialog") && this.dialog === undefined) this.recordTask = undefined;
   }
 
@@ -375,14 +390,18 @@ export class TkLog extends TkView {
     return saved;
   }
 
+  /** The task the open form completes: the request's task, when the form is the one it asked for. */
+  private taskFor(form: "test" | "dose"): Values {
+    return this.recordTask?.form === form ? { task_id: this.recordTask.taskId } : {};
+  }
+
   private async recordTest(values: Values): Promise<boolean> {
     if (Object.keys(values).length === 0) return false;
     const { source, notes, ...readings } = values;
     const args: Values = { values: readings };
     if (source !== undefined) args.source = source;
     if (notes !== undefined) args.notes = notes;
-    if (this.recordTask !== undefined) args.task_id = this.recordTask.taskId;
-    return this.record("record_test", args);
+    return this.record("record_test", { ...args, ...this.taskFor("test") });
   }
 
   /** The day and HH:MM of a time, in Home Assistant's time zone. */
@@ -693,9 +712,13 @@ export class TkLog extends TkView {
         className: "dose",
         heading: "Record a dose",
         fields: this.doseFields(),
+        values:
+          this.recordTask?.form === "dose"
+            ? doseOf(this.recordTask.text, this.products)
+            : undefined,
         submitLabel: "Record",
         submitIcon: DOSE,
-        save: (values) => this.record("record_dose", values),
+        save: (values) => this.record("record_dose", { ...values, ...this.taskFor("dose") }),
       })}
       ${this.formDialog({
         key: "test",
