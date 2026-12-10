@@ -223,7 +223,8 @@ async def test_a_review_comment_comes_from_the_cloud(
     freezer: FrozenDateTimeFactory,
 ) -> None:
     await apply(call, await call.ok("set_claude", comments=True, reason="Reviews"))
-    aioclient_mock.post(MESSAGES, side_effect=_replies(_said(_text('{"comment": "The cycle has started."}'))))
+    answer = '{"comment": "The cycle has started.", "test_review": "Ammonia is high as the cycle starts."}'
+    aioclient_mock.post(MESSAGES, side_effect=_replies(_said(_text(answer))))
 
     await call.ok("record_test", values={"ammonia": 3})
     freezer.tick(DELAY_SECONDS)
@@ -235,7 +236,9 @@ async def test_a_review_comment_comes_from_the_cloud(
     [sent] = _sent(aioclient_mock)
     assert sent["feature"] == "review"
     assert sent["model"] == MODEL_IDS[ClaudeSettings().review_model]
-    assert sent["output_config"]["format"]["schema"]["properties"].keys() == {"comment"}
+    assert sent["output_config"]["format"]["schema"]["properties"].keys() == {"comment", "test_review"}
+    [test] = list_of((await call.ok("get_log", kind="test"))["entries"])
+    assert dict_of(test)["review"] == "Ammonia is high as the cycle starts."
 
 
 async def test_a_photo_check_sends_the_photo_to_the_cloud(

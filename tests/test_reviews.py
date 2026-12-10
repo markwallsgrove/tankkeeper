@@ -13,9 +13,19 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed, async_mock_service
 
 from custom_components.tankkeeper import reviewer
+from custom_components.tankkeeper.domain import Collection
 from custom_components.tankkeeper.reminders import ACTION_EVENT
-from custom_components.tankkeeper.reviewer import API_PROMPT, COMMENT, DELAY_SECONDS, MAX_TOOL_CALLS, UNDO, ReviewAPI
-from custom_components.tankkeeper.reviews import MAX_COMMENT
+from custom_components.tankkeeper.reviewer import (
+    API_PROMPT,
+    COMMENT,
+    DELAY_SECONDS,
+    MAX_TOOL_CALLS,
+    REVIEW_ACTOR,
+    TEST_COMMENT,
+    UNDO,
+    ReviewAPI,
+)
+from custom_components.tankkeeper.reviews import MAX_COMMENT, MAX_TEST_REVIEW
 from custom_components.tankkeeper.service import CHANGED_SINCE, TankkeeperService
 from custom_components.tankkeeper.tools import READ, SPECS
 
@@ -225,11 +235,94 @@ async def test_claude_comments_on_a_review_when_turned_on(
     [review] = await _reviews(call)
     assert (review["asked"], review["comment"], review["note"]) == (True, "The cycle has started.", None)
     [task] = claude.ai_task.tasks
-    assert task.structure is COMMENT
+    assert task.structure is TEST_COMMENT
     assert task.instructions.startswith("Review the fish tank Nano after: a test, a status change.")
     assert f"The rules say: {WATCH}" in task.instructions
     assert API_PROMPT in claude.ai_task.prompts[0]
     assert _reviews_sent(tablet)[0]["message"] == f"{WATCH}\nClaude: The cycle has started."
+
+
+async def _tests(call: Caller) -> list[JsonObjectType]:
+    return [dict_of(item) for item in list_of((await call.ok("get_log", kind="test"))["entries"])]
+
+
+async def test_claude_writes_up_the_newest_test_in_the_log(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, freezer: FrozenDateTimeFactory
+) -> None:
+    await _set_claude(call, ai_task=AI_TASK, comments=True)
+    write_up = "Ammonia rose since the last test. Assumption: the Bio Boost dose fed it."
+    claude.ai_task.answers.append(Answer(data={"comment": "The cycle has started.", "test_review": f"  {write_up} "}))
+    await call.ok("record_test", time="2026-11-25T08:00:00+00:00", values={"ammonia": 1})
+    await call.ok("record_test", values={"ammonia": 3, "nitrite": 0.5})
+
+    await _wait(hass, freezer, DELAY_SECONDS)
+
+    newest, older = await _tests(call)
+    assert newest["review"] == write_up
+    assert "review" not in older
+    [task] = claude.ai_task.tasks
+    assert task.structure is TEST_COMMENT
+    assert "Then review the newest test, from 2026-11-26T08:00:00+00:00 (tank water): ammonia 3.0, nitrite 0.5." in (
+        task.instructions
+    )
+    [change] = list_of((await call.ok("get_history", collection="log", limit=1))["history"])
+    assert dict_of(change)["summary"] == "Claude reviewed the test"
+
+
+async def test_a_review_without_a_test_asks_for_no_write_up(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, freezer: FrozenDateTimeFactory
+) -> None:
+    await _set_claude(call, ai_task=AI_TASK, comments=True, daily_time="09:00", review_on=["task"])
+    await call.ok("record_test", values={"ammonia": 0})
+
+    await _at(hass, freezer, "2026-11-26T09:00:00+00:00")
+
+    [task] = claude.ai_task.tasks
+    assert task.structure is COMMENT
+    assert "newest test" not in task.instructions
+    [test] = await _tests(call)
+    assert "review" not in test
+
+
+@pytest.mark.parametrize("data", [{"comment": "Fine."}, {"comment": "Fine.", "test_review": "  "}])
+async def test_an_answer_without_a_write_up_leaves_the_test_as_it_was(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, freezer: FrozenDateTimeFactory, data: object
+) -> None:
+    await _set_claude(call, ai_task=AI_TASK, comments=True)
+    claude.ai_task.answers.append(Answer(data=data))
+    await call.ok("record_test", values={"ammonia": 0})
+
+    await _wait(hass, freezer, DELAY_SECONDS)
+
+    [test] = await _tests(call)
+    assert "review" not in test
+    [review] = await _reviews(call)
+    assert review["comment"] == "Fine."
+
+
+async def test_a_long_write_up_is_cut(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, freezer: FrozenDateTimeFactory
+) -> None:
+    await _set_claude(call, ai_task=AI_TASK, comments=True)
+    claude.ai_task.answers.append(Answer(data={"comment": "Fine.", "test_review": "a" * (MAX_TEST_REVIEW + 10)}))
+    await call.ok("record_test", values={"ammonia": 0})
+
+    await _wait(hass, freezer, DELAY_SECONDS)
+
+    [test] = await _tests(call)
+    assert test["review"] == "a" * MAX_TEST_REVIEW
+
+
+async def test_a_test_removed_during_the_review_gets_no_write_up(
+    hass: HomeAssistant, call: Caller, claude: FakeClaude, loaded_entry: MockConfigEntry, freezer: FrozenDateTimeFactory
+) -> None:
+    service: TankkeeperService = loaded_entry.runtime_data
+    await call.ok("record_test", values={"ammonia": 0})
+    [test] = await _tests(call)
+    await service.async_set(((Collection.LOG, str_of(test["id"]), None),), REVIEW_ACTOR, "Removed")
+
+    assert await service.async_review_test(str_of(test["id"]), "Fine.", REVIEW_ACTOR) is None
+    assert await _tests(call) == []
 
 
 def _adds(*tasks: tuple[str, str]) -> Answer:

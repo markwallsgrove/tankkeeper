@@ -153,6 +153,7 @@ from .reviews import Review, comments_on, kept
 from .rules import RULES_ID, CheckIn, Facts, LightCheck, Reading, RuleSettings, Stage, Status, check_in, evaluate
 
 CHANGED_SINCE = "The plan changed while Claude was reviewing it"
+TEST_REVIEWED = "Claude reviewed the test"
 
 type Target = tuple[Collection, str, Record | None]
 type PhotoChecker = Callable[[CheckReason, Area | None, str | None], Awaitable[PhotoCheck]]
@@ -888,6 +889,20 @@ class TankkeeperService:
         return await self._record_completing(
             record, task if task is not None and task.is_test else None, actor, summary
         )
+
+    def latest_test(self) -> tuple[str, Record] | None:
+        """The newest test in the log and its id, or None before the first test."""
+        tests = [
+            (entry_id, entry) for entry_id, entry in self.records(Collection.LOG).items() if entry.get("kind") == "test"
+        ]
+        return max(tests, key=lambda item: str(item[1]["time"]), default=None)
+
+    async def async_review_test(self, test_id: str, review: str, actor: Actor) -> HistoryEntry | None:
+        """Add Claude's write-up to a test in the log. A test removed since gets none."""
+        test = self.records(Collection.LOG).get(test_id)
+        if test is None:
+            return None
+        return await self.async_set(((Collection.LOG, test_id, {**test, "review": review}),), actor, TEST_REVIEWED)
 
     async def async_record_dose(self, record: Record, task_id: str, actor: Actor, summary: str) -> HistoryEntry:
         """Add a dose and complete the dose task it was for, as one change that undoes together.

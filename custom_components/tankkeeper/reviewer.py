@@ -25,7 +25,17 @@ from .claude import Trigger
 from .const import DOMAIN, PANEL_URI, discuss_action
 from .domain import CODE_KEYS, Record, Source, without_keys
 from .reminders import ACTION_EVENT
-from .reviews import MAX_COMMENT, MAX_REVIEWS, Review, event_triggers, light_level, message, ordered, result_text
+from .reviews import (
+    MAX_COMMENT,
+    MAX_REVIEWS,
+    MAX_TEST_REVIEW,
+    Review,
+    event_triggers,
+    light_level,
+    message,
+    ordered,
+    result_text,
+)
 from .rules import LEVEL_ORDER, LEVEL_TITLES, Status
 from .service import Actor, TankkeeperService
 from .status import NOTIFY_DOMAIN, TAG
@@ -40,7 +50,14 @@ REVIEW_API_ID = f"{DOMAIN}_review"
 PLAN_TOOLS = frozenset({"add_task", "update_task", "remove_task"})
 REVIEW_TOOLS = tuple(spec for spec in SPECS if spec.annotations is READ or spec.name in PLAN_TOOLS)
 REVIEW_ACTOR = Actor(source=Source.REVIEW, user_id=None, conversation_id=None)
-COMMENT = p.Schema({p.Required("comment", description="Claude's comment, at most three sentences"): str})
+COMMENT_FIELD = p.Required("comment", description="Claude's comment, at most three sentences")
+COMMENT = p.Schema({COMMENT_FIELD: str})
+TEST_COMMENT = p.Schema(
+    {
+        COMMENT_FIELD: str,
+        p.Required("test_review", description="The write-up of the newest test for the owner's log"): str,
+    }
+)
 # Photo checks: their plan changes always wait for the owner.
 PROPOSAL_PROMPT = (
     "TankKeeper holds the records of the owner's fish tank. Read them with the TankKeeper tools. A plan change you "
@@ -63,6 +80,11 @@ Read the recent tests, doses, tasks, notes, decisions, contents, products and co
 comment, at most three sentences, on trends and context the rules can't see, such as something the owner mentioned \
 but never logged. Don't repeat the rules' result. You keep the plan right: if it needs a change, make it. Leave \
 pinned tasks alone. Mark guesses as assumptions. Never invent a dose."""
+TEST_INSTRUCTIONS = """
+Then review the newest test, from {time} ({source} water): {values}. Write test_review for the owner's log, at most \
+six sentences: what the results mean for the tank, how they changed since the earlier tests and why they may have \
+changed. Look at what changed since the earlier tests: water changes, doses, the light, contents and products added \
+or removed, and what the photo checks saw. Mark guesses as assumptions."""
 TRIGGER_TEXT = {
     Trigger.TEST: "a test",
     Trigger.TASK: "a task completed or skipped",
@@ -82,6 +104,16 @@ NOT_ALL_UNDONE = "Undid {count} of {total} changes. The rest changed since: undo
 TOO_MANY_CALLS = "A review may call at most {limit} tools. Write the comment now."
 # Confirm codes, and signed photo links, which would open a photo for anyone who has them.
 HIDDEN_KEYS = CODE_KEYS | {"photo_url", "embed"}
+
+
+@dataclass(frozen=True, slots=True)
+class _Answer:
+    """Whether Claude was asked, its comment, a note on why there is none, and its write-up of the newest test."""
+
+    asked: bool
+    comment: str | None = None
+    note: str | None = None
+    test_review: str | None = None
 
 
 @dataclass
@@ -239,7 +271,8 @@ class ReviewRunner:
                 status = self._service.status()
                 chosen = ordered(triggers)
                 before = set(self._service.state.proposals)
-                asked, comment, note = await self._async_comment(status, chosen, stack)
+                test = self._service.latest_test() if Trigger.TEST in chosen else None
+                answer = await self._async_comment(status, chosen, test, stack)
                 made = [
                     proposal_id
                     for proposal_id, proposal in self._service.state.proposals.items()
@@ -253,34 +286,36 @@ class ReviewRunner:
                     triggers=chosen,
                     level=status.level,
                     result=result_text(status),
-                    asked=asked,
-                    comment=comment,
-                    note=note,
+                    asked=answer.asked,
+                    comment=answer.comment,
+                    note=answer.note,
                     proposal_ids=tuple(proposal_id for proposal_id in made if proposal_id not in applied_ids),
                     applied_ids=tuple(proposal.id for proposal in applied),
                 )
                 await self._service.async_add_review(review)
+                if test is not None and answer.test_review is not None:
+                    await self._service.async_review_test(test[0], answer.test_review, REVIEW_ACTOR)
         await self._async_send(review, [(proposal.summary, proposal.reason) for proposal in applied])
         return review
 
     async def _async_comment(
-        self, status: Status, triggers: tuple[Trigger, ...], stack: ExitStack
-    ) -> tuple[bool, str | None, str | None]:
-        """Whether Claude was asked, its comment, and a note on why there is none.
+        self, status: Status, triggers: tuple[Trigger, ...], test: tuple[str, Record] | None, stack: ExitStack
+    ) -> _Answer:
+        """Ask Claude for a comment, and a write-up of the test when there is one.
 
         Asking counts toward the daily cap until the stack closes, after the review is stored.
         """
         settings = self._service.claude()
         entity_id = self._service.ai_task()
         if not settings.comments or entity_id is None:
-            return False, None, None
+            return _Answer(asked=False)
         if not stack.enter_context(self._service.reserve_ask(settings.daily_cap)):
-            return False, None, CAP_NOTE.format(cap=settings.daily_cap)
+            return _Answer(asked=False, note=CAP_NOTE.format(cap=settings.daily_cap))
         instructions = INSTRUCTIONS.format(
             name=self._service.tank_name(),
             triggers=", ".join(TRIGGER_TEXT[trigger] for trigger in triggers),
             result=result_text(status),
-        )
+        ) + ("" if test is None else _test_instructions(test[1]))
         try:
             async with asyncio.timeout(COMMENT_TIMEOUT):
                 result = await ai_task.async_generate_data(
@@ -288,20 +323,21 @@ class ReviewRunner:
                     task_name=f"{DOMAIN} review",
                     entity_id=entity_id,
                     instructions=instructions,
-                    structure=COMMENT,
+                    structure=COMMENT if test is None else TEST_COMMENT,
                     llm_api=ReviewAPI(self._hass, self._service),
                 )
         except TimeoutError:
             _LOGGER.warning("The AI task entity %s took too long to comment", entity_id)
-            return True, None, TIMEOUT_NOTE
+            return _Answer(asked=True, note=TIMEOUT_NOTE)
         except Exception as err:
             # Any failure of the AI task entity is noted, so the review and the rules' result are still stored.
             _LOGGER.warning("The AI task entity %s could not comment: %s", entity_id, err)
-            return True, None, FAILED_NOTE.format(error=err)
-        comment = _comment(result.data)
-        if comment is None:
-            return True, None, EMPTY_NOTE
-        return True, comment, None
+            return _Answer(asked=True, note=FAILED_NOTE.format(error=err))
+        comment = _text(result.data, "comment", MAX_COMMENT)
+        test_review = None if test is None else _text(result.data, "test_review", MAX_TEST_REVIEW)
+        return _Answer(
+            asked=True, comment=comment, note=EMPTY_NOTE if comment is None else None, test_review=test_review
+        )
 
     async def _async_send(self, review: Review, applied: list[tuple[str, str]]) -> None:
         actions = [discuss_action("review", review.id)]
@@ -348,12 +384,22 @@ class ReviewRunner:
                 _LOGGER.warning("Could not send the review to %s: %s", device, err)
 
 
-def _comment(data: object) -> str | None:
-    """The comment in the AI task's answer, trimmed and cut to length, or None when there is none."""
+def _test_instructions(test: Record) -> str:
+    """What Claude needs to write up a test: when it was taken, the water it was of and its values."""
+    values = cast(Record, test["values"])
+    return TEST_INSTRUCTIONS.format(
+        time=test["time"],
+        source=test["source"],
+        values=", ".join(f"{name} {value}" for name, value in values.items()),
+    )
+
+
+def _text(data: object, key: str, limit: int) -> str | None:
+    """A text in the AI task's answer, trimmed and cut to the limit, or None when there is none."""
     if not isinstance(data, dict):
         return None
     answer: JsonObjectType = data
-    comment = answer.get("comment")
-    if not isinstance(comment, str) or not comment.strip():
+    text = answer.get(key)
+    if not isinstance(text, str) or not text.strip():
         return None
-    return comment.strip()[:MAX_COMMENT]
+    return text.strip()[:limit]

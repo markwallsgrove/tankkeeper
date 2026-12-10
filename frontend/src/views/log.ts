@@ -268,6 +268,20 @@ export class TkLog extends TkView {
         gap: 4px;
         margin-top: 4px;
       }
+      .review {
+        margin-top: var(--tk-space-2, 8px);
+        padding: var(--tk-space-1, 4px) 0 var(--tk-space-1, 4px) var(--tk-space-3, 12px);
+        border-left: 3px solid var(--tk-accent, var(--primary-color));
+      }
+      .review-label {
+        color: var(--tk-accent-text, var(--primary-color));
+        font: var(--tk-type-label, 500 14px / 1.4 sans-serif);
+      }
+      .review p {
+        margin: var(--tk-space-1, 4px) 0 0;
+        color: var(--secondary-text-color);
+        white-space: pre-line;
+      }
       .reading {
         padding: 0 var(--tk-space-2, 8px);
         border-radius: 6px;
@@ -446,6 +460,14 @@ export class TkLog extends TkView {
                 </div>`
           }
           ${detail === "" ? nothing : html`<div class="detail">${detail}</div>`}
+          ${
+            entry.review
+              ? html`<div class="review">
+                  <span class="review-label">Claude's review</span>
+                  <p>${entry.review}</p>
+                </div>`
+              : nothing
+          }
         </div>
       </div>
     </li>`;

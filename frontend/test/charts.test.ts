@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   cycleChart,
   cycleLanes,
+  latestTest,
   lightRows,
   parameterCharts,
   renderChart,
@@ -417,5 +418,83 @@ describe("renderSpark", () => {
     const [first = 0, middle = 0, last = 0] = xs(spark([3, 5, 4], [0, 1, 9]));
 
     expect((middle - first) / (last - first)).toBeCloseTo(1 / 9);
+  });
+});
+
+describe("latestTest", () => {
+  const rules: RuleResult[] = [
+    { rule: "ammonia", level: "act", reason: "", action: null, reading: null },
+  ];
+
+  it("has none before the first test", () => {
+    expect(latestTest([{ id: "d", kind: "dose", time: "2026-11-26T08:00:00+00:00" }], rules)).toBe(
+      null,
+    );
+  });
+
+  it("compares each reading with the newest earlier test of the same water that has it", () => {
+    const entries: LogEntry[] = [
+      {
+        id: "old",
+        kind: "test",
+        time: "2026-11-20T08:00:00+00:00",
+        values: { ammonia: 1, ph: 7.4 },
+      },
+      {
+        id: "tap",
+        kind: "test",
+        time: "2026-11-25T08:00:00+00:00",
+        source: "tap",
+        values: { ph: 8 },
+      },
+      {
+        id: "new",
+        kind: "test",
+        time: "2026-11-26T08:00:00+00:00",
+        values: { ph: 7.4, ammonia: 0.5, kh: 4 },
+      },
+      {
+        id: "mid",
+        kind: "test",
+        time: "2026-11-24T08:00:00+00:00",
+        source: "tank",
+        values: { ammonia: 2 },
+      },
+    ];
+
+    const latest = latestTest(entries, rules);
+
+    expect(latest?.entry.id).toBe("new");
+    expect(
+      latest?.readings.map((reading) => [
+        reading.key,
+        reading.name,
+        reading.unit,
+        reading.value,
+        reading.previous,
+        reading.level,
+      ]),
+    ).toEqual([
+      ["ammonia", "Ammonia", "ppm", 0.5, 2, "act"],
+      ["ph", "pH", "", 7.4, 7.4, null],
+      ["kh", "KH", "dKH", 4, null, null],
+    ]);
+  });
+
+  it("gives a tap test no rule levels, as the rules check the tank", () => {
+    const entries: LogEntry[] = [
+      {
+        id: "tap",
+        kind: "test",
+        time: "2026-11-26T08:00:00+00:00",
+        source: "tap",
+        values: { ammonia: 1 },
+      },
+      { id: "tank", kind: "test", time: "2026-11-25T08:00:00+00:00", values: { ammonia: 3 } },
+    ];
+
+    expect(latestTest(entries, rules)?.readings).toEqual([
+      { key: "ammonia", name: "Ammonia", unit: "ppm", value: 1, previous: null, level: null },
+    ]);
   });
 });

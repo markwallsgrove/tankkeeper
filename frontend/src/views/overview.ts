@@ -4,14 +4,16 @@ import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import { SUITCASE, awayAhead, awayHeadline, awayOn, awayRange, awayStyles } from "../away";
-import { TkView, openChat, openRecord, shared, type ActionPlace } from "../base";
+import { TkView, openChat, openPage, openRecord, shared, type ActionPlace } from "../base";
 import { CHAT, CHECK, CLOSE, DOSE, PLUS, TEST, icon, iconButton, textButton } from "../buttons";
 import {
   cycleLanes,
+  latestTest,
   parameterCharts,
   renderChart,
   renderSpark,
   trendTiles,
+  type LatestReading,
   type TrendTile,
 } from "../charts";
 import { renderCheckInPanel, renderWhyPanel, statusCardStyles } from "../status-card";
@@ -265,6 +267,50 @@ export class TkOverview extends TkView {
       .pill.act {
         background: var(--tk-act-tint);
         color: var(--tk-act);
+      }
+      #latest-test .readings {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+        gap: var(--tk-space-3);
+      }
+      .reading {
+        display: flex;
+        flex-direction: column;
+        gap: var(--tk-space-1);
+        padding: var(--tk-space-3);
+        border-radius: 8px;
+        background: var(--secondary-background-color);
+        font-variant-numeric: tabular-nums;
+      }
+      .reading .name {
+        font: var(--tk-type-label);
+        color: var(--secondary-text-color);
+      }
+      .reading.watch {
+        background: var(--tk-watch-tint);
+      }
+      .reading.watch .name {
+        color: var(--tk-watch);
+      }
+      .reading.act {
+        background: var(--tk-act-tint);
+      }
+      .reading.act .name {
+        color: var(--tk-act);
+      }
+      .meaning {
+        margin-top: var(--tk-space-4);
+        padding: var(--tk-space-4);
+        border-radius: 8px;
+        background: var(--tk-accent-tint);
+      }
+      .meaning-label {
+        font: var(--tk-type-label);
+        color: var(--tk-accent-text);
+      }
+      .meaning p {
+        margin: var(--tk-space-2) 0 0;
+        white-space: pre-line;
       }
       svg.spark {
         width: 100%;
@@ -814,6 +860,39 @@ export class TkOverview extends TkView {
     </div>`;
   }
 
+  /** The newest test: each reading against the test before it, and Claude's write-up of what it means. */
+  private renderLatestTest(status: Status): TemplateResult | typeof nothing {
+    const latest = latestTest(this.log, status.rules);
+    if (latest === null) return nothing;
+    const { entry, readings } = latest;
+    return html`<section id="latest-test">
+      <div class="sec-head">
+        <h2>Latest test</h2>
+        <span class="muted"
+          >${entry.source === "tap" ? "Tap test" : "Tank test"} · ${shortTime(entry.time)} ·
+          <a
+            class="all"
+            href="#log"
+            @click=${(event: Event) => {
+              event.preventDefault();
+              openPage(this, "log");
+            }}
+            >Open in log</a
+          ></span
+        >
+      </div>
+      <div class="readings">${readings.map((reading) => renderReading(reading))}</div>
+      ${
+        entry.review
+          ? html`<div class="meaning">
+              <span class="meaning-label">What it means · Claude</span>
+              <p>${entry.review}</p>
+            </div>`
+          : nothing
+      }
+    </section>`;
+  }
+
   private renderTrends(status: Status): TemplateResult {
     const tiles = trendTiles(this.log, status.rules, status.settings);
     return html`<section id="trends" class="plain">
@@ -1096,7 +1175,7 @@ export class TkOverview extends TkView {
           </ul>
         </section>
       </div>
-      ${this.renderTrends(status)}
+      ${this.renderLatestTest(status)} ${this.renderTrends(status)}
       <div class="pair">${this.renderFilters(todays)} ${this.renderWeek(week)}</div>
       <tk-feeding .api=${this.api} .stamp=${this.version}></tk-feeding>
       ${this.renderCycle(status)} ${this.renderParameters(status, tank)}
@@ -1164,4 +1243,24 @@ function dueDate(item: CareItem, today: string): TemplateResult {
 /** A YYYY-MM-DD day at midnight UTC. */
 function utcDay(day: string): Date {
   return new Date(`${day}T00:00:00Z`);
+}
+
+/** How a reading moved since the test before it. */
+export function readingChange(reading: LatestReading): string {
+  if (reading.previous === null) return "";
+  if (reading.value === reading.previous) return "same";
+  return `${reading.value > reading.previous ? "↑" : "↓"} from ${String(reading.previous)}`;
+}
+
+function renderReading(reading: LatestReading): TemplateResult {
+  const change = readingChange(reading);
+  return html`<div class="reading ${reading.level ?? ""}" data-reading=${reading.key}>
+    <span class="name">${reading.name}</span>
+    <strong
+      >${String(reading.value)}${
+        reading.unit === "" ? nothing : html` <span class="muted">${reading.unit}</span>`
+      }</strong
+    >
+    ${change === "" ? nothing : html`<span class="muted">${change}</span>`}
+  </div>`;
 }

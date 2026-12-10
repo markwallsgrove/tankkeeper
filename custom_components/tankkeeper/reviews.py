@@ -10,6 +10,7 @@ from .rules import LEVEL_TITLES, Level, Rule, Status
 
 MAX_REVIEWS = 100
 MAX_COMMENT = 1000
+MAX_TEST_REVIEW = 2000
 TASK_DONE = ("complete", "skip")
 RECORD_TRIGGERS = {Collection.CONTENTS: Trigger.CONTENTS, Collection.PRODUCTS: Trigger.PRODUCTS}
 TRIGGER_ORDER = tuple(Trigger)
