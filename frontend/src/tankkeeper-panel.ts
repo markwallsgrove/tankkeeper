@@ -11,6 +11,7 @@ import { TankkeeperApi } from "./api";
 import { CHAT, GALLERY, PAGE, RECORD, type ChatStart } from "./base";
 import { icon } from "./buttons";
 import { careTaskFilter } from "./filters";
+import { helpButton } from "./help";
 import { settingsButton } from "./settings";
 import { tokens } from "./tokens";
 import type { HomeAssistant, PanelInfo, PhotoCheck, RecordRequest, Route } from "./types";
@@ -472,7 +473,7 @@ export class TankkeeperPanel extends LitElement {
           this.page === "overview"
             ? html`<tk-analyse .api=${this.api} ?narrow=${this.narrow}></tk-analyse>`
             : nothing
-        }${settingsButton(this.api)}
+        }${helpButton()}${settingsButton(this.api)}
       </header>
       ${this.pages()}
       <main data-page=${this.page}>${this.view()}</main>

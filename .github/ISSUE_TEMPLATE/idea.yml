@@ -1,0 +1,11 @@
+name: Suggest an idea
+description: Something TankKeeper could do better or could do next.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: What you want to do, and why it would help your tank.
+    validations:
+      required: true
