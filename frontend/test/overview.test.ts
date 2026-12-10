@@ -1137,6 +1137,19 @@ describe("tk-overview", () => {
     expect(text(find(element, "#status li[data-rule=test]"))).toBe("test No test for 4 days");
   });
 
+  it("counts the tasks on each day of the week", async () => {
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-03",
+      tasks: [tasks[2], { ...tasks[2], id: "trim-2", text: "Top up", time: null }],
+      reminders: {},
+    });
+    const element = await view(conn);
+    expect(findAll(element, "#week .day").map(text)).toEqual([
+      "Sat 28 Nov 2 tasks Trim plants 09:00 Top up",
+    ]);
+  });
+
   it("shows why it cannot load", async () => {
     const element = await view(
       connection().fail("get_status", "not_loaded", "TankKeeper is not loaded"),
