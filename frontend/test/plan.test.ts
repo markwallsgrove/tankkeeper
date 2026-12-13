@@ -26,6 +26,7 @@ const tasks = [
     note: null,
     series_id: null,
     pinned: false,
+    dose: null,
   },
   {
     id: "t2",
@@ -37,6 +38,7 @@ const tasks = [
     note: "Done",
     series_id: null,
     pinned: false,
+    dose: null,
   },
 ];
 const occurrence = {
@@ -49,6 +51,7 @@ const occurrence = {
   note: null,
   series_id: "s1",
   pinned: false,
+  dose: null,
 };
 const series = [
   {

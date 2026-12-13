@@ -17,9 +17,10 @@ DETACHED_SEPARATOR = "~"
 ACTION_PREFIX = "TANKKEEPER_"
 TASK_SEPARATOR = ", "
 TASK_LOG_PREFIX = "task_"
+TASK_DOSE_PREFIX = "dose_"
 _TIME = re.compile(r"(\d{1,2}):(\d{2})(?::00)?")
 _PREFIX = re.compile(r"(complete|skip|to do):\s*", re.IGNORECASE)
-_AMOUNT = r" [0-9.]+ ml"
+_DOSE_TEXT = re.compile(r"(?P<name>.+?)\s+(?P<amount>[0-9]+(?:\.[0-9]+)?)\s*ml", re.IGNORECASE)
 _SKIP = re.compile(r"skip\b:?\s*", re.IGNORECASE)
 _TEST = re.compile(r"\btest", re.IGNORECASE)
 PIN = "📌"
@@ -545,34 +546,90 @@ def task_log_id(task_id: str) -> str:
     return f"{TASK_LOG_PREFIX}{task_id}"
 
 
+def task_dose_id(task_id: str) -> str:
+    """The id of the dose a completed dose task logs."""
+    return f"{TASK_DOSE_PREFIX}{task_id}"
+
+
 def task_log_targets(
     targets: Iterable[tuple[Collection, str, Record | None]],
     current: Callable[[Collection, str], Record | None],
+    products: Mapping[str, str],
 ) -> list[tuple[Collection, str, Record | None]]:
-    """The targets with the log events that keep each completed task in the log.
+    """The targets with the log records that keep each completed task in the log.
 
     Completing a task adds its event, editing a completed task updates it and reopening or skipping takes it out.
-    A repeating task's occurrence with no record of its own counts as open. A new or removed task changes nothing,
-    and a target for the event itself, as in an undo, wins.
+    A task whose text names a dose of one of the products, by id and name, logs that dose the same way, unless the
+    change records a dose itself. A repeating task's occurrence with no record of its own counts as open. A new or
+    removed task changes nothing, and a target for a log record itself, as in an undo, wins.
     """
     given = list(targets)
     logged = {record_id for collection, record_id, _ in given if collection is Collection.LOG}
-    events: list[tuple[Collection, str, Record | None]] = []
+    doses_given = any(
+        collection is Collection.LOG and after is not None and after.get("kind") == "dose"
+        for collection, _, after in given
+    )
+    records: list[tuple[Collection, str, Record | None]] = []
     for collection, task_id, after in given:
-        log_id = task_log_id(task_id)
-        if collection is not Collection.TASKS or after is None or log_id in logged:
+        if collection is not Collection.TASKS or after is None:
             continue
         before = current(collection, task_id)
         if before is None and parse_occurrence_id(task_id) is None:
             continue
         task = Task.from_record(task_id, after)
-        event = current(Collection.LOG, log_id)
         was_complete = before is not None and before.get("state") == TaskStatus.COMPLETE.value
-        if task.status is TaskStatus.COMPLETE and (event is not None or not was_complete):
-            events.append((Collection.LOG, log_id, _task_event(task)))
-        elif task.status is not TaskStatus.COMPLETE and event is not None:
-            events.append((Collection.LOG, log_id, None))
-    return [*given, *events]
+        log_id, dose_id = task_log_id(task_id), task_dose_id(task_id)
+        if log_id not in logged:
+            records.extend(_event_target(task, log_id, current(Collection.LOG, log_id), was_complete))
+        # A task that stays complete with the same text keeps its dose, even when its product has gone.
+        kept = (
+            task.status is TaskStatus.COMPLETE
+            and was_complete
+            and before is not None
+            and before.get("text") == task.text
+        )
+        if dose_id not in logged and not doses_given and not kept:
+            records.extend(_dose_target(task, dose_id, current(Collection.LOG, dose_id), was_complete, products))
+    return [*given, *records]
+
+
+def _event_target(
+    task: Task, log_id: str, event: Record | None, was_complete: bool
+) -> list[tuple[Collection, str, Record | None]]:
+    if task.status is TaskStatus.COMPLETE and (event is not None or not was_complete):
+        return [(Collection.LOG, log_id, _task_event(task))]
+    if task.status is not TaskStatus.COMPLETE and event is not None:
+        return [(Collection.LOG, log_id, None)]
+    return []
+
+
+def _dose_target(
+    task: Task, dose_id: str, logged: Record | None, was_complete: bool, products: Mapping[str, str]
+) -> list[tuple[Collection, str, Record | None]]:
+    """A task logs its dose when it completes.
+
+    A task that was already complete only updates a dose it logged, so one whose dose was recorded by hand never
+    gets a second.
+    """
+    dose = dose_for(task.text, products) if task.status is TaskStatus.COMPLETE else None
+    if dose is not None and (logged is not None or not was_complete):
+        return [(Collection.LOG, dose_id, _task_dose(task, dose, products[dose.product_id]))]
+    if dose is None and logged is not None:
+        return [(Collection.LOG, dose_id, None)]
+    return []
+
+
+def _task_dose(task: Task, dose: TaskDose, product: str) -> Record:
+    return {
+        "kind": "dose",
+        "time": task.done_at or task.day.isoformat(),
+        "product_id": dose.product_id,
+        "product": product,
+        "amount_ml": dose.amount_ml,
+        "task_id": task.id,
+        "why": None,
+        "notes": None,
+    }
 
 
 def _task_event(task: Task) -> Record:
@@ -677,12 +734,34 @@ def plan_tasks(tasks: Mapping[str, Record], series: Mapping[str, Record], first:
     return [*stored.values(), *occurrences]
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class TaskDose:
+    """The product and amount a dose task's text names."""
+
+    product_id: str
+    amount_ml: float
+
+
+def dose_for(text: str, products: Mapping[str, str]) -> TaskDose | None:
+    """The dose a task's text names, such as Bio-CO2 3.6 ml for the product ARKA Bio-CO2, from products by id and name.
+
+    The text names a product by its whole name or, with the brand left off, by its last words. A whole name wins.
+    None when the text is not a name and an amount over 0 ml, or when the name fits no product or more than one.
+    """
+    match = _DOSE_TEXT.fullmatch(text.strip())
+    if match is None or (amount := float(match["amount"])) <= 0:
+        return None
+    words = match["name"].casefold().split()
+    named = {product_id: name.casefold().split() for product_id, name in products.items()}
+    whole = [product_id for product_id, name in named.items() if name == words]
+    ending = [product_id for product_id, name in named.items() if name[-len(words) :] == words]
+    found = whole or ending
+    return TaskDose(product_id=found[0], amount_ml=amount) if len(found) == 1 else None
+
+
 def is_dose(text: str, products: Iterable[str]) -> bool:
-    """Whether the text is a product name and an amount in ml, such as Bio-CO2 1.5 ml."""
-    names = [re.escape(name) for name in products if name]
-    if not names:
-        return False
-    return re.fullmatch(f"(?:{'|'.join(names)}){_AMOUNT}", text.strip(), re.IGNORECASE) is not None
+    """Whether the text is a product name, or its last words, and an amount in ml, such as Bio-CO2 1.5 ml."""
+    return dose_for(text, {name: name for name in products if name}) is not None
 
 
 def slot_for(text: str, products: Iterable[str]) -> Slot:

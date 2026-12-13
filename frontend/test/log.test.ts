@@ -1,8 +1,7 @@
-import fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TankkeeperApi } from "../src/api";
 import "../src/views/log";
-import { LOG_LIMIT, LOG_PHOTOS, doseOf, type TkLog } from "../src/views/log";
+import { LOG_LIMIT, LOG_PHOTOS, type TkLog } from "../src/views/log";
 import { GALLERY } from "../src/base";
 import { DOSE, TEST } from "../src/buttons";
 import type { LogEntry, PhotoCheck } from "../src/types";
@@ -509,18 +508,18 @@ describe("tk-log", () => {
     expect(findAll(element, "tk-dialog")).toEqual([]);
   });
 
-  it("opens the dose form for a dose task, starting with its product and amount, and saving completes it", async () => {
+  it("opens the dose form for a dose task with no product it names, and saving completes it", async () => {
     const conn = connection();
     const element = mount<TkLog>("tk-log", {
       api: new TankkeeperApi(conn, "UTC"),
-      recordTask: { form: "dose", taskId: "t4", text: "Easy Green 1.5 ml" },
+      recordTask: { form: "dose", taskId: "t4" },
     });
     await settle(element);
 
-    const form = find(element, "tk-dialog.dose tk-form.dose") as unknown as { values: object };
-    expect(form.values).toEqual({ product: "Easy Green", amount_ml: 1.5 });
-    // The form sends only what was changed, so recording it as it starts sends nothing of its own.
-    save(element, "tk-form.dose", {});
+    expect(
+      (find(element, "tk-dialog.dose tk-form.dose") as unknown as { values: object }).values,
+    ).toEqual({});
+    save(element, "tk-form.dose", { product: "Easy Green", amount_ml: 1.5 });
     await settle(element);
     expect(conn.last("record_dose").args).toEqual({
       product: "Easy Green",
@@ -531,7 +530,6 @@ describe("tk-log", () => {
 
     find(element, ".record button.dose").click();
     await settle(element);
-    expect((find(element, "tk-form.dose") as unknown as { values: object }).values).toEqual({});
     save(element, "tk-form.dose", { product: "Easy Green", amount_ml: 1 });
     await settle(element);
     expect(conn.last("record_dose").args).toEqual({ product: "Easy Green", amount_ml: 1 });
@@ -541,7 +539,7 @@ describe("tk-log", () => {
     const conn = connection();
     const element = mount<TkLog>("tk-log", {
       api: new TankkeeperApi(conn, "UTC"),
-      recordTask: { form: "dose", taskId: "t4", text: "Easy Green 1 ml" },
+      recordTask: { form: "dose", taskId: "t4" },
     });
     await settle(element);
 
@@ -585,39 +583,5 @@ describe("tk-log", () => {
     find(element, "tk-dialog.dose").dispatchEvent(new Event("tk-dialog-closed"));
     await settle(element);
     expect(findAll(element, "tk-dialog")).toEqual([]);
-  });
-});
-
-describe("doseOf", () => {
-  const products = ["Easy Green", "Bio-CO2"];
-
-  it("reads the product, in its own spelling, and the amount of a dose task", () => {
-    expect(doseOf("easy green 1.5 ml", products)).toEqual({
-      product: "Easy Green",
-      amount_ml: 1.5,
-    });
-    expect(doseOf(" Bio-CO2 2 ML ", products)).toEqual({ product: "Bio-CO2", amount_ml: 2 });
-  });
-
-  it.each(["Excel 2 ml", "Easy Green", "Easy Green 1..5 ml", "Trim plants"])(
-    "starts the form empty for a text that is not a known product's dose: %s",
-    (text) => {
-      expect(doseOf(text, products)).toEqual({});
-    },
-  );
-
-  it("reads back any product and amount a dose task is written with", () => {
-    fc.assert(
-      fc.property(
-        fc.constantFrom(...products),
-        fc.integer({ min: 1, max: 10_000 }).map((tenths) => tenths / 10),
-        (product, amount) => {
-          expect(doseOf(`${product} ${String(amount)} ml`, products)).toEqual({
-            product,
-            amount_ml: amount,
-          });
-        },
-      ),
-    );
   });
 });

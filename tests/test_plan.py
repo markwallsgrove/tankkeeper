@@ -10,11 +10,13 @@ from custom_components.tankkeeper.plan import (
     Reminders,
     Slot,
     Task,
+    TaskDose,
     TaskNotOpenError,
     TaskStatus,
     action_for,
     add_summary,
     change_summary,
+    dose_for,
     format_time,
     import_tasks,
     is_dose,
@@ -38,6 +40,8 @@ from custom_components.tankkeeper.plan import (
 DAY = date(2026, 11, 26)
 NOW = datetime(2026, 11, 26, 9, 30, tzinfo=UTC)
 PRODUCTS = ["Bio-CO2", "Plants Green"]
+# Products as the owner names them, with the brand first. Dose tasks often leave the brand off.
+BRANDED = {"co2": "ARKA Bio-CO2", "green": "ARKA Plants Green", "boost": "AquaCare Bio Boost"}
 
 
 def _task(
@@ -242,6 +246,37 @@ def test_is_dose_matches_a_product_and_amount(text: str, expected: bool) -> None
 def test_is_dose_escapes_product_names() -> None:
     assert not is_dose("BioXCO2 1 ml", ["Bio.CO2"])
     assert is_dose("Bio.CO2 1 ml", ["Bio.CO2"])
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("ARKA Bio-CO2 3.6 ml", TaskDose(product_id="co2", amount_ml=3.6)),
+        ("Bio-CO2 3.6 ml", TaskDose(product_id="co2", amount_ml=3.6)),
+        ("plants green 9 ml", TaskDose(product_id="green", amount_ml=9)),
+        ("Bio Boost 45ml", TaskDose(product_id="boost", amount_ml=45)),
+        ("Bio-CO2 0 ml", None),
+        ("Bio-CO2 1..5 ml", None),
+        ("CO2 3.6 ml", None),
+        ("Green Bio-CO2 3.6 ml", None),
+        ("Bio-CO2 3.6 ml daily", None),
+        ("Trim plants", None),
+    ],
+)
+def test_dose_for_names_a_product_by_its_whole_name_or_without_its_brand(text: str, expected: TaskDose | None) -> None:
+    assert dose_for(text, BRANDED) == expected
+
+
+def test_dose_for_prefers_the_whole_name_and_refuses_two_products() -> None:
+    products = {"short": "Bio-CO2", "long": "ARKA Bio-CO2", "other": "Easy Bio-CO2"}
+
+    assert dose_for("Bio-CO2 1 ml", products) == TaskDose(product_id="short", amount_ml=1)
+    assert dose_for("Bio-CO2 1 ml", {"long": "ARKA Bio-CO2", "other": "Easy Bio-CO2"}) is None
+
+
+def test_is_dose_counts_a_product_without_its_brand() -> None:
+    assert is_dose("Bio-CO2 3.6 ml", BRANDED.values())
+    assert slot_for("Plants Green 9 ml", BRANDED.values()) is Slot.DOSE
 
 
 def test_slot_for_puts_doses_in_the_dose_slot() -> None:

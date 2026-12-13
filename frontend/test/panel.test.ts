@@ -324,7 +324,7 @@ describe("tankkeeper-panel", () => {
 
   it("opens the Log's form for the task a Today task's Log button names", async () => {
     const element = await panelAt("/tankkeeper");
-    const request = { form: "dose", taskId: "t4", text: "Easy Green 1 ml" } as const;
+    const request = { form: "dose", taskId: "t4" } as const;
 
     openRecord(find(element, "tk-overview"), request);
     await settle(element);

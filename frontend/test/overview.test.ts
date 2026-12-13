@@ -55,6 +55,7 @@ const tasks = [
     text: "Test water",
     state: "open",
     note: null,
+    dose: null,
   },
   {
     id: "t2",
@@ -64,6 +65,7 @@ const tasks = [
     text: "Easy Green 1 ml",
     state: "complete",
     note: null,
+    dose: null,
   },
   {
     id: "t3",
@@ -73,6 +75,7 @@ const tasks = [
     text: "Trim plants",
     state: "open",
     note: null,
+    dose: null,
   },
 ];
 const log = [
@@ -720,9 +723,36 @@ describe("tk-overview", () => {
 
     expect(requests).toEqual([
       { form: "test", taskId: "t1" },
-      { form: "dose", taskId: "t4", text: "Easy Green 1 ml" },
+      { form: "dose", taskId: "t4" },
     ]);
     expect(conn.types().filter((type) => type.endsWith("complete_task"))).toEqual([]);
+  });
+
+  it("logs a dose task that names its product and amount on Log, with no form", async () => {
+    const dose = {
+      ...tasks[1],
+      id: "t4",
+      state: "open",
+      text: "Bio-CO2 3.6 ml",
+      dose: { product: "ARKA Bio-CO2", amount_ml: 3.6 },
+    };
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-03",
+      tasks: [dose],
+      reminders: {},
+    });
+    const element = await view(conn);
+    const requests: RecordRequest[] = [];
+    document.body.addEventListener(RECORD, (event) => {
+      requests.push((event as CustomEvent<RecordRequest>).detail);
+    });
+
+    find(element, "#today button.log").click();
+    await settle(element);
+
+    expect(conn.last("complete_task").args).toEqual({ task_id: "t4" });
+    expect(requests).toEqual([]);
   });
 
   it("sends a new request on each Log click, so the Log page reopens the form", async () => {
@@ -756,6 +786,7 @@ describe("tk-overview", () => {
       text: "Inspect the EFX 400",
       state: "open",
       note: null,
+      dose: null,
     };
 
     function withFilterTask(): FakeConnection {

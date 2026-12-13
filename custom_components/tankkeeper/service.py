@@ -140,6 +140,7 @@ from .plan import (
     TaskEdit,
     TaskStatus,
     change_summary,
+    dose_for,
     edit_series,
     parse_occurrence_id,
     plan_tasks,
@@ -699,6 +700,10 @@ class TankkeeperService:
             away=tuple(self.away_periods()),
         )
 
+    def dosed_products(self) -> dict[str, str]:
+        """The products still in use, by id and name, which dose tasks name."""
+        return _dosed_products(self.state)
+
     def product_names(self) -> list[str]:
         """The name of every product, to tell doses from other tasks."""
         return [
@@ -920,12 +925,14 @@ class TankkeeperService:
     async def async_record_dose(self, record: Record, task_id: str, actor: Actor, summary: str) -> HistoryEntry:
         """Add a dose and complete the dose task it was for, as one change that undoes together.
 
-        The dose is always kept: a task that is gone, done or not a dose completes nothing.
+        A dose task is one in the dose slot or whose text names a dose. The dose is always kept: a task that is gone,
+        done or not a dose completes nothing.
         """
         task = self._open_task(task_id)
-        return await self._record_completing(
-            record, task if task is not None and task.slot is Slot.DOSE else None, actor, summary
+        is_dose = task is not None and (
+            task.slot is Slot.DOSE or dose_for(task.text, self.dosed_products()) is not None
         )
+        return await self._record_completing(record, task if is_dose else None, actor, summary)
 
     async def _record_completing(self, record: Record, task: Task | None, actor: Actor, summary: str) -> HistoryEntry:
         """Add a log record and complete the task, if any, in the same change."""
@@ -959,7 +966,7 @@ class TankkeeperService:
         self._check_conversation(actor)
         entry = apply_changes(
             self._state,
-            plan_changes(self._state, task_log_targets(targets, self._state.get)),
+            plan_changes(self._state, task_log_targets(targets, self._state.get, _dosed_products(self._state))),
             history_id=ulid_now(),
             now=self._clock(),
             source=actor.source,
@@ -1002,7 +1009,7 @@ class TankkeeperService:
             added = add_to_batch(
                 self._state,
                 batch.id,
-                task_log_targets(targets, batch_view(self._state, batch).get),
+                task_log_targets(targets, (view := batch_view(self._state, batch)).get, _dosed_products(view)),
                 now=self._clock(),
                 tool=tool,
                 summary=summary,
@@ -1013,7 +1020,7 @@ class TankkeeperService:
             return added
         proposal = propose(
             self._state,
-            plan_changes(self._state, task_log_targets(targets, self._state.get)),
+            plan_changes(self._state, task_log_targets(targets, self._state.get, _dosed_products(self._state))),
             proposal_id=ulid_now(),
             code=self._code_factory(),
             now=self._clock(),
@@ -1473,3 +1480,11 @@ def helper_problems(hass: HomeAssistant, light: Light) -> list[tuple[str, str]]:
             if not low <= value <= high
         )
     return problems
+
+
+def _dosed_products(state: TankState) -> dict[str, str]:
+    return {
+        product_id: str(product["name"])
+        for product_id, product in state.records[Collection.PRODUCTS].items()
+        if product.get("removed") is None and product.get("name")
+    }
