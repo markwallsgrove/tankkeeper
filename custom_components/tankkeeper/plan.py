@@ -581,7 +581,14 @@ def task_log_targets(
         log_id, dose_id = task_log_id(task_id), task_dose_id(task_id)
         if log_id not in logged:
             records.extend(_event_target(task, log_id, current(Collection.LOG, log_id), was_complete))
-        if dose_id not in logged and not doses_given:
+        # A task that stays complete with the same text keeps its dose, even when its product has gone.
+        kept = (
+            task.status is TaskStatus.COMPLETE
+            and was_complete
+            and before is not None
+            and before.get("text") == task.text
+        )
+        if dose_id not in logged and not doses_given and not kept:
             records.extend(_dose_target(task, dose_id, current(Collection.LOG, dose_id), was_complete, products))
     return [*given, *records]
 

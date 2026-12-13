@@ -409,6 +409,18 @@ async def test_editing_a_done_dose_task_keeps_one_dose(call: Caller) -> None:
     assert sorted(_doses(await _log(call)), key=str) == [("ARKA Bio-CO2", 3, None), ("ARKA Bio-CO2", 4.0, automatic)]
 
 
+async def test_a_done_dose_task_keeps_its_dose_after_the_product_is_removed(call: Caller) -> None:
+    await _product(call, "ARKA Bio-CO2")
+    task_id = await _task(call, "Bio-CO2 3.6 ml")
+    await call.ok("complete_task", task_id=task_id)
+    [product] = list_of((await call.ok("list_products"))["products"])
+    await apply(call, await call.ok("remove_product", product_id=dict_of(product)["id"], reason="Used up"))
+
+    await apply(call, await call.ok("update_task", task_id=task_id, note="Last of the bottle", reason="Note"))
+
+    assert _doses(await _log(call)) == [("ARKA Bio-CO2", 3.6, task_id)]
+
+
 async def test_record_dose_completes_a_task_that_names_a_dose_in_any_slot(call: Caller) -> None:
     await _product(call, "AquaCare Bio Boost")
     task_id = await _task(call, "Bio Boost 45 ml", slot="task")
