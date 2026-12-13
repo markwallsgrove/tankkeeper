@@ -3,7 +3,7 @@ import "../src/tk-filter-care";
 import type { TkFilterCare } from "../src/tk-filter-care";
 import type { CareItem, Values } from "../src/types";
 import { find, findAll, mount, settle, text } from "./fake";
-import { efx } from "./filter-fixture";
+import { efx, efxWithSprayBar } from "./filter-fixture";
 
 async function form(props: Partial<TkFilterCare> = {}): Promise<TkFilterCare> {
   const element = mount<TkFilterCare>("tk-filter-care", { filter: efx, ...props });
@@ -38,6 +38,19 @@ describe("tk-filter-care", () => {
     );
     expect(text(find(element, "[data-job='clean:sponge']"))).toContain("Cleaned Black sponge");
     expect(find(element, "details.unscheduled").hasAttribute("open")).toBe(false);
+  });
+
+  it("lists the fittings between the filter and the media", async () => {
+    const element = await form({ filter: efxWithSprayBar });
+    expect(findAll(element, "fieldset legend").map(text)).toEqual([
+      "The filter",
+      "Fittings",
+      "Media, in flow order",
+    ]);
+    expect(text(find(element, "fieldset.fitting-jobs"))).toBe(
+      "Fittings Cleaned Spray bar Due today",
+    );
+    expect(ticked(element)).toEqual(["clean::spray_bar", "clean:sponge"]);
   });
 
   it("keeps the ticks when a reload hands in a new copy of the filter", async () => {

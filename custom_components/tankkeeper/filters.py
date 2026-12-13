@@ -1,4 +1,4 @@
-"""Filters: their media, when each needs care, and what a check records.
+"""Filters: their media and fittings, when each needs care, and what a check records.
 
 Care is due a number of days after it was last done, or after the filter was set up. No Home Assistant imports.
 """
@@ -39,7 +39,7 @@ class MediaKind(StrEnum):
 
 
 class Care(StrEnum):
-    """What the owner does. Inspect and service are for the filter, clean and replace for a medium."""
+    """What the owner does: inspect and service a filter, clean and replace a medium, clean a fitting."""
 
     INSPECT = "inspect"
     SERVICE = "service"
@@ -142,6 +142,36 @@ class Media:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class Fitting:
+    """A part outside the canister, such as a spray bar, intake strainer or hose, that is cleaned now and then."""
+
+    id: str
+    name: str
+    clean: Interval | None = None
+    cleaned: date | None = None
+
+    def to_json(self) -> Record:
+        """Serialise for storage."""
+        return {
+            "id": self.id,
+            "name": self.name,
+            "clean": None if self.clean is None else self.clean.to_json(),
+            "cleaned": _iso(self.cleaned),
+        }
+
+    @classmethod
+    def from_json(cls, data: JsonValue) -> Fitting:
+        """Read from storage."""
+        record = _record(data)
+        return cls(
+            id=_str(record["id"]),
+            name=_str(record["name"]),
+            clean=Interval.from_json(record.get("clean")),
+            cleaned=_date(record.get("cleaned")),
+        )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Filter:
     """A filter on the tank. A tank can have none, one or many."""
 
@@ -156,6 +186,7 @@ class Filter:
     serviced: date | None = None
     flow: Flow | None = None
     media: tuple[Media, ...] = ()
+    fittings: tuple[Fitting, ...] = ()
     notes: str = ""
     removed: date | None = None
 
@@ -171,8 +202,15 @@ class Filter:
                 return media
         raise InvalidInputError(f"{self.name} has no medium {media_id}")
 
+    def fitting(self, fitting_id: str) -> Fitting:
+        """One fitting, or InvalidInputError."""
+        for fitting in self.fittings:
+            if fitting.id == fitting_id:
+                return fitting
+        raise InvalidInputError(f"{self.name} has no fitting {fitting_id}")
+
     def check(self) -> None:
-        """Refuse a filter with no name, a bad interval or a medium given twice."""
+        """Refuse a filter with no name, a bad interval, or a medium or fitting given twice."""
         if not self.name.strip():
             raise InvalidInputError("Give the filter a name")
         if self.flow_lph is not None and self.flow_lph <= 0:
@@ -189,6 +227,17 @@ class Filter:
             for care, interval in ((Care.CLEAN, media.clean), (Care.REPLACE, media.replace)):
                 if interval is not None:
                     interval.check(f"{media.name} {care.value}")
+        self._check_fittings()
+
+    def _check_fittings(self) -> None:
+        ids = [fitting.id for fitting in self.fittings]
+        if len(ids) != len(set(ids)):
+            raise InvalidInputError("Each fitting needs its own id")
+        for fitting in self.fittings:
+            if not fitting.name.strip():
+                raise InvalidInputError("Give each fitting a name")
+            if fitting.clean is not None:
+                fitting.clean.check(f"{fitting.name} {Care.CLEAN.value}")
 
     def to_record(self) -> Record:
         """Serialise for storage."""
@@ -203,6 +252,7 @@ class Filter:
             "serviced": _iso(self.serviced),
             "flow": None if self.flow is None else self.flow.value,
             "media": [media.to_json() for media in self.media],
+            "fittings": [fitting.to_json() for fitting in self.fittings],
             "notes": self.notes,
             "removed": _iso(self.removed),
         }
@@ -227,6 +277,7 @@ class Filter:
             serviced=_date(record.get("serviced")),
             flow=None if flow is None else Flow(_str(flow)),
             media=tuple(Media.from_json(item) for item in _list(record.get("media", []))),
+            fittings=tuple(Fitting.from_json(item) for item in _list(record.get("fittings", []))),
             notes=_str(record.get("notes", "")),
             removed=_date(record.get("removed")),
         )
@@ -239,6 +290,7 @@ class CareItem:
     filter_id: str
     filter_name: str
     media_id: str | None
+    fitting_id: str | None
     name: str
     care: Care
     interval: Interval
@@ -265,6 +317,7 @@ class CareItem:
         return {
             "filter_id": self.filter_id,
             "media_id": self.media_id,
+            "fitting_id": self.fitting_id,
             "name": self.name,
             "care": self.care.value,
             "text": self.text,
@@ -281,10 +334,18 @@ class CareItem:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Done:
-    """One care item done at a check. A filter's own care has no medium."""
+    """One care item done at a check: the filter's own care, a medium's (media_id) or a fitting's (fitting_id)."""
 
     care: Care
     media_id: str | None = None
+    fitting_id: str | None = None
+
+    def to_json(self) -> Record:
+        """Serialise for the log. fitting_id is left out for the filter's and media's care, as before fittings."""
+        record: Record = {"care": self.care.value, "media_id": self.media_id}
+        if self.fitting_id is not None:
+            record["fitting_id"] = self.fitting_id
+        return record
 
 
 def care_items(filter_: Filter, today: date, *, cycling: bool) -> list[CareItem]:
@@ -293,6 +354,7 @@ def care_items(filter_: Filter, today: date, *, cycling: bool) -> list[CareItem]
         _item(
             filter_,
             media_id=None,
+            fitting_id=None,
             name=filter_.name,
             care=care,
             interval=interval,
@@ -314,6 +376,7 @@ def care_items(filter_: Filter, today: date, *, cycling: bool) -> list[CareItem]
                 _item(
                     filter_,
                     media_id=media.id,
+                    fitting_id=None,
                     name=media.name,
                     care=Care.CLEAN,
                     interval=media.clean,
@@ -328,6 +391,7 @@ def care_items(filter_: Filter, today: date, *, cycling: bool) -> list[CareItem]
                 _item(
                     filter_,
                     media_id=media.id,
+                    fitting_id=None,
                     name=media.name,
                     care=Care.REPLACE,
                     interval=media.replace,
@@ -336,6 +400,21 @@ def care_items(filter_: Filter, today: date, *, cycling: bool) -> list[CareItem]
                     held=held,
                 )
             )
+    items.extend(
+        _item(
+            filter_,
+            media_id=None,
+            fitting_id=fitting.id,
+            name=fitting.name,
+            care=Care.CLEAN,
+            interval=fitting.clean,
+            last=_latest(fitting.cleaned, filter_.set_up),
+            today=today,
+            held=False,
+        )
+        for fitting in filter_.fittings
+        if fitting.clean is not None
+    )
     return sorted(items, key=lambda item: item.due_on)
 
 
@@ -373,7 +452,7 @@ def care_tasks(filters: Iterable[Filter], last: date, *, cycling: bool) -> list[
         for day in sorted({item.due_on for item in items if item.due_on <= last}):
             due = [item for item in items if item.due_on == day]
             text = TASK_SEPARATOR.join(item.text for item in due)
-            if any(item.media_id is not None for item in due):
+            if any(item.media_id is not None or item.fitting_id is not None for item in due):
                 text = f"{filter_.name}: {text}"
             tasks.append(Task(id=care_task_id(filter_.id, day), day=day, slot=Slot.TASK, text=text))
     return tasks
@@ -383,6 +462,9 @@ def record_check(filter_: Filter, day: date, done: Iterable[Done], flow: Flow | 
     """The filter after a check on a day: the care done moves its last date, and the flow is kept."""
     changed = filter_
     for item in done:
+        if item.fitting_id is not None:
+            changed = _fitting_cleaned(changed, item.fitting_id, item, day)
+            continue
         if item.media_id is None:
             if item.care not in FILTER_CARE:
                 raise InvalidInputError(f"{item.care.value} needs a media_id")
@@ -398,6 +480,16 @@ def record_check(filter_: Filter, day: date, done: Iterable[Done], flow: Flow | 
     return changed
 
 
+def _fitting_cleaned(filter_: Filter, fitting_id: str, item: Done, day: date) -> Filter:
+    """The filter with one fitting cleaned on a day."""
+    if item.media_id is not None:
+        raise InvalidInputError("Give a media_id or a fitting_id, not both")
+    if item.care is not Care.CLEAN:
+        raise InvalidInputError(f"A fitting is cleaned, not given {item.care.value}")
+    fitting = replace(filter_.fitting(fitting_id), cleaned=day)
+    return replace(filter_, fittings=tuple(fitting if old.id == fitting.id else old for old in filter_.fittings))
+
+
 def disturbed(filter_: Filter) -> date | None:
     """The last day the bacteria were disturbed: a service, or biological media cleaned or replaced."""
     days = [filter_.serviced]
@@ -409,7 +501,7 @@ def disturbed(filter_: Filter) -> date | None:
 
 
 def media_id_for(name: str, taken: Iterable[str]) -> str:
-    """A short id from a medium's name, unique within its filter."""
+    """A short id from a medium's or fitting's name, unique within its filter."""
     base = _SLUG.sub("_", name.lower()).strip("_") or "media"
     used = set(taken)
     candidate = base
@@ -422,19 +514,23 @@ def media_id_for(name: str, taken: Iterable[str]) -> str:
 
 def check_summary(filter_: Filter, done: Iterable[Done], flow: Flow | None) -> str:
     """The log line for a check, such as AquaManta EFX 400: Clean Sponge, flow weaker."""
-    parts = [
-        f"{CARE_VERBS[item.care]} {filter_.name if item.media_id is None else filter_.medium(item.media_id).name}"
-        for item in done
-    ]
+    parts = [f"{CARE_VERBS[item.care]} {_done_name(filter_, item)}" for item in done]
     if flow is not None:
         parts.append(f"flow {flow.value}")
     return f"{filter_.name}: {', '.join(parts) or 'checked'}"
+
+
+def _done_name(filter_: Filter, item: Done) -> str:
+    if item.fitting_id is not None:
+        return filter_.fitting(item.fitting_id).name
+    return filter_.name if item.media_id is None else filter_.medium(item.media_id).name
 
 
 def _item(
     filter_: Filter,
     *,
     media_id: str | None,
+    fitting_id: str | None,
     name: str,
     care: Care,
     interval: Interval,
@@ -455,6 +551,7 @@ def _item(
         filter_id=filter_.id,
         filter_name=filter_.name,
         media_id=media_id,
+        fitting_id=fitting_id,
         name=name,
         care=care,
         interval=interval,

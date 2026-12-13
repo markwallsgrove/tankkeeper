@@ -15,7 +15,7 @@ import type {
   RecordRequest,
 } from "../src/types";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
-import { efx, filterInfo } from "./filter-fixture";
+import { efx, efxWithSprayBar, filterInfo } from "./filter-fixture";
 
 const status = {
   status: "watch",
@@ -672,6 +672,15 @@ describe("tk-overview", () => {
     );
 
     expect(text(find(element, "#filters .summary dd"))).toBe("2 jobs · Thu 24 Dec");
+  });
+
+  it("keys a fitting's job by its fitting and names it", async () => {
+    const element = await view(
+      connection().on("get_filter", { ...filterInfo, filters: [efxWithSprayBar] }),
+    );
+
+    const job = find(element, "#filters [data-filter=efx] li[data-care='clean::spray_bar']");
+    expect(text(job)).toContain("Clean Spray bar");
   });
 
   it("says when a filter has no care set", async () => {
