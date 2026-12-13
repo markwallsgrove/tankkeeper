@@ -354,6 +354,7 @@
     "optional": [
       "evidence",
       "filter_id",
+      "fittings",
       "flow",
       "flow_lph",
       "inspect",

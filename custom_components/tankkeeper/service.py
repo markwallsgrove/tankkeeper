@@ -760,7 +760,7 @@ class TankkeeperService:
         if care is not None and filter_ is not None and status is TaskStatus.COMPLETE:
             due = care_due_on(filter_, care[1], cycling=self.cycling())
             if due:
-                done = [Done(care=item.care, media_id=item.media_id) for item in due]
+                done = [Done(care=item.care, media_id=item.media_id, fitting_id=item.fitting_id) for item in due]
                 now = self._clock()
                 return await self.async_record_filter_check(
                     filter_.id,
@@ -801,7 +801,7 @@ class TankkeeperService:
             "time": moment,
             "filter_id": current.id,
             "filter": current.name,
-            "done": [{"care": item.care.value, "media_id": item.media_id} for item in done],
+            "done": [item.to_json() for item in done],
             "flow": None if flow is None else flow.value,
             "summary": summary,
             "notes": notes,

@@ -50,6 +50,7 @@ from .filters import (
     Done,
     Filter,
     FilterType,
+    Fitting,
     Flow,
     Interval,
     Media,
@@ -332,6 +333,12 @@ MEDIA_FIELDS: dict[p.Marker, object] = {
     p.Optional("cleaned", description="ISO date it was last cleaned"): p.Maybe(NON_EMPTY),
     p.Optional("replaced", description="ISO date it was last replaced or put in"): p.Maybe(NON_EMPTY),
 }
+FITTING_FIELDS: dict[p.Marker, object] = {
+    p.Optional("id", description="Keep it to change a fitting; leave it out for a new one"): NON_EMPTY,
+    p.Required("name", description="Such as Spray bar, Intake strainer or Hoses"): NON_EMPTY,
+    p.Optional("clean", description="When to clean it, or null for never"): INTERVAL,
+    p.Optional("cleaned", description="ISO date it was last cleaned"): p.Maybe(NON_EMPTY),
+}
 FILTER_FIELDS: dict[p.Marker, object] = {
     p.Optional("name", description="Make and model, such as AquaManta EFX 400"): NON_EMPTY,
     p.Optional("type"): p.In(list(FilterType)),
@@ -343,6 +350,9 @@ FILTER_FIELDS: dict[p.Marker, object] = {
     p.Optional("serviced", description="ISO date it was last serviced"): p.Maybe(NON_EMPTY),
     p.Optional("flow", description="How the flow looked last"): p.Maybe(p.In(list(Flow))),
     p.Optional("media", description="Every medium, in order. Replaces the list"): [MEDIA_FIELDS],
+    p.Optional("fittings", description="Every part outside the canister, such as the spray bar. Replaces the list"): [
+        FITTING_FIELDS
+    ],
     p.Optional("notes"): str,
 }
 
@@ -1358,7 +1368,11 @@ async def record_filter_check(service: TankkeeperService, data: Record, actor: A
     moment = _time_or_now(data)
     day = dt_util.as_local(_moment(moment)).date()
     done = [
-        Done(care=Care(_str(item, "care")), media_id=_optional_str(item, "media_id"))
+        Done(
+            care=Care(_str(item, "care")),
+            media_id=_optional_str(item, "media_id"),
+            fitting_id=_optional_str(item, "fitting_id"),
+        )
         for item in cast(list[Record], data.get("done", []))
     ]
     flow_value = _optional_str(data, "flow")
@@ -1399,6 +1413,9 @@ def _filter_with(current: Filter, data: Record) -> Filter:
     media = current.media
     if "media" in data:
         media = _media_with(current.media, cast(list[Record], data["media"]))
+    fittings = current.fittings
+    if "fittings" in data:
+        fittings = _fittings_with(current.fittings, cast(list[Record], data["fittings"]))
     return replace(
         current,
         name=_optional_str(data, "name") or current.name,
@@ -1411,6 +1428,7 @@ def _filter_with(current: Filter, data: Record) -> Filter:
         serviced=_optional_day(data, "serviced") if "serviced" in data else current.serviced,
         flow=None if flow is None else Flow(flow),
         media=media,
+        fittings=fittings,
         notes=_str(data, "notes") if "notes" in data else current.notes,
     )
 
@@ -1437,6 +1455,28 @@ def _media_with(current: tuple[Media, ...], items: list[Record]) -> tuple[Media,
                 replace=_interval(item["replace"]) if "replace" in item else base.replace,
                 cleaned=_optional_day(item, "cleaned") if "cleaned" in item else base.cleaned,
                 replaced=_optional_day(item, "replaced") if "replaced" in item else base.replaced,
+            )
+        )
+    return tuple(result)
+
+
+def _fittings_with(current: tuple[Fitting, ...], items: list[Record]) -> tuple[Fitting, ...]:
+    """The fittings list from set_filter. A given id keeps that fitting and changes the fields given."""
+    known = {fitting.id: fitting for fitting in current}
+    result: list[Fitting] = []
+    for item in items:
+        fitting_id = _optional_str(item, "id")
+        if fitting_id is not None and fitting_id not in known:
+            raise InvalidInputError(f"No fitting {fitting_id}. Leave the id out to add one")
+        name = _str(item, "name")
+        old = known.get(fitting_id) if fitting_id is not None else None
+        base = old or Fitting(id=media_id_for(name, [*known, *(fitting.id for fitting in result)]), name=name)
+        result.append(
+            replace(
+                base,
+                name=name,
+                clean=_interval(item["clean"]) if "clean" in item else base.clean,
+                cleaned=_optional_day(item, "cleaned") if "cleaned" in item else base.cleaned,
             )
         )
     return tuple(result)
@@ -2949,9 +2989,10 @@ SPECS: tuple[Spec, ...] = (
         title="Get the filters",
         annotations=READ,
         handler=get_filter,
-        description="The tank's filters, their media, and each care item: inspect and service for the filter, "
-        "clean and replace for a medium. Each item has the day it was last done, due_on (watch), late_on (act) "
-        "and due: ok, due, late or held (biological media is not cleaned while the tank cycles).",
+        description="The tank's filters, their media and fittings, and each care item: inspect and service for "
+        "the filter, clean and replace for a medium, clean for a fitting (spray bar, intake, hoses). Each item "
+        "has the day it was last done, due_on (watch), late_on (act) and due: ok, due, late or held "
+        "(biological media is not cleaned while the tank cycles).",
         schema={p.Optional("filter_id", description="One filter. Defaults to every filter"): NON_EMPTY},
     ),
     Spec(
@@ -2961,8 +3002,9 @@ SPECS: tuple[Spec, ...] = (
         handler=set_filter,
         description="Propose adding, updating or removing a filter. A tank has zero to many filters. add needs "
         "name and type. Each care trigger is an interval: watch_days after it was last done it is due, act_days "
-        "after it is late; null means never. Put the maker's advice in the interval's note. media replaces the "
-        "whole list: give each medium's id to keep it. Dates count from set_up until care is recorded. Returns a "
+        "after it is late; null means never. Put the maker's advice in the interval's note. media and fittings each "
+        "replace the whole list: give each one's id to keep it. A canister's fittings are often a spray bar or "
+        "outlet and an intake strainer. Dates count from set_up until care is recorded. Returns a "
         "confirm code; nothing changes until tankkeeper__apply_change.",
         schema={
             p.Required("action"): p.In(FILTER_ACTIONS),
@@ -2978,12 +3020,16 @@ SPECS: tuple[Spec, ...] = (
         annotations=RECORD,
         handler=record_filter_check,
         description="Record what the owner did to a filter, straight away: inspect or service the filter "
-        "(no media_id), clean or replace a medium (with its media_id), and how the flow looked. It moves the "
-        "dates the care is next due and adds a log entry.",
+        "(no media_id), clean or replace a medium (with its media_id), clean a fitting (with its fitting_id), "
+        "and how the flow looked. It moves the dates the care is next due and adds a log entry.",
         schema={
             p.Required("filter_id"): NON_EMPTY,
             p.Optional("done", default=list): [
-                {p.Required("care"): p.In(list(Care)), p.Optional("media_id"): p.Maybe(NON_EMPTY)}
+                {
+                    p.Required("care"): p.In(list(Care)),
+                    p.Optional("media_id"): p.Maybe(NON_EMPTY),
+                    p.Optional("fitting_id"): p.Maybe(NON_EMPTY),
+                }
             ],
             p.Optional("flow"): p.In(list(Flow)),
             p.Optional("time", description="ISO time of the check. Defaults to now"): NON_EMPTY,

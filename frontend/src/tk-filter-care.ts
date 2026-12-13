@@ -205,7 +205,7 @@ export class TkFilterCare extends LitElement {
     }
     // A reload hands in a new copy of the same filter: keep the ticks of the jobs it can still take.
     const open = new Set(
-      [...jobs.filter, ...jobs.media, ...jobs.unscheduled]
+      [...jobs.filter, ...jobs.fittings, ...jobs.media, ...jobs.unscheduled]
         .filter((job) => job.due !== "held")
         .map((job) => job.key),
     );
@@ -244,6 +244,14 @@ export class TkFilterCare extends LitElement {
         : html`<fieldset class="filter-jobs">
             <legend>The filter</legend>
             ${jobs.filter.map((job) => this.job(job))}
+          </fieldset>`
+    }
+    ${
+      jobs.fittings.length === 0
+        ? nothing
+        : html`<fieldset class="fitting-jobs">
+            <legend>Fittings</legend>
+            ${jobs.fittings.map((job) => this.job(job))}
           </fieldset>`
     }
     ${

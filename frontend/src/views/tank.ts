@@ -22,8 +22,12 @@ import {
   FILTER_FIELDS,
   MEDIA_FIELDS,
   dueText,
+  FITTING_FIELDS,
   filterArgs,
   filterValues,
+  fittingArg,
+  fittingFrom,
+  fittingValues,
   intervalText,
   mediaArg,
   mediaFrom,
@@ -42,6 +46,7 @@ import type {
   CameraInfo,
   ClaudeSettings,
   Field,
+  FilterFitting,
   FilterInfo,
   FilterMedia,
   Light,
@@ -977,6 +982,35 @@ export class TkTank extends TkView {
     return this.setFilter({ action: "update", filter_id: filter.id, media });
   }
 
+  /** Change a filter's fittings: set_filter takes the whole list. */
+  private setFittings(filter: TankFilter, fittings: Values[]): Promise<boolean> {
+    return this.setFilter({ action: "update", filter_id: filter.id, fittings });
+  }
+
+  private fittingMenu(filter: TankFilter, fitting: FilterFitting): MenuItem[] {
+    return [
+      {
+        icon: PENCIL,
+        label: "Edit",
+        className: "edit-fitting",
+        onClick: () => {
+          this.openDialog(`edit-fitting:${filter.id}:${fitting.id}`);
+        },
+      },
+      {
+        icon: DELETE,
+        label: "Remove",
+        className: "remove-fitting",
+        confirm: `Remove ${fitting.name} from ${filter.name}?`,
+        onClick: () =>
+          void this.setFittings(
+            filter,
+            filter.fittings.filter((other) => other.id !== fitting.id).map(fittingArg),
+          ),
+      },
+    ];
+  }
+
   private mediaMenu(filter: TankFilter, media: FilterMedia, index: number): MenuItem[] {
     const others = filter.media.filter((other) => other.id !== media.id).map(mediaArg);
     const items: MenuItem[] = [
@@ -1031,6 +1065,14 @@ export class TkTank extends TkView {
         },
       },
       {
+        icon: PLUS,
+        label: "Add a fitting",
+        className: "add-fitting",
+        onClick: () => {
+          this.openDialog(`add-fitting:${filter.id}`);
+        },
+      },
+      {
         icon: HISTORY,
         label: "History",
         className: "history",
@@ -1049,7 +1091,7 @@ export class TkTank extends TkView {
   }
 
   private renderFilter(filter: TankFilter): TemplateResult {
-    const own = filter.care.filter((item) => item.media_id === null);
+    const own = filter.care.filter((item) => item.media_id === null && item.fitting_id === null);
     const about = [
       filter.type.replace("_", " "),
       filter.flow_lph === null ? "" : `${String(filter.flow_lph)} L/h`,
@@ -1105,6 +1147,29 @@ export class TkTank extends TkView {
               </table>
             </div>`
       }
+      ${
+        filter.fittings.length === 0
+          ? nothing
+          : html`<div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Fittings</th>
+                    <th>Clean</th>
+                    <th>Next</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${repeat(
+                    filter.fittings,
+                    (fitting) => fitting.id,
+                    (fitting) => this.fittingRow(filter, fitting),
+                  )}
+                </tbody>
+              </table>
+            </div>`
+      }
       ${this.historyPanel("filters", filter.id)}
       ${this.careDialog({
         key: `care:${filter.id}`,
@@ -1134,7 +1199,45 @@ export class TkTank extends TkView {
         submitIcon: PLUS,
         save: (values) => this.setMedia(filter, [...filter.media.map(mediaArg), mediaFrom(values)]),
       })}
+      ${this.formDialog({
+        key: `add-fitting:${filter.id}`,
+        className: "add-fitting",
+        heading: `Add a fitting to ${filter.name}`,
+        fields: FITTING_FIELDS,
+        submitLabel: "Add",
+        submitIcon: PLUS,
+        save: (values) =>
+          this.setFittings(filter, [...filter.fittings.map(fittingArg), fittingFrom(values)]),
+      })}
     </div>`;
+  }
+
+  private fittingRow(filter: TankFilter, fitting: FilterFitting): TemplateResult {
+    const next = filter.care.find((item) => item.fitting_id === fitting.id);
+    return html`<tr data-fitting=${fitting.id}>
+      <td>${fitting.name}</td>
+      <td>${intervalText(fitting.clean)}</td>
+      <td class=${next?.due ?? ""}>${next === undefined ? "" : dueText(next)}</td>
+      <td class="menu">
+        <tk-menu .items=${this.fittingMenu(filter, fitting)} ?disabled=${this.busy}></tk-menu>
+        ${this.formDialog({
+          key: `edit-fitting:${filter.id}:${fitting.id}`,
+          className: "edit-fitting",
+          heading: `Edit ${fitting.name}`,
+          fields: FITTING_FIELDS,
+          values: fittingValues(fitting),
+          save: (values) =>
+            Object.keys(values).length === 0
+              ? Promise.resolve(true)
+              : this.setFittings(
+                  filter,
+                  filter.fittings.map((other) =>
+                    other.id === fitting.id ? fittingFrom(values, fitting) : fittingArg(other),
+                  ),
+                ),
+        })}
+      </td>
+    </tr>`;
   }
 
   private mediaRow(filter: TankFilter, media: FilterMedia, index: number): TemplateResult {
@@ -1187,8 +1290,8 @@ export class TkTank extends TkView {
               ${add}
             </div>`
           : html`<p class="muted">
-                Empty days take a general suggestion for the kind of media. Change them to match the
-                maker's
+                Empty days take a general suggestion for the kind of media or fitting. Change them
+                to match the maker's
                 manual.${cycling ? " Biological media is left alone while the tank cycles." : ""}
               </p>
               ${repeat(

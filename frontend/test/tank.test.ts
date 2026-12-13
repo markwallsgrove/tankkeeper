@@ -5,7 +5,7 @@ import "../src/views/tank";
 import type { TkTank } from "../src/views/tank";
 import type { CameraInfo, ClaudeSettings, Light } from "../src/types";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
-import { efx, filterInfo } from "./filter-fixture";
+import { efx, efxWithSprayBar, filterInfo } from "./filter-fixture";
 
 const tank = {
   tank: {
@@ -768,6 +768,13 @@ describe("tk-tank filters", () => {
       type: "canister",
       inspect: { watch_days: 7, act_days: 14, note: expect.any(String) as string },
       service: { watch_days: 28, act_days: 56, note: expect.any(String) as string },
+      fittings: [
+        {
+          name: "Spray bar",
+          clean: { watch_days: 28, act_days: 42, note: expect.any(String) as string },
+          cleaned: null,
+        },
+      ],
     });
   });
 
@@ -874,6 +881,55 @@ describe("tk-tank filters", () => {
 
     await pick(element, "tr[data-media=sponge]", "remove-media");
     expect(ids()).toEqual(["carbon"]);
+  });
+
+  it("shows fittings and adds, edits and removes them, sending the whole list", async () => {
+    const conn = connection().on("get_filter", { ...filterInfo, filters: [efxWithSprayBar] });
+    const element = await view(conn);
+    await open(element, "filters");
+    const sent = (): { id?: string; name: string; clean: unknown; cleaned: unknown }[] =>
+      (
+        conn.last("set_filter").args as {
+          fittings: { id?: string; name: string; clean: unknown; cleaned: unknown }[];
+        }
+      ).fittings;
+
+    expect(
+      findAll(find(element, "tr[data-fitting=spray_bar]"), "td").map(text).slice(0, 3),
+    ).toEqual(["Spray bar", "every 28 to 42 days", "Due today"]);
+    expect(text(find(element, "[data-filter=efx] li[data-care=service]"))).toContain(
+      "Service EFX 400",
+    );
+    expect(findAll(element, "[data-filter=efx] ul.care li")).toHaveLength(1);
+
+    await pick(element, "[data-filter=efx] .row", "add-fitting");
+    save(element, "tk-form.add-fitting", { name: "Intake strainer" });
+    await settle(element);
+    expect(sent().map((fitting) => fitting.id ?? fitting.name)).toEqual([
+      "spray_bar",
+      "Intake strainer",
+    ]);
+    expect(sent()[1]?.clean).toMatchObject({ watch_days: 28, act_days: 42 });
+
+    await pick(element, "tr[data-fitting=spray_bar]", "edit-fitting");
+    save(element, "tk-form.edit-fitting", { cleaned: "2026-12-13" });
+    await settle(element);
+    expect(sent()[0]?.cleaned).toBe("2026-12-13");
+
+    await pick(element, "tr[data-fitting=spray_bar]", "remove-fitting");
+    expect(sent()).toEqual([]);
+  });
+
+  it("saves nothing when a fitting's form changes nothing", async () => {
+    const conn = connection().on("get_filter", { ...filterInfo, filters: [efxWithSprayBar] });
+    const element = await view(conn);
+    await open(element, "filters");
+
+    await pick(element, "tr[data-fitting=spray_bar]", "edit-fitting");
+    save(element, "tk-form.edit-fitting", {});
+    await settle(element);
+
+    expect(conn.types()).not.toContain("tankkeeper/set_filter");
   });
 
   it("shows a filter's history", async () => {

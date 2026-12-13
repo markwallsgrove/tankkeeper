@@ -18,6 +18,7 @@ import {
 } from "../charts";
 import { renderCheckInPanel, renderWhyPanel, statusCardStyles } from "../status-card";
 import {
+  careKey,
   careLabel,
   careTaskFilter,
   daysLeft,
@@ -978,7 +979,7 @@ export class TkOverview extends TkView {
               : html`<ul class="jobs">
                   ${rows.map(
                     (item) =>
-                      html`<li data-care="${item.care}:${item.media_id ?? ""}">
+                      html`<li data-care=${careKey(item)}>
                         <span>${careLabel(item)}</span>
                         <span class="bar ${item.due}"
                           >${
@@ -1223,7 +1224,7 @@ function summary(filter: TankFilter, rows: CareItem[], today: string): [string, 
         : `${String(week.length)} ${week.length === 1 ? "job" : "jobs"} · ${dayName(first.due_on, today)}`,
     ],
   ];
-  const service = filter.care.find((item) => item.media_id === null && item.care === "service");
+  const service = filter.care.find((item) => item.care === "service");
   if (service !== undefined) lines.push(["Next service", dayName(service.due_on, today)]);
   const held = new Set(
     filter.care

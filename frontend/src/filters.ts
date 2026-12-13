@@ -5,6 +5,7 @@ import type {
   CareItem,
   CareKind,
   Field,
+  FilterFitting,
   FilterMedia,
   TankFilter,
   Values,
@@ -16,7 +17,7 @@ export const FLOWS = ["normal", "weaker", "weak"];
 
 const SUGGESTED = "A general suggestion. Change it to match the maker's manual.";
 
-/** Days a new filter or medium gets when its form leaves them empty. */
+/** Days a new filter, medium or fitting gets when its form leaves them empty. */
 export const SUGGESTIONS: Record<string, Partial<Record<CareKind, CareInterval>>> = {
   filter: {
     inspect: { watch_days: 7, act_days: 14, note: SUGGESTED },
@@ -26,7 +27,11 @@ export const SUGGESTIONS: Record<string, Partial<Record<CareKind, CareInterval>>
   chemical: { replace: { watch_days: 28, act_days: 42, note: SUGGESTED } },
   biological: { clean: { watch_days: 56, act_days: 84, note: SUGGESTED } },
   other: {},
+  fitting: { clean: { watch_days: 28, act_days: 42, note: SUGGESTED } },
 };
+
+/** A new canister's service note: the intake strainer clogs too, and the inspect only sees the outlet. */
+const CANISTER_SERVICE = `${SUGGESTED} Clean the intake strainer too.`;
 
 export const FILTER_FIELDS: Field[] = [
   { name: "name", label: "Make and model", type: "text", required: true },
@@ -49,6 +54,13 @@ export const MEDIA_FIELDS: Field[] = [
   { name: "replace_act", label: "Replace, late after (days)", type: "number", step: "1" },
   { name: "cleaned", label: "Last cleaned", type: "date" },
   { name: "replaced", label: "Last replaced or put in", type: "date" },
+];
+
+export const FITTING_FIELDS: Field[] = [
+  { name: "name", label: "Name", type: "text", required: true },
+  { name: "clean_watch", label: "Clean, due after (days)", type: "number", step: "1" },
+  { name: "clean_act", label: "Clean, late after (days)", type: "number", step: "1" },
+  { name: "cleaned", label: "Last cleaned", type: "date" },
 ];
 
 /** "every 14 to 28 days", or "never" without an interval. */
@@ -143,6 +155,34 @@ export function mediaFrom(values: Values, current?: FilterMedia): Values {
   };
 }
 
+/** A fitting as set_filter takes it. */
+export function fittingArg(fitting: FilterFitting): Values {
+  return { id: fitting.id, name: fitting.name, clean: fitting.clean, cleaned: fitting.cleaned };
+}
+
+/** A fitting's form values: its fields with the clean interval as two numbers. */
+export function fittingValues(fitting: FilterFitting): Values {
+  return { ...fittingArg(fitting), ...intervalValues("clean", fitting.clean) };
+}
+
+/** The fitting from its form, changed or new. A new fitting gets the suggested clean. */
+export function fittingFrom(values: Values, current?: FilterFitting): Values {
+  const cleaned = "cleaned" in values ? values.cleaned : current?.cleaned;
+  const clean = intervalFrom(values, "clean", current?.clean ?? null);
+  return {
+    ...(current === undefined ? {} : { id: current.id }),
+    name: text(values.name, current?.name ?? ""),
+    // Both fields emptied clears the schedule, so only undefined (untouched) falls back.
+    clean:
+      clean !== undefined
+        ? clean
+        : current === undefined
+          ? (SUGGESTIONS.fitting?.clean ?? null)
+          : current.clean,
+    cleaned: typeof cleaned === "string" && cleaned !== "" ? cleaned : null,
+  };
+}
+
 /** A filter's form values. */
 export function filterValues(filter: TankFilter): Values {
   return {
@@ -156,7 +196,10 @@ export function filterValues(filter: TankFilter): Values {
   };
 }
 
-/** set_filter arguments from a filter form. A new filter gets the suggested inspect and service days. */
+/**
+ * set_filter arguments from a filter form. A new filter gets the suggested inspect and service days,
+ * and a new canister a spray bar to clean.
+ */
 export function filterArgs(values: Values, current?: TankFilter): Values {
   const args: Values = {};
   for (const name of ["name", "type", "set_up", "notes"]) {
@@ -169,10 +212,18 @@ export function filterArgs(values: Values, current?: TankFilter): Values {
     else if (current === undefined) args[care] = SUGGESTIONS.filter?.[care] ?? null;
   }
   if (args.set_up === "") delete args.set_up;
+  if (current === undefined && args.type === "canister") {
+    const service = args.service as CareInterval | null;
+    if (service?.note === SUGGESTED) args.service = { ...service, note: CANISTER_SERVICE };
+    args.fittings = [fittingFrom({ name: "Spray bar" })];
+  }
   return args;
 }
 
-/** A job in the filter care form, keyed as record_filter_check's care and media id: "clean:sponge", "service:". */
+/**
+ * A job in the filter care form, keyed as record_filter_check's care, media id and fitting id:
+ * "clean:sponge", "service:", "clean::spray_bar".
+ */
 export interface CareJob {
   key: string;
   label: string;
@@ -183,9 +234,10 @@ export interface CareJob {
   mechanical: boolean;
 }
 
-/** The form's jobs: the filter's own, the media's in flow order, then media jobs with no schedule. */
+/** The form's jobs: the filter's own, the fittings', the media's in flow order, then jobs with no schedule. */
 export interface CareJobs {
   filter: CareJob[];
+  fittings: CareJob[];
   media: CareJob[];
   unscheduled: CareJob[];
 }
@@ -203,13 +255,18 @@ const DONE_VERBS: Record<CareKind, string> = {
   replace: "Replaced",
 };
 
-function jobKey(care: CareKind, mediaId: string | null): string {
-  return `${care}:${mediaId ?? ""}`;
+function jobKey(care: CareKind, mediaId: string | null, fittingId: string | null = null): string {
+  return fittingId === null ? `${care}:${mediaId ?? ""}` : `${care}::${fittingId}`;
+}
+
+/** A care item's job key, as the care form keys it. */
+export function careKey(item: CareItem): string {
+  return jobKey(item.care, item.media_id, item.fitting_id);
 }
 
 function scheduled(item: CareItem, label: string, mechanical: boolean): CareJob {
   return {
-    key: jobKey(item.care, item.media_id),
+    key: careKey(item),
     label,
     when: dueChip(item),
     due: item.due,
@@ -219,13 +276,25 @@ function scheduled(item: CareItem, label: string, mechanical: boolean): CareJob 
 
 /** Each job the filter care form offers. Filter jobs show only when they have a schedule. */
 export function careJobs(filter: TankFilter): CareJobs {
-  const find = (care: CareKind, mediaId: string | null): CareItem | undefined =>
-    filter.care.find((item) => item.care === care && item.media_id === mediaId);
-  const jobs: CareJobs = { filter: [], media: [], unscheduled: [] };
+  const find = (care: CareKind, mediaId: string | null, fittingId: string | null = null) =>
+    filter.care.find(
+      (item) => item.care === care && item.media_id === mediaId && item.fitting_id === fittingId,
+    );
+  const jobs: CareJobs = { filter: [], fittings: [], media: [], unscheduled: [] };
   for (const care of ["inspect", "service"] as const) {
     const item = find(care, null);
     if (item !== undefined)
       jobs.filter.push(scheduled(item, `${DONE_VERBS[care]} the filter`, false));
+  }
+  for (const fitting of filter.fittings) {
+    const label = `${DONE_VERBS.clean} ${fitting.name}`;
+    const item = find("clean", null, fitting.id);
+    if (item === undefined) {
+      const key = jobKey("clean", null, fitting.id);
+      jobs.unscheduled.push({ key, label, when: "", due: "unscheduled", mechanical: false });
+    } else {
+      jobs.fittings.push(scheduled(item, label, false));
+    }
   }
   for (const media of filter.media) {
     for (const care of ["clean", "replace"] as const) {
@@ -245,14 +314,16 @@ export function careJobs(filter: TankFilter): CareJobs {
 
 /** The jobs to tick when the form opens: the ones due or late. */
 export function dueKeys(jobs: CareJobs): string[] {
-  return [...jobs.filter, ...jobs.media]
+  return [...jobs.filter, ...jobs.fittings, ...jobs.media]
     .filter((job) => job.due === "due" || job.due === "late")
     .map((job) => job.key);
 }
 
 /** Quick picks for the usual visits, each left out when it ticks nothing new. */
 export function carePresets(jobs: CareJobs): CarePreset[] {
-  const open = [...jobs.filter, ...jobs.media].filter((job) => job.due !== "held");
+  const open = [...jobs.filter, ...jobs.fittings, ...jobs.media].filter(
+    (job) => job.due !== "held",
+  );
   const inspect = open.filter((job) => job.key === jobKey("inspect", null)).map((job) => job.key);
   const presets: CarePreset[] = [
     { label: "Inspect only", keys: inspect },
@@ -279,7 +350,8 @@ export function careArgs(
   notes: string,
 ): Values {
   const done = keys.map((key) => {
-    const [care = "", mediaId = ""] = key.split(":");
+    const [care = "", mediaId = "", fittingId = ""] = key.split(":");
+    if (fittingId !== "") return { care, fitting_id: fittingId };
     return mediaId === "" ? { care } : { care, media_id: mediaId };
   });
   const args: Values = { filter_id: filter.id, done };
@@ -422,8 +494,8 @@ export function dueWhen(item: CareItem, today: string): string {
   return `${due} · ${left < 0 ? "since " : ""}${dayName(item.due_on, today)}`;
 }
 
-/** The job in its filter's card: "Clean Black sponge" for a medium, "Service the filter" for the filter. */
+/** The job in its filter's card: "Clean Black sponge" for a medium or fitting, "Service the filter" for the filter. */
 export function careLabel(item: CareItem): string {
-  if (item.media_id !== null) return item.text;
+  if (item.media_id !== null || item.fitting_id !== null) return item.text;
   return `${item.care.charAt(0).toUpperCase()}${item.care.slice(1)} the filter`;
 }

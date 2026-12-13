@@ -358,3 +358,60 @@ async def test_completing_a_care_task_early_records_the_care_today(call: Caller,
     service: TankkeeperService = loaded_entry.runtime_data
     assert service.task(task_id).status.value == "complete"
     assert dict_of(list_of(_record(loaded_entry, filter_id)["media"])[2])["cleaned"] == "2026-12-19"
+
+
+SPRAY_BAR: JsonValueType = {"name": "Spray bar", "clean": {"watch_days": 28, "act_days": 42}}
+
+
+async def test_fittings_are_kept_by_id_and_cleaned_at_a_check(call: Caller, loaded_entry: MockConfigEntry) -> None:
+    filter_id = await _add(call, fittings=[SPRAY_BAR])
+    assert _care(await call.ok("get_filter", filter_id=filter_id))["Clean Spray bar"] == "due"
+
+    await call.ok("record_filter_check", filter_id=filter_id, done=[{"care": "clean", "fitting_id": "spray_bar"}])
+    await apply(
+        call,
+        await call.ok(
+            "set_filter",
+            action="update",
+            filter_id=filter_id,
+            reason="Add the intake",
+            fittings=[{"id": "spray_bar", "name": "Spray bar"}, {"name": "Intake strainer", "cleaned": "2026-12-01"}],
+        ),
+    )
+
+    fittings = [dict_of(item) for item in list_of(_record(loaded_entry, filter_id)["fittings"])]
+    assert [(item["id"], item["cleaned"]) for item in fittings] == [
+        ("spray_bar", "2026-12-19"),
+        ("intake_strainer", "2026-12-01"),
+    ]
+    assert dict_of(fittings[0]["clean"])["act_days"] == 42
+    assert fittings[1]["clean"] is None
+    service: TankkeeperService = loaded_entry.runtime_data
+    [entry] = [entry for entry in service.records(Collection.LOG).values() if entry["kind"] == "filter"]
+    assert entry["done"] == [{"care": "clean", "media_id": None, "fitting_id": "spray_bar"}]
+    assert entry["summary"] == "AquaManta EFX 400: Clean Spray bar"
+
+
+async def test_an_unknown_fitting_is_refused(call: Caller) -> None:
+    filter_id = await _add(call)
+
+    assert (
+        await call.error(
+            "set_filter", action="update", filter_id=filter_id, reason="r", fittings=[{"id": "nope", "name": "X"}]
+        )
+        == "invalid_input"
+    )
+    assert (
+        await call.error("record_filter_check", filter_id=filter_id, done=[{"care": "clean", "fitting_id": "nope"}])
+        == "invalid_input"
+    )
+
+
+async def test_completing_a_care_task_cleans_its_fittings(call: Caller, loaded_entry: MockConfigEntry) -> None:
+    filter_id = await _add(call, fittings=[SPRAY_BAR])
+    task_id = f"care-{filter_id}-20261219"
+    assert (await _plan(call))[task_id][0].endswith("Clean Spray bar")
+
+    await call.ok("complete_task", task_id=task_id)
+
+    assert dict_of(list_of(_record(loaded_entry, filter_id)["fittings"])[0])["cleaned"] == "2026-12-19"

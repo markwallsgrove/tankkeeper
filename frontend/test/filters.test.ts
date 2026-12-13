@@ -5,6 +5,7 @@ import {
   SUGGESTIONS,
   careArgs,
   careJobs,
+  careKey,
   careLabel,
   carePresets,
   daysLeft,
@@ -15,6 +16,9 @@ import {
   filterArgs,
   filterForTask,
   filterValues,
+  fittingArg,
+  fittingFrom,
+  fittingValues,
   intervalFrom,
   intervalText,
   mediaFrom,
@@ -22,8 +26,8 @@ import {
   nextJob,
   used,
 } from "../src/filters";
-import type { CareItem, FilterMedia } from "../src/types";
-import { efx } from "./filter-fixture";
+import type { CareItem, FilterFitting, FilterMedia } from "../src/types";
+import { efx, efxWithSprayBar } from "./filter-fixture";
 
 const [sponge] = efx.media as [FilterMedia, FilterMedia];
 const [late, service] = efx.care as [CareItem, CareItem, CareItem];
@@ -96,12 +100,26 @@ describe("media", () => {
 
 describe("filters", () => {
   it("gives a new filter the suggested inspect and service days", () => {
-    expect(filterArgs({ name: "Fluval", type: "canister", set_up: "" })).toEqual({
+    expect(filterArgs({ name: "Fluval", type: "sump", set_up: "" })).toEqual({
       name: "Fluval",
-      type: "canister",
+      type: "sump",
       inspect: SUGGESTIONS.filter?.inspect,
       service: SUGGESTIONS.filter?.service,
     });
+  });
+
+  it("gives a new canister a spray bar and a service note about the intake strainer", () => {
+    const args = filterArgs({ name: "Fluval", type: "canister" });
+    expect(args.fittings).toEqual([
+      { name: "Spray bar", clean: SUGGESTIONS.fitting?.clean, cleaned: null },
+    ]);
+    expect((args.service as { note: string }).note).toContain("intake strainer");
+    expect(filterArgs({ name: "Fluval", type: "canister", service_watch: 30 }).service).toEqual({
+      watch_days: 30,
+      act_days: 30,
+      note: null,
+    });
+    expect(filterArgs({ type: "canister" }, efx)).toEqual({ type: "canister" });
   });
 
   it("sends only what changed", () => {
@@ -141,6 +159,36 @@ describe("filter care form", () => {
     ]);
   });
 
+  it("lists the fittings between the filter's jobs and the media's", () => {
+    const jobs = careJobs(efxWithSprayBar);
+    expect(jobs.fittings.map((job) => [job.key, job.label, job.due])).toEqual([
+      ["clean::spray_bar", "Cleaned Spray bar", "due"],
+    ]);
+    const [fitting] = efxWithSprayBar.fittings as [FilterFitting];
+    const unscheduled = careJobs({
+      ...efxWithSprayBar,
+      fittings: [{ ...fitting, clean: null }],
+      care: efx.care,
+    });
+    expect(unscheduled.fittings).toEqual([]);
+    expect(unscheduled.unscheduled[0]?.key).toBe("clean::spray_bar");
+  });
+
+  it("ticks a due fitting and leaves it out of the mechanical media pick", () => {
+    const jobs = careJobs(efxWithSprayBar);
+    expect(dueKeys(jobs)).toEqual(["clean::spray_bar", "clean:sponge"]);
+    expect(carePresets(jobs)).toEqual([
+      { label: "Clean mechanical media", keys: ["clean:sponge"] },
+      {
+        label: "Full service",
+        keys: ["service:", "clean::spray_bar", "clean:sponge", "replace:carbon"],
+      },
+    ]);
+    expect(careArgs(efxWithSprayBar, ["clean::spray_bar"], null, "").done).toEqual([
+      { care: "clean", fitting_id: "spray_bar" },
+    ]);
+  });
+
   it("ticks the jobs that are due or late", () => {
     expect(dueKeys(careJobs(efx))).toEqual(["clean:sponge"]);
     expect(dueKeys(careJobs(held))).toEqual(["inspect:", "clean:sponge"]);
@@ -171,23 +219,28 @@ describe("filter care form", () => {
     });
   });
 
-  it("sends back each job it lists, with its care and medium", () => {
-    const jobs = careJobs(efx);
-    const all = [...jobs.filter, ...jobs.media, ...jobs.unscheduled];
+  it("sends back each job it lists, with its care, medium or fitting", () => {
+    const jobs = careJobs(efxWithSprayBar);
+    const all = [...jobs.filter, ...jobs.fittings, ...jobs.media, ...jobs.unscheduled];
     fc.assert(
       fc.property(fc.subarray(all), (picked) => {
         const done = careArgs(
-          efx,
+          efxWithSprayBar,
           picked.map((job) => job.key),
           null,
           "",
         ).done as {
           care: string;
           media_id?: string;
+          fitting_id?: string;
         }[];
-        expect(done.map((item) => `${item.care}:${item.media_id ?? ""}`)).toEqual(
-          picked.map((job) => job.key),
-        );
+        expect(
+          done.map((item) =>
+            item.fitting_id === undefined
+              ? `${item.care}:${item.media_id ?? ""}`
+              : `${item.care}::${item.fitting_id}`,
+          ),
+        ).toEqual(picked.map((job) => job.key));
       }),
     );
   });
@@ -331,5 +384,51 @@ describe("when care is due", () => {
     expect(careLabel(late)).toBe("Clean Black sponge");
     expect(careLabel(service)).toBe("Service the filter");
     expect(careLabel({ ...service, care: "inspect" })).toBe("Inspect the filter");
+  });
+});
+
+describe("fittings", () => {
+  const [fitting] = efxWithSprayBar.fittings as [FilterFitting];
+  const [, , , item] = efxWithSprayBar.care as [CareItem, CareItem, CareItem, CareItem];
+
+  it("round-trips a fitting through its form", () => {
+    expect(fittingArg(fitting)).toEqual({
+      id: "spray_bar",
+      name: "Spray bar",
+      clean: fitting.clean,
+      cleaned: null,
+    });
+    expect(fittingValues(fitting)).toMatchObject({ clean_watch: 28, clean_act: 42 });
+    expect(fittingFrom({}, fitting)).toEqual(fittingArg(fitting));
+  });
+
+  it("changes a fitting's days and date, and clears its schedule", () => {
+    expect(fittingFrom({ clean_act: 56, cleaned: "2026-12-13" }, fitting)).toEqual({
+      id: "spray_bar",
+      name: "Spray bar",
+      clean: { watch_days: 28, act_days: 56, note: null },
+      cleaned: "2026-12-13",
+    });
+    expect(fittingFrom({ clean_watch: null, clean_act: null, cleaned: "" }, fitting)).toMatchObject(
+      {
+        clean: null,
+        cleaned: null,
+      },
+    );
+    expect(fittingFrom({ name: "Hose" }, { ...fitting, clean: null }).clean).toBeNull();
+  });
+
+  it("gives a new fitting the suggested clean", () => {
+    expect(fittingFrom({ name: "Intake strainer" })).toEqual({
+      name: "Intake strainer",
+      clean: SUGGESTIONS.fitting?.clean,
+      cleaned: null,
+    });
+  });
+
+  it("keys and labels a fitting's care", () => {
+    expect(careKey(item)).toBe("clean::spray_bar");
+    expect(careKey(late)).toBe("clean:sponge");
+    expect(careLabel(item)).toBe("Clean Spray bar");
   });
 });

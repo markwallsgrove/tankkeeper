@@ -6,6 +6,7 @@ function care(
   return {
     filter_id: "efx",
     media_id: null,
+    fitting_id: null,
     name: "EFX 400",
     last: "2026-11-21",
     due_on: "2026-12-19",
@@ -48,6 +49,7 @@ export const efx: TankFilter = {
       replaced: null,
     },
   ],
+  fittings: [],
   notes: "Under the cabinet",
   removed: null,
   care: [
@@ -72,6 +74,31 @@ export const efx: TankFilter = {
       days: 20,
       due_on: "2026-12-28",
       due: "ok",
+    }),
+  ],
+};
+
+/** The EFX with a spray bar that is due today. */
+export const efxWithSprayBar: TankFilter = {
+  ...efx,
+  fittings: [
+    {
+      id: "spray_bar",
+      name: "Spray bar",
+      clean: { watch_days: 28, act_days: 42, note: null },
+      cleaned: null,
+    },
+  ],
+  care: [
+    ...efx.care,
+    care({
+      fitting_id: "spray_bar",
+      name: "Spray bar",
+      care: "clean",
+      text: "Clean Spray bar",
+      days: 28,
+      due_on: "2026-12-19",
+      due: "due",
     }),
   ],
 };

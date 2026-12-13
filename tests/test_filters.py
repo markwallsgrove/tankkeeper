@@ -4,6 +4,8 @@ from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import hegel
+from hegel import generators as gs
 import pytest
 
 from custom_components.tankkeeper.domain import InvalidInputError, JsonValue
@@ -13,6 +15,7 @@ from custom_components.tankkeeper.filters import (
     Due,
     Filter,
     FilterType,
+    Fitting,
     Flow,
     Interval,
     Media,
@@ -46,6 +49,7 @@ EFX = Filter(
     service=Interval(watch_days=28, act_days=42, note="Clean the impeller at every service"),
     media=(SPONGE, CARBON, CERAMIC),
 )
+SPRAY_BAR = Fitting(id="spray_bar", name="Spray bar", clean=Interval(watch_days=28, act_days=42))
 
 
 def _items(filter_: Filter, today: date = TODAY, *, cycling: bool = False) -> dict[tuple[str | None, Care], Due]:
@@ -76,6 +80,7 @@ def test_items_come_soonest_due_first_with_dates() -> None:
     assert first.to_json(TODAY) == {
         "filter_id": "efx",
         "media_id": "sponge",
+        "fitting_id": None,
         "name": "Sponge",
         "care": "clean",
         "text": "Clean Sponge",
@@ -119,6 +124,24 @@ def test_a_care_task_of_the_filter_alone_does_not_repeat_its_name() -> None:
     [task] = care_tasks([bare], TODAY, cycling=False)
 
     assert task.text == "Service EFX 400"
+
+
+def test_a_fitting_is_cleaned_on_its_own_schedule_and_never_held() -> None:
+    filter_ = replace(EFX, media=(), service=None, fittings=(SPRAY_BAR,))
+
+    [item] = care_items(filter_, SET_UP + timedelta(days=28), cycling=True)
+
+    assert (item.fitting_id, item.media_id, item.care, item.due) == ("spray_bar", None, Care.CLEAN, Due.DUE)
+    assert item.to_json(TODAY)["fitting_id"] == "spray_bar"
+    assert care_items(replace(filter_, fittings=(replace(SPRAY_BAR, clean=None),)), TODAY, cycling=False) == []
+
+
+def test_a_fitting_task_names_its_filter() -> None:
+    filter_ = replace(EFX, media=(), service=None, fittings=(SPRAY_BAR,))
+
+    [task] = care_tasks([filter_], SET_UP + timedelta(days=28), cycling=False)
+
+    assert task.text == "EFX 400: Clean Spray bar"
 
 
 @pytest.mark.parametrize(
@@ -170,17 +193,31 @@ def test_a_service_counts_as_an_inspection() -> None:
     assert _items(checked) == {(None, Care.INSPECT): Due.OK}
 
 
+def test_a_check_cleans_a_fitting() -> None:
+    day = date(2026, 12, 18)
+    filter_ = replace(EFX, fittings=(SPRAY_BAR,))
+
+    checked = record_check(filter_, day, [Done(care=Care.CLEAN, fitting_id="spray_bar")], Flow.NORMAL)
+
+    assert checked.fitting("spray_bar").cleaned == day
+    assert checked.medium("sponge").cleaned is None
+    assert checked.inspected == day
+
+
 @pytest.mark.parametrize(
     ("done", "message"),
     [
         (Done(care=Care.CLEAN), "clean needs a media_id"),
         (Done(care=Care.SERVICE, media_id="sponge"), "service is for the filter, not a medium"),
         (Done(care=Care.CLEAN, media_id="wool"), "EFX 400 has no medium wool"),
+        (Done(care=Care.REPLACE, fitting_id="spray_bar"), "A fitting is cleaned, not given replace"),
+        (Done(care=Care.CLEAN, media_id="sponge", fitting_id="spray_bar"), "not both"),
+        (Done(care=Care.CLEAN, fitting_id="hose"), "EFX 400 has no fitting hose"),
     ],
 )
 def test_a_check_refuses_care_that_does_not_fit(done: Done, message: str) -> None:
     with pytest.raises(InvalidInputError, match=message):
-        record_check(EFX, TODAY, [done], None)
+        record_check(replace(EFX, fittings=(SPRAY_BAR,)), TODAY, [done], None)
 
 
 @pytest.mark.parametrize(
@@ -201,6 +238,24 @@ def test_a_check_refuses_care_that_does_not_fit(done: Done, message: str) -> Non
             Filter(id="f", name="F", type=FilterType.OTHER, set_up=SET_UP, media=(replace(SPONGE, name=" "),)),
             "Give each medium a name",
         ),
+        (
+            Filter(id="f", name="F", type=FilterType.OTHER, set_up=SET_UP, fittings=(SPRAY_BAR, SPRAY_BAR)),
+            "Each fitting needs its own id",
+        ),
+        (
+            Filter(id="f", name="F", type=FilterType.OTHER, set_up=SET_UP, fittings=(replace(SPRAY_BAR, name=" "),)),
+            "Give each fitting a name",
+        ),
+        (
+            Filter(
+                id="f",
+                name="F",
+                type=FilterType.OTHER,
+                set_up=SET_UP,
+                fittings=(replace(SPRAY_BAR, clean=Interval(watch_days=9, act_days=8)),),
+            ),
+            "Spray bar clean",
+        ),
     ],
 )
 def test_check_refuses_a_broken_filter(filter_: Filter, message: str) -> None:
@@ -212,6 +267,28 @@ def test_a_filter_round_trips_through_storage() -> None:
     checked = record_check(EFX, TODAY, [Done(care=Care.CLEAN, media_id="sponge")], Flow.NORMAL)
 
     assert Filter.from_record("efx", checked.to_record()) == checked
+
+
+def test_a_filter_stored_before_fittings_has_none() -> None:
+    record = EFX.to_record()
+    del record["fittings"]
+
+    assert Filter.from_record("efx", record).fittings == ()
+
+
+@hegel.test
+def test_a_fitting_round_trips_and_its_clean_moves_to_the_check_day(tc: hegel.TestCase) -> None:
+    watch = tc.draw(gs.integers(min_value=1, max_value=730))
+    act = tc.draw(gs.integers(min_value=watch, max_value=730))
+    day = SET_UP + timedelta(days=tc.draw(gs.integers(min_value=0, max_value=800)))
+    fitting = Fitting(id="spray_bar", name="Spray bar", clean=Interval(watch_days=watch, act_days=act))
+    filter_ = replace(EFX, fittings=(fitting,))
+
+    checked = record_check(filter_, day, [Done(care=Care.CLEAN, fitting_id="spray_bar")], None)
+    [item] = [item for item in care_items(checked, day, cycling=True) if item.fitting_id == "spray_bar"]
+
+    assert Filter.from_record("efx", checked.to_record()) == checked
+    assert (item.due_on, item.late_on, item.due) == (day + timedelta(days=watch), day + timedelta(days=act), Due.OK)
 
 
 def test_a_stored_filter_needs_its_set_up_date() -> None:
@@ -244,6 +321,10 @@ def test_check_summary_names_what_was_done() -> None:
 
     assert summary == "EFX 400: Service EFX 400, Clean Sponge, flow weaker"
     assert check_summary(EFX, [], None) == "EFX 400: checked"
+    assert (
+        check_summary(replace(EFX, fittings=(SPRAY_BAR,)), [Done(care=Care.CLEAN, fitting_id="spray_bar")], None)
+        == "EFX 400: Clean Spray bar"
+    )
 
 
 def test_disturbed_is_the_last_service_or_biological_clean() -> None:

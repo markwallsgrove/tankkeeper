@@ -389,10 +389,19 @@ export interface FilterMedia {
   replaced: string | null;
 }
 
-/** One care trigger of a filter or one of its media, and when it is next due. */
+/** A part outside the canister, such as a spray bar, intake strainer or hose, cleaned now and then. */
+export interface FilterFitting {
+  id: string;
+  name: string;
+  clean: CareInterval | null;
+  cleaned: string | null;
+}
+
+/** One care trigger of a filter, one of its media or one of its fittings, and when it is next due. */
 export interface CareItem {
   filter_id: string;
   media_id: string | null;
+  fitting_id: string | null;
   name: string;
   care: CareKind;
   text: string;
@@ -419,6 +428,7 @@ export interface TankFilter {
   serviced: string | null;
   flow: FilterFlow | null;
   media: FilterMedia[];
+  fittings: FilterFitting[];
   notes: string;
   removed: string | null;
   /** Soonest due first. */
