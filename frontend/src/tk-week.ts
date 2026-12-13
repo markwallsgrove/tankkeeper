@@ -24,10 +24,10 @@ export function mondayOf(day: string): string {
   return addDays(day, -weekday(day));
 }
 
-/** What a chip's colour shows: a planned test, a dose or another task. */
+/** What a chip's colour shows: a planned test, a dose or another task. A dose is in the dose slot or names one. */
 export function kindOf(task: Task): "test" | "dose" | "task" {
   if (TEST.test(task.text)) return "test";
-  return task.slot === "dose" ? "dose" : "task";
+  return task.slot === "dose" || task.dose !== null ? "dose" : "task";
 }
 
 function head(day: string): string {

@@ -16,6 +16,7 @@ function task(id: string, date: string, more: Partial<Task> = {}): Task {
     note: null,
     series_id: null,
     pinned: false,
+    dose: null,
     ...more,
   };
 }
@@ -60,10 +61,18 @@ describe("mondayOf and kindOf", () => {
     expect(mondayOf("2026-11-29")).toBe("2026-11-23");
   });
 
-  it("calls a task with test in its text a test, and the rest by slot", () => {
+  it("calls a task with test in its text a test, one that names a dose a dose, and the rest by slot", () => {
     expect(kindOf(testWater)).toBe("test");
     expect(kindOf(dose)).toBe("dose");
     expect(kindOf(waterChange)).toBe("task");
+    expect(
+      kindOf(
+        task("x", "2026-11-26", {
+          text: "Bio Boost 45 ml",
+          dose: { product: "AquaCare Bio Boost", amount_ml: 45 },
+        }),
+      ),
+    ).toBe("dose");
     expect(kindOf(task("x", "2026-11-26", { text: "Contest" }))).toBe("task");
     expect(kindOf(task("x", "2026-11-26", { slot: "dose", text: "Dose after the test" }))).toBe(
       "test",

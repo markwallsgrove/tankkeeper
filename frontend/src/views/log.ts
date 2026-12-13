@@ -128,21 +128,6 @@ function readings(entry: LogEntry): string[] {
   });
 }
 
-/** A dose task's text: a product name and an amount in ml, such as Bio-CO2 1.5 ml. */
-const DOSE_TASK = /^(.+) ([0-9.]+) ml$/i;
-
-/** The product and amount a dose task names, for the dose form to start with. Empty when the product is not one of the products. */
-export function doseOf(text: string, products: readonly string[]): Values {
-  const match = DOSE_TASK.exec(text.trim());
-  if (match === null) return {};
-  const [, name = "", amount = ""] = match;
-  const product = products.find((product) => product.toLowerCase() === name.toLowerCase());
-  const amountMl = Number(amount);
-  return product === undefined || !Number.isFinite(amountMl)
-    ? {}
-    : { product, amount_ml: amountMl };
-}
-
 /**
  * The log and the camera's photos on a rail of days, newest first, filtered by kind.
  * Trends shows the same entries as tables: dose totals per product, test readings and events.
@@ -345,8 +330,6 @@ export class TkLog extends TkView {
   declare products: string[];
   /** The test or dose task the form completes, as when a reminder's Record or a task's Log opens the log. Each new request opens the form. */
   declare recordTask: RecordRequest | undefined;
-  /** The product and amount of the dose task the form completes, which the dose form starts with. */
-  private taskDose: Values = {};
 
   constructor() {
     super();
@@ -371,9 +354,6 @@ export class TkLog extends TkView {
     )
       this.openDialog(this.recordTask.form);
     if (changed.has("dialog") && this.dialog === undefined) this.recordTask = undefined;
-    if (changed.has("recordTask") || changed.has("products") || changed.has("dialog"))
-      this.taskDose =
-        this.recordTask?.form === "dose" ? doseOf(this.recordTask.text, this.products) : {};
   }
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
@@ -705,7 +685,6 @@ export class TkLog extends TkView {
   }
 
   override render(): TemplateResult {
-    const dose = this.taskDose;
     return html`
       <section>
         <div class="head">
@@ -740,12 +719,10 @@ export class TkLog extends TkView {
         className: "dose",
         heading: "Record a dose",
         fields: this.doseFields(),
-        values: dose,
+        values: {},
         submitLabel: "Record",
         submitIcon: DOSE,
-        // The form sends only the fields changed from the dose it starts with.
-        save: (values) =>
-          this.record("record_dose", { ...dose, ...values, ...this.taskFor("dose") }),
+        save: (values) => this.record("record_dose", { ...values, ...this.taskFor("dose") }),
       })}
       ${this.formDialog({
         key: "test",

@@ -1,6 +1,6 @@
 """The tools Claude uses, through Assist and the MCP server."""
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from typing import cast, override
@@ -87,6 +87,7 @@ from .plan import (
     TaskStatus,
     Weekday,
     add_summary,
+    dose_for,
     format_time,
     import_tasks,
     parse_time,
@@ -874,10 +875,11 @@ async def get_plan(service: TankkeeperService, data: Record, actor: Actor) -> Js
     _check_range(start, end)
     reminders_on = service.reminders_on
     tasks = sort_tasks((task for task in service.tasks(start, end) if start <= task.day <= end), reminders_on)
+    products = service.dosed_products()
     return {
         "start": start.isoformat(),
         "end": end.isoformat(),
-        "tasks": [_task_json(task, reminders_on(task.day)) for task in tasks],
+        "tasks": [_task_json(task, reminders_on(task.day), products) for task in tasks],
         "series": [_series_json(series) for series in sorted(service.series(), key=lambda item: (item.start, item.id))],
         "reminders": service.reminders().to_json(),
     }
@@ -1694,8 +1696,9 @@ def _task_target(task: Task) -> Target:
     return (Collection.TASKS, task.id, task.to_record())
 
 
-def _task_json(task: Task, reminders: Reminders) -> JsonObjectType:
+def _task_json(task: Task, reminders: Reminders, products: Mapping[str, str]) -> JsonObjectType:
     record = task.to_record()
+    dose = dose_for(task.text, products)
     return {
         "id": task.id,
         "date": record["date"],
@@ -1707,6 +1710,7 @@ def _task_json(task: Task, reminders: Reminders) -> JsonObjectType:
         "done_at": record["done_at"],
         "series_id": task.series_id,
         "pinned": task.pinned,
+        "dose": None if dose is None else {"product": products[dose.product_id], "amount_ml": dose.amount_ml},
     }
 
 

@@ -754,17 +754,21 @@ export class TkOverview extends TkView {
     );
   }
 
-  /** The Log button of a test or dose task: it opens the Log's form for the task, and saving it completes the task. */
+  /**
+   * The Log button of a test or dose task. A dose task that names its product and amount completes, which logs that
+   * dose. Any other opens the Log's form for the task, and saving it completes the task.
+   */
   private logButton(task: Task, form: "test" | "dose"): TemplateResult {
     return html`<button
       class="complete log"
       ?disabled=${this.busy}
       @click=${() => {
+        if (form === "dose" && task.dose !== null) {
+          void this.act((api) => api.call("complete_task", { task_id: task.id }));
+          return;
+        }
         // A new request on each click, so the Log page opens the form again.
-        openRecord(
-          this,
-          form === "dose" ? { form, taskId: task.id, text: task.text } : { form, taskId: task.id },
-        );
+        openRecord(this, { form, taskId: task.id });
       }}
     >
       Log

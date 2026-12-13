@@ -65,6 +65,7 @@ async def test_add_task_every_n_days_plans_occurrences(call: Caller) -> None:
             "done_at": None,
             "series_id": series_id,
             "pinned": False,
+            "dose": None,
         }
         for day in ("2026-11-26", "2026-11-29", "2026-12-02")
     ]
