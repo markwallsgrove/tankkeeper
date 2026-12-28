@@ -102,6 +102,7 @@ MCP_PLATFORM = "mcp_server"
 
 PROMPT = """TankKeeper holds the records of the owner's fish tank: the tank, water, products, \
 contents, a log of doses and tests, notes, the history of every change and past conversations.
+- Answer in a few short sentences unless the owner asks for detail.
 - Record doses, tests, new contents and notes as soon as the owner tells you about them.
 - Each contents item has a number that is never given again, maybe other names (aliases) and maybe a zone: \
 where it sits seen from above, back or front by left, middle or right, with the front on the camera side. \

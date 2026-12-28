@@ -6,7 +6,7 @@ chat log and sends the results back, until Claude answers without a tool.
 
 import base64
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from homeassistant.components import conversation
@@ -24,13 +24,16 @@ from .const import DOMAIN
 from .entity import tank_device
 from .service import TankkeeperService
 
-MAX_TOKENS = 3000
+# Catches runaway replies: the prompt keeps answers short. TankKeeper Cloud holds credits for this many.
+MAX_TOKENS = 16_000
 MAX_TOOL_ITERATIONS = 20
 # The longest tank name TankKeeper Cloud takes.
 MAX_TANK_NAME = 80
+# Added to a text answer that reached MAX_TOKENS, so the owner keeps what Claude wrote.
+CUT_SHORT = "\n\n(Claude's answer was cut short.)"
 # Why Claude stopped, when it stopped without an answer.
 STOPPED = {
-    "max_tokens": "Claude's answer was too long",
+    "max_tokens": f"Claude's reply passed the limit of {MAX_TOKENS} tokens. Ask for a shorter answer",
     "model_context_window_exceeded": "The conversation is too long for Claude",
     "refusal": "Claude declined to answer",
     "pause_turn": "Claude paused before it answered",
@@ -81,6 +84,10 @@ class CloudLLMEntity(Entity):
                 reply = _assistant_content(self.entity_id, answer)
             except CloudError as err:
                 raise cloud_error(str(err)) from err
+            # Cut-off JSON or a cut-off tool call is unusable, but cut-off text still answers.
+            content = reply.content
+            if reply.stop_reason == "max_tokens" and structure is None and content.content and not content.tool_calls:
+                reply = _Reply(replace(content, content=content.content + CUT_SHORT), "end_turn")
             async for _result in chat_log.async_add_assistant_content(reply.content):
                 pass
             if reply.stop_reason in STOPPED:
