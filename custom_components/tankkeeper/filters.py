@@ -447,15 +447,34 @@ def care_tasks(filters: Iterable[Filter], last: date, *, cycling: bool) -> list[
     The tasks are not stored: recording the care moves its due day, so the task moves with it.
     """
     tasks: list[Task] = []
-    for filter_ in filters:
+    listed = list(filters)
+    for filter_ in listed:
+        name = filter_.name if len(listed) > 1 else "Filter"
         items = [item for item in care_items(filter_, last, cycling=cycling) if item.due is not Due.HELD]
         for day in sorted({item.due_on for item in items if item.due_on <= last}):
             due = [item for item in items if item.due_on == day]
-            text = TASK_SEPARATOR.join(item.text for item in due)
-            if any(item.media_id is not None or item.fitting_id is not None for item in due):
-                text = f"{filter_.name}: {text}"
+            text = f"{name}: {care_task_text(due)}"
             tasks.append(Task(id=care_task_id(filter_.id, day), day=day, slot=Slot.TASK, text=text))
     return tasks
+
+
+def care_task_text(due: Iterable[CareItem]) -> str:
+    """The care of a task in short, such as inspect, clean 3 media: two or more media are counted, not named."""
+    by_verb: dict[Care, list[CareItem]] = {}
+    for item in due:
+        by_verb.setdefault(item.care, []).append(item)
+    parts: list[str] = []
+    for care, items in sorted(by_verb.items(), key=lambda pair: list(CARE_VERBS).index(pair[0])):
+        verb = CARE_VERBS[care].lower()
+        media = [item.name for item in items if item.media_id is not None]
+        if any(item.media_id is None and item.fitting_id is None for item in items):
+            parts.append(verb)
+        parts.extend(f"{verb} {item.name}" for item in items if item.fitting_id is not None)
+        if len(media) == 1:
+            parts.append(f"{verb} {media[0]}")
+        elif media:
+            parts.append(f"{verb} {len(media)} media")
+    return TASK_SEPARATOR.join(parts)
 
 
 def record_check(filter_: Filter, day: date, done: Iterable[Done], flow: Flow | None) -> Filter:

@@ -3,7 +3,6 @@ import { TankkeeperApi } from "../src/api";
 import { ASK, CANCEL, type AskDetail } from "../src/area-picker";
 import { CHAT, GALLERY } from "../src/base";
 import {
-  CAMERA,
   CHAT as CHAT_ICON,
   CHECK,
   CLOSE,
@@ -252,29 +251,14 @@ describe("tk-camera", () => {
     expect(findAll(element, "ha-icon-button.settings")).toEqual([]);
   });
 
-  it("checks now and tells the other views", async () => {
-    const conn = connection();
-    const element = await view(conn);
-    const check = find(element, "button.check");
-    expect([text(check), iconOf(check)]).toEqual(["Check now", CAMERA]);
-    const photos = find(element, "button.photos");
-    expect([text(photos), iconOf(photos)]).toEqual(["More photos", PHOTOS]);
-    let changed = 0;
-    document.body.addEventListener("tk-changed", () => (changed += 1));
-
-    find(element, "button.check").click();
-    await settle(element);
-
-    expect(count(conn, "check_now")).toBe(1);
-    expect(count(conn, "get_camera")).toBe(2);
-    expect(changed).toBe(1);
-  });
-
   it("checks thoroughly and tells the other views", async () => {
     const conn = connection();
     const element = await view(conn);
+    expect(findAll(element, "button.check")).toEqual([]);
     const thorough = find(element, "button.thorough");
     expect([text(thorough), iconOf(thorough)]).toEqual(["Thorough check", THOROUGH]);
+    const photos = find(element, "button.photos");
+    expect([text(photos), iconOf(photos)]).toEqual(["More photos", PHOTOS]);
     let changed = 0;
     document.body.addEventListener("tk-changed", () => (changed += 1));
 
@@ -372,10 +356,10 @@ describe("tk-camera", () => {
   });
 
   it("shows why a check failed", async () => {
-    const conn = connection().fail("check_now", "lights_off", "The lights are off.");
+    const conn = connection().fail("check_thorough", "lights_off", "The lights are off.");
     const element = await view(conn);
 
-    find(element, "button.check").click();
+    find(element, "button.thorough").click();
     await settle(element);
 
     expect(find(element, ".error").textContent).toBe("The lights are off.");

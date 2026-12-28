@@ -6,12 +6,10 @@ import {
   careArgs,
   careJobs,
   careKey,
-  careLabel,
   carePresets,
   daysLeft,
   dueChip,
   dueText,
-  dueWhen,
   dueKeys,
   filterArgs,
   filterForTask,
@@ -23,8 +21,6 @@ import {
   intervalText,
   mediaFrom,
   mediaValues,
-  nextJob,
-  used,
 } from "../src/filters";
 import type { CareItem, FilterFitting, FilterMedia } from "../src/types";
 import { efx, efxWithSprayBar } from "./filter-fixture";
@@ -341,16 +337,8 @@ describe("the filter a task is about", () => {
 });
 
 describe("when care is due", () => {
-  it("finds the next job that is not held", () => {
-    expect(nextJob(efx)).toBe(late);
-    expect(nextJob({ ...efx, care: [{ ...late, due: "held" }, service] })).toBe(service);
-    expect(nextJob({ ...efx, care: [] })).toBeUndefined();
-  });
-
-  it("counts days left and the share of the interval used", () => {
+  it("counts days left", () => {
     expect(daysLeft(service)).toBe(8);
-    expect(used(service)).toBeCloseTo(20 / 28);
-    expect(used(late)).toBe(1);
   });
 
   it("says when it is due", () => {
@@ -363,14 +351,6 @@ describe("when care is due", () => {
     expect(dueText({ ...late, due: "held" })).toBe("On hold while cycling");
   });
 
-  it("says when it is due with the day", () => {
-    expect(dueWhen(service, "2026-12-20")).toBe("Due in 8 days · Mon 28 Dec");
-    expect(dueWhen(late, "2026-12-20")).toBe("15 days overdue · since Sat 5 Dec");
-    expect(dueWhen({ ...service, days: 28, due: "due" }, "2026-12-20")).toBe("Due today");
-    expect(dueWhen({ ...service, due: "held" }, "2026-12-20")).toBe("On hold while cycling");
-    expect(dueWhen(service, "2027-01-01")).toBe("Due in 8 days · Mon 28 Dec 2026");
-  });
-
   it("says how far off it is in a few words", () => {
     expect(dueChip(service)).toBe("In 8 days");
     expect(dueChip({ ...service, days: 27 })).toBe("Tomorrow");
@@ -380,55 +360,48 @@ describe("when care is due", () => {
     expect(dueChip({ ...late, due: "held" })).toBe("On hold");
   });
 
-  it("names a job in the filter's card", () => {
-    expect(careLabel(late)).toBe("Clean Black sponge");
-    expect(careLabel(service)).toBe("Service the filter");
-    expect(careLabel({ ...service, care: "inspect" })).toBe("Inspect the filter");
-  });
-});
+  describe("fittings", () => {
+    const [fitting] = efxWithSprayBar.fittings as [FilterFitting];
+    const [, , , item] = efxWithSprayBar.care as [CareItem, CareItem, CareItem, CareItem];
 
-describe("fittings", () => {
-  const [fitting] = efxWithSprayBar.fittings as [FilterFitting];
-  const [, , , item] = efxWithSprayBar.care as [CareItem, CareItem, CareItem, CareItem];
-
-  it("round-trips a fitting through its form", () => {
-    expect(fittingArg(fitting)).toEqual({
-      id: "spray_bar",
-      name: "Spray bar",
-      clean: fitting.clean,
-      cleaned: null,
+    it("round-trips a fitting through its form", () => {
+      expect(fittingArg(fitting)).toEqual({
+        id: "spray_bar",
+        name: "Spray bar",
+        clean: fitting.clean,
+        cleaned: null,
+      });
+      expect(fittingValues(fitting)).toMatchObject({ clean_watch: 28, clean_act: 42 });
+      expect(fittingFrom({}, fitting)).toEqual(fittingArg(fitting));
     });
-    expect(fittingValues(fitting)).toMatchObject({ clean_watch: 28, clean_act: 42 });
-    expect(fittingFrom({}, fitting)).toEqual(fittingArg(fitting));
-  });
 
-  it("changes a fitting's days and date, and clears its schedule", () => {
-    expect(fittingFrom({ clean_act: 56, cleaned: "2026-12-13" }, fitting)).toEqual({
-      id: "spray_bar",
-      name: "Spray bar",
-      clean: { watch_days: 28, act_days: 56, note: null },
-      cleaned: "2026-12-13",
-    });
-    expect(fittingFrom({ clean_watch: null, clean_act: null, cleaned: "" }, fitting)).toMatchObject(
-      {
+    it("changes a fitting's days and date, and clears its schedule", () => {
+      expect(fittingFrom({ clean_act: 56, cleaned: "2026-12-13" }, fitting)).toEqual({
+        id: "spray_bar",
+        name: "Spray bar",
+        clean: { watch_days: 28, act_days: 56, note: null },
+        cleaned: "2026-12-13",
+      });
+      expect(
+        fittingFrom({ clean_watch: null, clean_act: null, cleaned: "" }, fitting),
+      ).toMatchObject({
         clean: null,
         cleaned: null,
-      },
-    );
-    expect(fittingFrom({ name: "Hose" }, { ...fitting, clean: null }).clean).toBeNull();
-  });
-
-  it("gives a new fitting the suggested clean", () => {
-    expect(fittingFrom({ name: "Intake strainer" })).toEqual({
-      name: "Intake strainer",
-      clean: SUGGESTIONS.fitting?.clean,
-      cleaned: null,
+      });
+      expect(fittingFrom({ name: "Hose" }, { ...fitting, clean: null }).clean).toBeNull();
     });
-  });
 
-  it("keys and labels a fitting's care", () => {
-    expect(careKey(item)).toBe("clean::spray_bar");
-    expect(careKey(late)).toBe("clean:sponge");
-    expect(careLabel(item)).toBe("Clean Spray bar");
+    it("gives a new fitting the suggested clean", () => {
+      expect(fittingFrom({ name: "Intake strainer" })).toEqual({
+        name: "Intake strainer",
+        clean: SUGGESTIONS.fitting?.clean,
+        cleaned: null,
+      });
+    });
+
+    it("keys a fitting's care", () => {
+      expect(careKey(item)).toBe("clean::spray_bar");
+      expect(careKey(late)).toBe("clean:sponge");
+    });
   });
 });

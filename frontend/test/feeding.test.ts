@@ -46,7 +46,7 @@ async function setup(
   info: FeedingInfo,
   conn = new FakeConnection(),
 ): Promise<{ element: TkFeeding; conn: FakeConnection }> {
-  conn.on("get_feeding", info).on("set_feeding", { applied: true }).on("record_feed", {});
+  conn.on("get_feeding", info).on("set_feeding", { applied: true });
   const element = mount<TkFeeding>("tk-feeding", { api: new TankkeeperApi(conn) });
   await settle(element);
   return { element, conn };
@@ -56,11 +56,6 @@ function save(element: Element, selector: string, detail: Record<string, unknown
   find(element, selector).dispatchEvent(
     new CustomEvent("tk-save", { detail, bubbles: true, composed: true }),
   );
-}
-
-async function openSettings(element: TkFeeding): Promise<void> {
-  find(element, "button.toggle").click();
-  await settle(element);
 }
 
 describe("tk-feeding", () => {
@@ -75,37 +70,6 @@ describe("tk-feeding", () => {
 
     expect(conn.last("set_feeding").args).toEqual({ enabled: true });
     expect(changed).toBe(1);
-  });
-
-  it("shows today's meals with what happened, and records a meal", async () => {
-    const { element, conn } = await setup(on);
-
-    expect(text(find(element, "[data-meal='0']"))).toBe("12:30 Flakes, A pinch Fed");
-    expect(findAll(element, "[data-meal='0'] button")).toEqual([]);
-    find(element, "[data-meal='1'] button.food_left").click();
-    await settle(element);
-
-    expect(conn.last("record_feed").args).toEqual({ meal: 1, outcome: "food_left" });
-  });
-
-  it.each([
-    ["eaten", "Fed"],
-    ["skipped", "Skip"],
-  ])("records %s from its button", async (outcome, label) => {
-    const { element, conn } = await setup(on);
-    const button = findAll(element, "[data-meal='1'] button").find((found) =>
-      found.textContent.includes(label),
-    ) as HTMLElement;
-    button.click();
-    await settle(element);
-
-    expect(conn.last("record_feed").args).toEqual({ meal: 1, outcome });
-  });
-
-  it("says when no meal is due today", async () => {
-    const { element } = await setup({ ...on, meals_today: [] });
-
-    expect(text(element)).toContain("No meals today");
   });
 
   it("says to feed less with the reasons", async () => {
@@ -123,21 +87,18 @@ describe("tk-feeding", () => {
     expect(findAll(element, ".signs p")).toHaveLength(1);
   });
 
-  it("opens and closes the meals and limits", async () => {
+  it("shows the meals and leaves today's meals to Tasks today", async () => {
     const { element } = await setup(on);
-    await openSettings(element);
 
     expect(findAll(element, ".meals li").map((row) => text(row))).toEqual([
       "Flakes, A pinch · 30 min after light on",
       "Pellets · 30 min before light off",
     ]);
-    await openSettings(element);
-    expect(findAll(element, ".settings")).toEqual([]);
+    expect(findAll(element, "[data-meal]")).toEqual([]);
   });
 
   it("changes, adds and removes meals as a whole list", async () => {
     const { element, conn } = await setup(on);
-    await openSettings(element);
 
     find(element, "[data-edit='1'] ha-icon-button.edit").click();
     await settle(element);
@@ -166,18 +127,15 @@ describe("tk-feeding", () => {
   it("keeps the last meal and stops at six", async () => {
     const one = { ...on, meals: [flakes] };
     const { element } = await setup(one);
-    await openSettings(element);
 
     expect(find(element, "ha-icon-button.remove").hasAttribute("disabled")).toBe(true);
 
     const six = await setup({ ...on, meals: Array.from({ length: 6 }, () => flakes) });
-    await openSettings(six.element);
     expect((find(six.element, "button.add") as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("saves the fast days and limits, and skips an unchanged form", async () => {
     const { element, conn } = await setup(on);
-    await openSettings(element);
 
     find(element, "button.limits").click();
     await settle(element);
@@ -192,27 +150,17 @@ describe("tk-feeding", () => {
     expect(conn.last("set_feeding").args).toEqual({ fast_days: ["sat", "sun"], rise_watch: 3 });
   });
 
-  it("turns off", async () => {
+  it("turns off, and shows a refused change", async () => {
     const { element, conn } = await setup(on);
-    await openSettings(element);
 
     find(element, "button.off").click();
     await settle(element);
 
     expect(conn.last("set_feeding").args).toEqual({ enabled: false });
-  });
-
-  it("shows a refused meal and tells no one", async () => {
-    const conn = new FakeConnection();
-    const { element } = await setup(on, conn);
-    conn.fail("record_feed", "not_found", "No meal 1 is due on 2026-12-03");
-    let changed = 0;
-    element.addEventListener(CHANGED, () => (changed += 1));
-    find(element, "[data-meal='1'] button.skipped").click();
+    conn.fail("set_feeding", "invalid", "Refused");
+    find(element, "button.off").click();
     await settle(element);
-
-    expect(text(element)).toContain("No meal 1 is due on 2026-12-03");
-    expect(changed).toBe(0);
+    expect(text(element)).toContain("Refused");
   });
 
   it("shows a failed load", async () => {

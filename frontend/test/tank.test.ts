@@ -3,7 +3,7 @@ import { TankkeeperApi } from "../src/api";
 import { CHANGED } from "../src/base";
 import "../src/views/tank";
 import type { TkTank } from "../src/views/tank";
-import type { CameraInfo, ClaudeSettings, Light } from "../src/types";
+import type { CameraInfo, ClaudeSettings, FeedingInfo, Light } from "../src/types";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
 import { efx, efxWithSprayBar, filterInfo } from "./filter-fixture";
 
@@ -109,12 +109,31 @@ const product = {
   links: ["https://example.com/easy-green"],
 };
 
+const feedingOff: FeedingInfo = {
+  enabled: false,
+  meals: [],
+  fast_days: [],
+  rise_watch: 2,
+  food_left_watch: 2,
+  today: "2026-11-26",
+  meals_today: [],
+  signs: {
+    too_much: false,
+    nitrate_per_day: null,
+    nitrate_since: null,
+    food_left: 0,
+    reasons: [],
+    action: null,
+  },
+};
+
 function connection(lights: Light[] = [light]): FakeConnection {
   return new FakeConnection()
     .on("get_tank", tank)
     .on("get_status", status)
     .on("get_plan", { start: "2026-11-26", end: "2026-12-03", tasks: [], series: [], reminders })
     .on("get_filter", { today: "2026-11-26", cycling: false, filters: [] })
+    .on("get_feeding", feedingOff)
     .on("get_light", { today: "2026-11-26", lights, next_change: null })
     .on("get_camera", camera)
     .on("get_claude", claude)
@@ -186,6 +205,7 @@ describe("tk-tank on a desktop", () => {
       "contents",
       "products",
       "filters",
+      "feeding",
       "tank",
       "water",
       "lights",
@@ -235,7 +255,17 @@ describe("tk-tank on a phone", () => {
     );
     expect(
       findAll(element, "ul.settings button").map((button) => button.getAttribute("data-section")),
-    ).toEqual(["tank", "water", "lights", "limits", "notifications", "camera", "claude"]);
+    ).toEqual([
+      "feeding",
+      "tank",
+      "water",
+      "lights",
+      "limits",
+      "notifications",
+      "camera",
+      "claude",
+    ]);
+    expect(text(find(element, "ul.settings button[data-section=feeding]"))).toContain("Off");
     expect(text(find(element, "ul.settings button[data-section=tank]"))).toContain("60 L · 24 °C");
     expect(text(find(element, "ul.settings button[data-section=water]"))).toContain(
       "pH 7.4 · KH 5",
@@ -244,6 +274,18 @@ describe("tk-tank on a phone", () => {
       "Tasks 09:00 · Doses 12:00",
     );
     expect(text(find(element, "ul.settings button[data-section=camera]"))).toContain("camera.tank");
+  });
+
+  it("counts the meals and opens the feeding settings", async () => {
+    const meal = { anchor: "light_on" as const, offset_minutes: 30, food: "Flakes", amount: "" };
+    const element = await view(
+      connection().on("get_feeding", { ...feedingOff, enabled: true, meals: [meal, meal] }),
+      true,
+    );
+
+    expect(text(find(element, "ul.settings button[data-section=feeding]"))).toContain("2 meals");
+    await open(element, "feeding");
+    expect(findAll(element, "tk-feeding")).toHaveLength(1);
   });
 
   it("opens a section on its own page, with Back to the lists", async () => {

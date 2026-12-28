@@ -1,4 +1,3 @@
-import { dayName } from "./format";
 import type {
   CareDue,
   CareInterval,
@@ -451,19 +450,9 @@ export function careTaskFilter(taskId: string): string | undefined {
   return CARE_TASK.exec(taskId)?.[1];
 }
 
-/** The next job: the soonest care item that is not held. */
-export function nextJob(filter: TankFilter): CareItem | undefined {
-  return filter.care.find((item) => item.due !== "held");
-}
-
 /** Days left until an item is due; below 0 once due. */
 export function daysLeft(item: CareItem): number {
   return item.watch_days - item.days;
-}
-
-/** How far through its interval an item is, 0 to 1. */
-export function used(item: CareItem): number {
-  return Math.min(1, Math.max(0, item.days / item.watch_days));
 }
 
 /** "Due in 3 days", "Due today", "2 days overdue" and so on. */
@@ -484,18 +473,4 @@ export function dueChip(item: CareItem): string {
   if (left === 1) return "Tomorrow";
   if (left === 0) return "Due today";
   return `${String(-left)} ${left === -1 ? "day" : "days"} late`;
-}
-
-/** The due text with the day: "Due in 3 days · Fri 5 Dec", "2 days overdue · since Wed 2 Dec". */
-export function dueWhen(item: CareItem, today: string): string {
-  const due = dueText(item);
-  const left = daysLeft(item);
-  if (item.due === "held" || left === 0) return due;
-  return `${due} · ${left < 0 ? "since " : ""}${dayName(item.due_on, today)}`;
-}
-
-/** The job in its filter's card: "Clean Black sponge" for a medium or fitting, "Service the filter" for the filter. */
-export function careLabel(item: CareItem): string {
-  if (item.media_id !== null || item.fitting_id !== null) return item.text;
-  return `${item.care.charAt(0).toUpperCase()}${item.care.slice(1)} the filter`;
 }
