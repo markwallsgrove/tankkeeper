@@ -33,7 +33,7 @@ MAX_TANK_NAME = 80
 CUT_SHORT = "\n\n(Claude's answer was cut short.)"
 # Why Claude stopped, when it stopped without an answer.
 STOPPED = {
-    "max_tokens": f"Claude's reply passed the limit of {MAX_TOKENS} tokens. Ask for a shorter answer",
+    "max_tokens": f"Claude's reply passed the limit of {MAX_TOKENS} tokens. Ask for less at once",
     "model_context_window_exceeded": "The conversation is too long for Claude",
     "refusal": "Claude declined to answer",
     "pause_turn": "Claude paused before it answered",
