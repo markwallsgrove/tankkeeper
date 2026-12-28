@@ -468,6 +468,8 @@ export class TkOverview extends TkView {
   private async feed(meal: MealToday, event: FeedEvent): Promise<void> {
     const today = isoDate(new Date(), this.api?.timeZone);
     const { state, commands } = step(this.feeds.get(meal.meal) ?? { kind: "due" }, event);
+    // The countdown runs from the view's clock, so it starts at the time of the feed, not of the last tick.
+    if (event.kind === "feed") this.now = event.now;
     for (const command of commands) {
       if (command.kind === "remember") {
         rememberFedAt(today, meal.meal, command.fedAt);

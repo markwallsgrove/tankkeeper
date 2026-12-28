@@ -1025,6 +1025,16 @@ describe("tk-overview", () => {
       expect(text(find(element, "#today .count"))).toBe("4 tasks · last fed 12:30");
     });
 
+    it("starts the countdown at the full watch however long the view has been open", async () => {
+      const element = await view(connection().on("get_feeding", on));
+      vi.setSystemTime(Date.now() + 20_000);
+
+      find(meal(element, 0), "button.feed").click();
+      await settle(element);
+
+      expect(text(find(meal(element, 0), ".state"))).toBe("2:00");
+    });
+
     it("keeps the question for later when the dialog is closed", async () => {
       localStorage.setItem(FED_KEY, String(Date.now() - 3 * 60_000));
       const element = await view(connection().on("get_feeding", on));
