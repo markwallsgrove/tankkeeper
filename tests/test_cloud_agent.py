@@ -21,7 +21,7 @@ from yarl import URL
 
 from custom_components.tankkeeper.claude import CLOUD_MODEL_NOTE, ClaudeSettings
 from custom_components.tankkeeper.cloud import CLOUD_URL, MODEL_IDS
-from custom_components.tankkeeper.cloud_llm import MAX_TOKENS, MAX_TOOL_ITERATIONS
+from custom_components.tankkeeper.cloud_llm import CUT_SHORT, MAX_TOKENS, MAX_TOOL_ITERATIONS, STOPPED
 from custom_components.tankkeeper.const import CONF_CLOUD
 from custom_components.tankkeeper.reviewer import DELAY_SECONDS
 
@@ -290,7 +290,8 @@ async def test_a_task_with_a_structure_gets_claudes_json(
         ((502, {"error": "upstream"}), "TankKeeper Cloud answered 502"),
         ((200, {"credits": 0}), "TankKeeper Cloud answered without a message"),
         ((200, {"message": {"content": [{"type": "text"}]}}), "TankKeeper Cloud sent a reply without 'text'"),
-        (_said(_text("{"), stop_reason="max_tokens"), "Claude's answer was too long"),
+        (_said(_text("Let me look."), ASK_TANK, stop_reason="max_tokens"), STOPPED["max_tokens"]),
+        (_said(stop_reason="max_tokens"), STOPPED["max_tokens"]),
         (_said(_text("No."), stop_reason="refusal"), "Claude declined to answer"),
         (_said(ASK_TANK, stop_reason="tool_use"), "Claude called tools too many times without an answer"),
     ],
@@ -309,6 +310,27 @@ async def test_a_task_says_why_the_cloud_could_not_answer(
 
     assert err.value.translation_key == "cloud_failed"
     assert err.value.translation_placeholders == {"message": message}
+
+
+async def test_a_cut_off_answer_keeps_what_claude_wrote(
+    hass: HomeAssistant, linked: MockConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.post(MESSAGES, side_effect=_replies(_said(_text("Dose 2 ml"), stop_reason="max_tokens")))
+
+    result = await _say(hass, "How much?")
+
+    assert result.response.speech["plain"]["speech"] == "Dose 2 ml" + CUT_SHORT
+
+
+async def test_cut_off_json_fails_a_structured_task(
+    hass: HomeAssistant, linked: MockConfigEntry, aioclient_mock: AiohttpClientMocker
+) -> None:
+    aioclient_mock.post(MESSAGES, side_effect=_replies(_said(_text('{"name": "Na'), stop_reason="max_tokens")))
+
+    with pytest.raises(HomeAssistantError) as err:
+        await _task(hass, structure=vol.Schema({vol.Required("name"): str}))
+
+    assert err.value.translation_placeholders == {"message": STOPPED["max_tokens"]}
 
 
 async def test_tools_stop_after_the_most_turns(
