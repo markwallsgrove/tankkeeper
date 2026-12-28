@@ -5,7 +5,6 @@ import type { AskDetail } from "../area-picker";
 import "../area-picker";
 import { TkView, openChat, openGallery, shared } from "../base";
 import {
-  CAMERA,
   CHAT,
   CHECK,
   CLOSE,
@@ -22,7 +21,7 @@ import "../tk-history";
 import type { CameraInfo, PhotoCheck, Proposal } from "../types";
 
 /**
- * The camera: the latest photo, Check now, Thorough check, Look closer at an area, a way to the photos kept, the issues
+ * The camera: the latest photo, Thorough check, Look closer at an area, a way to the photos kept, the issues
  * waiting.
  */
 export class TkCamera extends TkView {
@@ -215,14 +214,6 @@ export class TkCamera extends TkView {
         ${error}
         ${latest === null ? html`<p class="muted">No photo yet.</p>` : this.renderLatest(latest)}
         <div class="row buttons">
-          ${textButton({
-            icon: CAMERA,
-            label: "Check now",
-            className: "check",
-            primary: true,
-            disabled: this.busy,
-            onClick: () => void this.act((api) => api.call("check_now")),
-          })}
           ${textButton({
             icon: THOROUGH,
             label: "Thorough check",

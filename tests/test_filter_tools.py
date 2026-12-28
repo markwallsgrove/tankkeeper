@@ -263,9 +263,9 @@ async def test_care_that_is_due_is_a_task_in_the_plan(call: Caller) -> None:
     filter_id = await _add(call)
 
     assert await _plan(call) == {
-        f"care-{filter_id}-20261205": ("AquaManta EFX 400: Clean Black sponge", "open"),
-        f"care-{filter_id}-20261219": ("AquaManta EFX 400: Service AquaManta EFX 400, Replace Carbon bag", "open"),
-        f"care-{filter_id}-20270116": ("AquaManta EFX 400: Clean Ceramic", "open"),
+        f"care-{filter_id}-20261205": ("Filter: clean Black sponge", "open"),
+        f"care-{filter_id}-20261219": ("Filter: service, replace Carbon bag", "open"),
+        f"care-{filter_id}-20270116": ("Filter: clean Ceramic", "open"),
     }
 
 
@@ -280,11 +280,11 @@ async def test_a_check_completes_the_care_tasks_it_settles(call: Caller, loaded_
     )
 
     plan = await _plan(call)
-    assert plan[f"care-{filter_id}-20261205"] == ("AquaManta EFX 400: Clean Black sponge", "complete")
-    assert plan[f"care-{filter_id}-20261219"] == ("AquaManta EFX 400: Replace Carbon bag", "open")
+    assert plan[f"care-{filter_id}-20261205"] == ("Filter: clean Black sponge", "complete")
+    assert plan[f"care-{filter_id}-20261219"] == ("Filter: replace Carbon bag", "open")
     service: TankkeeperService = loaded_entry.runtime_data
     [entry] = service.history(Collection.FILTERS, filter_id, 1)
-    assert entry.summary.endswith("; Complete: AquaManta EFX 400: Clean Black sponge")
+    assert entry.summary.endswith("; Complete: Filter: clean Black sponge")
 
 
 async def test_completing_a_care_task_records_the_care_without_the_flow(
@@ -410,7 +410,7 @@ async def test_an_unknown_fitting_is_refused(call: Caller) -> None:
 async def test_completing_a_care_task_cleans_its_fittings(call: Caller, loaded_entry: MockConfigEntry) -> None:
     filter_id = await _add(call, fittings=[SPRAY_BAR])
     task_id = f"care-{filter_id}-20261219"
-    assert (await _plan(call))[task_id][0].endswith("Clean Spray bar")
+    assert (await _plan(call))[task_id][0] == "Filter: service, clean Spray bar, replace Carbon bag"
 
     await call.ok("complete_task", task_id=task_id)
 

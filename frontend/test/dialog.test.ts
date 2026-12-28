@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import "../src/tk-dialog";
-import type { TkDialog } from "../src/tk-dialog";
+import type { CSSResult } from "lit";
+import { PHONE_WIDTH, TkDialog } from "../src/tk-dialog";
 import { find, mount, settle, text } from "./fake";
 
 describe("tk-dialog", () => {
@@ -42,5 +42,19 @@ describe("tk-dialog", () => {
     await settle(element);
 
     expect(element.hasAttribute("wide")).toBe(true);
+  });
+
+  it("fills the phone screen only when asked to be full", async () => {
+    const element = mount<TkDialog>("tk-dialog", { heading: "Did they eat it all?" });
+    await settle(element);
+    expect(element.hasAttribute("full")).toBe(false);
+
+    element.full = true;
+    await settle(element);
+
+    expect(element.hasAttribute("full")).toBe(true);
+    const css = TkDialog.elementStyles.map((style) => (style as CSSResult).cssText).join("");
+    expect(css).toContain(`@media (max-width: ${String(PHONE_WIDTH)}px)`);
+    expect(css).toContain(":host([full]) dialog[open]");
   });
 });

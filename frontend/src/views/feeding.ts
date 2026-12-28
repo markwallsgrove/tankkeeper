@@ -1,25 +1,8 @@
 import { css, html, nothing, type TemplateResult } from "lit";
 import type { TankkeeperApi } from "../api";
 import { TkView, shared } from "../base";
-import {
-  CHECK,
-  CLOSE,
-  DELETE,
-  EXPAND,
-  COLLAPSE,
-  PENCIL,
-  PLUS,
-  SKIP,
-  iconButton,
-  textButton,
-} from "../buttons";
-import type { Field, FeedingInfo, Meal, MealOutcome, MealToday, Values } from "../types";
-
-export const OUTCOMES: Record<MealOutcome, string> = {
-  eaten: "Fed",
-  food_left: "Fed · food left",
-  skipped: "Skipped",
-};
+import { CHECK, CLOSE, DELETE, PENCIL, PLUS, iconButton, textButton } from "../buttons";
+import type { Field, FeedingInfo, Meal, Values } from "../types";
 
 const ANCHORS = { light_on: "light on", light_off: "light off" };
 
@@ -56,15 +39,14 @@ export function mealWhen(meal: Meal): string {
 }
 
 /**
- * Feeding: off while the tank has no fish; on, today's meals with Fed, Food left and Skip, the signs of too much food,
- * and the meals, fast days and limits.
+ * The Feeding settings: off while the tank has no fish; on, the signs of too much food, and the meals, fast days and
+ * limits. Today's meals are fed from Tasks today.
  */
 export class TkFeeding extends TkView {
   static override properties = {
     ...TkView.properties,
     stamp: { type: Number },
     info: { state: true },
-    editing: { state: true },
   };
 
   static override styles = [
@@ -96,10 +78,6 @@ export class TkFeeding extends TkView {
       li:first-child {
         border-top: none;
       }
-      .time {
-        font-variant-numeric: tabular-nums;
-        min-width: 3.5em;
-      }
       .what {
         flex: 1 1 12em;
       }
@@ -128,14 +106,11 @@ export class TkFeeding extends TkView {
 
   declare stamp: number;
   declare info: FeedingInfo | undefined;
-  /** Whether the meals, fast days and limits are open. */
-  declare editing: boolean;
 
   constructor() {
     super();
     this.stamp = 0;
     this.info = undefined;
-    this.editing = false;
   }
 
   protected override reloadOn(): string[] {
@@ -161,24 +136,6 @@ export class TkFeeding extends TkView {
 
   private saveMeals(meals: Meal[]): Promise<boolean> {
     return this.setFeeding({ meals });
-  }
-
-  private renderMeal(meal: MealToday): TemplateResult {
-    const record = (outcome: MealOutcome): Promise<boolean> =>
-      this.act((api) => api.call("record_feed", { meal: meal.meal, outcome }));
-    return html`<li data-meal=${String(meal.meal)}>
-      <strong class="time">${meal.time}</strong>
-      <span class="what">${meal.amount ? `${meal.food}, ${meal.amount}` : meal.food}</span>
-      ${
-        meal.outcome === null
-          ? html`<span class="row">
-              ${textButton({ icon: CHECK, label: "Fed", className: "eaten", disabled: this.busy, onClick: () => void record("eaten") })}
-              ${textButton({ icon: CLOSE, label: "Food left", className: "food_left", disabled: this.busy, onClick: () => void record("food_left") })}
-              ${textButton({ icon: SKIP, label: "Skip", className: "skipped", disabled: this.busy, onClick: () => void record("skipped") })}
-            </span>`
-          : html`<span class="muted outcome">${OUTCOMES[meal.outcome]}</span>`
-      }
-    </li>`;
   }
 
   private renderSigns(info: FeedingInfo): TemplateResult | typeof nothing {
@@ -292,27 +249,8 @@ export class TkFeeding extends TkView {
         <h2>
           Feeding ${info.signs.too_much ? html`<span class="chip watch">Feed less</span>` : nothing}
         </h2>
-        ${textButton({
-          icon: this.editing ? COLLAPSE : EXPAND,
-          label: "Meals and limits",
-          className: "toggle",
-          expanded: this.editing,
-          onClick: () => {
-            this.editing = !this.editing;
-          },
-        })}
       </div>
-      ${
-        info.meals_today.length === 0
-          ? html`<p class="muted">
-              No meals today: a fast day, or no light schedule to time them from.
-            </p>`
-          : html`<ul class="today">
-              ${info.meals_today.map((meal) => this.renderMeal(meal))}
-            </ul>`
-      }
-      ${this.renderSigns(info)} ${this.renderError()}
-      ${this.editing ? this.renderSettings(info) : nothing}
+      ${this.renderSigns(info)} ${this.renderError()} ${this.renderSettings(info)}
     </section>`;
   }
 }

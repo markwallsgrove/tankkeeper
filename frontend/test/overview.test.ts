@@ -1,21 +1,20 @@
 import { mdiCheckboxMarkedCircleOutline } from "@mdi/js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TankkeeperApi } from "../src/api";
-import { CHAT, PAGE, RECORD } from "../src/base";
+import { CHAT, RECORD } from "../src/base";
 import { CHAT as CHAT_ICON, CHECK, CLOSE, DOSE, TEST } from "../src/buttons";
 import "../src/views/overview";
-import { readingChange, type TkOverview } from "../src/views/overview";
+import type { TkOverview } from "../src/views/overview";
 import type {
   CameraInfo,
-  CareItem,
   ClaudeSettings,
+  FeedingInfo,
   Light,
-  LogEntry,
   PhotoCheck,
   RecordRequest,
 } from "../src/types";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
-import { efx, efxWithSprayBar, filterInfo } from "./filter-fixture";
+import { filterInfo } from "./filter-fixture";
 
 const status = {
   status: "watch",
@@ -164,6 +163,24 @@ const check: PhotoCheck = {
   statuses: {},
 };
 
+const feeding: FeedingInfo = {
+  enabled: false,
+  meals: [],
+  fast_days: [],
+  rise_watch: 2,
+  food_left_watch: 2,
+  today: "2026-11-26",
+  meals_today: [],
+  signs: {
+    too_much: false,
+    nitrate_per_day: null,
+    nitrate_since: null,
+    food_left: 0,
+    reasons: [],
+    action: null,
+  },
+};
+
 function connection(lights: Light[] = [light]): FakeConnection {
   return new FakeConnection()
     .on("list_away", { away: [], away_today: null })
@@ -172,6 +189,8 @@ function connection(lights: Light[] = [light]): FakeConnection {
     .on("get_plan", { start: "2026-11-26", end: "2026-12-03", tasks, reminders: {} })
     .on("get_log", { entries: log })
     .on("get_filter", { today: "2026-11-26", cycling: false, filters: [] })
+    .on("get_feeding", feeding)
+    .on("record_feed", { recorded: true })
     .on("get_light", {
       today: "2026-11-26",
       lights,
@@ -230,22 +249,12 @@ describe("tk-overview", () => {
     expect(findAll(element, "#today button").map(text)).toEqual(["Skip", "Log"]);
     expect(text(find(element, "#today"))).toContain("complete");
     expect(
-      findAll(element, "#cycle .lane").map((lane) => lane.getAttribute("data-parameter")),
-    ).toEqual(["ammonia", "nitrite", "nitrate"]);
-    expect(findAll(element, "#cycle svg").map((chart) => chart.getAttribute("aria-label"))).toEqual(
-      ["Ammonia (ppm)"],
-    );
-    expect(text(find(element, "#cycle [data-parameter=ammonia] .limit"))).toBe("Watch over 2");
-    expect(findAll(element, "#cycle polyline").length).toBe(1);
-    expect(
       findAll(element, "#parameters svg").map((chart) => chart.getAttribute("aria-label")),
     ).toEqual(["Ammonia (ppm)", "pH"]);
     expect(findAll(element, "#parameters polyline").length).toBe(2);
     expect(findAll(element, "#parameters circle.hollow").length).toBe(1);
     expect(findAll(element, "#parameters line.target").length).toBe(3);
-    expect(text(find(element, "#parameters .muted"))).toBe(
-      "No readings yet for: Nitrite (ppm), Nitrate (mg/l), KH (dKH), GH (dGH), Phosphate (mg/l), Temperature (°C)",
-    );
+    expect(findAll(element, "#trends, #latest-test, #cycle, #filters, tk-feeding")).toEqual([]);
     expect(text(find(element, "#week"))).not.toContain("Test water");
     expect(findAll(element, "#week .day").map(text)).toEqual([
       "Sat 28 Nov 1 task Trim plants 09:00",
@@ -376,7 +385,7 @@ describe("tk-overview", () => {
       "worse",
       "steady",
     ]);
-    expect(text(find(block, ".key"))).toBe("Better Steady Worse, inside limit Outside limit");
+    expect(findAll(block, ".key")).toEqual([]);
     const why = find(element, "#status .why");
     expect(text(find(why, ".eyebrow"))).toBe("Why it is on course");
     expect(text(find(why, ".lead"))).toBe("All 1 check passes.");
@@ -454,114 +463,10 @@ describe("tk-overview", () => {
     expect(text(find(element, "#waiting .count"))).toBe("1");
   });
 
-  it("counts what is waiting only when something is", async () => {
+  it("shows what is waiting only when something is", async () => {
     const element = await view(connection().on("list_proposals", { proposals: [] }));
 
-    expect(findAll(element, "#waiting .count")).toEqual([]);
-    expect(text(find(element, "#waiting"))).toContain("Nothing is waiting for you");
-  });
-
-  it("shows a tile for each tested value, with the latest value and level", async () => {
-    const element = await view(connection());
-
-    const tiles = findAll(element, "#trends .tile");
-    expect(tiles.map((tile) => tile.getAttribute("data-parameter"))).toEqual(["ammonia", "ph"]);
-    const [ammonia, ph] = tiles;
-    if (ammonia === undefined || ph === undefined) throw new Error("missing tiles");
-    expect(text(find(ammonia, ".name"))).toBe("Ammonia");
-    expect(text(find(ammonia, ".value"))).toBe("3 ppm");
-    expect(text(find(ammonia, ".pill"))).toBe("Watch");
-    expect(find(ammonia, ".pill").classList.contains("watch")).toBe(true);
-    expect(text(find(ammonia, ".sub"))).toBe("Watch over 2 · 1 test");
-    expect(findAll(ammonia, "svg.spark")).toHaveLength(1);
-    expect(text(find(ph, ".value"))).toBe("7.2");
-    expect(findAll(ph, ".pill")).toHaveLength(0);
-    expect(text(find(ph, ".sub"))).toBe("1 test");
-  });
-
-  it("shows the latest test against the one before, with Claude's write-up, and links to the log", async () => {
-    const entries: LogEntry[] = [
-      {
-        id: "t2",
-        kind: "test",
-        time: "2026-11-26T09:12:00+00:00",
-        source: "tank",
-        values: { ammonia: 0.25, nitrite: 1, ph: 7.2 },
-        review: "The cycle has reached its second stage.",
-      },
-      {
-        id: "t1",
-        kind: "test",
-        time: "2026-11-24T09:00:00+00:00",
-        source: "tank",
-        values: { ammonia: 1, ph: 7.2 },
-      },
-    ];
-    const element = await view(connection().on("get_log", { entries }));
-
-    const section = find(element, "#latest-test");
-    expect(text(find(section, ".sec-head .muted"))).toBe(
-      "Tank test · 2026-11-26 09:12 · Open in log",
-    );
-    const readings = findAll(section, ".reading");
-    expect(readings.map((reading) => text(reading))).toEqual([
-      "Ammonia 0.25 ppm ↓ from 1",
-      "Nitrite 1 ppm",
-      "pH 7.2 same",
-    ]);
-    expect(readings[0]?.classList.contains("watch")).toBe(true);
-    expect(text(find(section, ".meaning"))).toBe(
-      "What it means · Claude The cycle has reached its second stage.",
-    );
-    const pages: string[] = [];
-    element.addEventListener(PAGE, (event) => pages.push((event as CustomEvent<string>).detail));
-    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
-    find(section, "a.all").dispatchEvent(click);
-    expect(click.defaultPrevented).toBe(true);
-    expect(pages).toEqual(["log"]);
-  });
-
-  it("shows the latest test without a write-up until Claude reviews it, and no section before a test", async () => {
-    const entries: LogEntry[] = [
-      {
-        id: "t1",
-        kind: "test",
-        time: "2026-11-26T09:00:00+00:00",
-        source: "tap",
-        values: { ph: 7.6 },
-      },
-    ];
-    const element = await view(connection().on("get_log", { entries }));
-    expect(text(find(element, "#latest-test .sec-head .muted"))).toContain("Tap test");
-    expect(findAll(element, "#latest-test .meaning")).toHaveLength(0);
-
-    const empty = await view(connection().on("get_log", { entries: [] }));
-    expect(findAll(empty, "#latest-test")).toHaveLength(0);
-  });
-
-  it("says how a reading moved since the test before", () => {
-    const reading = { key: "ph", name: "pH", unit: "", level: null } as const;
-    expect(readingChange({ ...reading, value: 7, previous: null })).toBe("");
-    expect(readingChange({ ...reading, value: 7, previous: 7 })).toBe("same");
-    expect(readingChange({ ...reading, value: 7.4, previous: 7 })).toBe("↑ from 7");
-    expect(readingChange({ ...reading, value: 6.8, previous: 7 })).toBe("↓ from 7");
-  });
-
-  it("says when there are no tests yet, and links to every chart", async () => {
-    const scrolled: Element[] = [];
-    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
-      scrolled.push(this);
-    });
-    const element = await view(connection().on("get_log", { entries: [] }));
-
-    expect(text(find(element, "#trends .empty"))).toBe("No tests yet");
-    expect(text(find(element, "#cycle"))).toBe("Cycle No readings yet");
-    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
-    find(element, "#trends a.all").dispatchEvent(click);
-
-    expect(click.defaultPrevented).toBe(true);
-    expect(scrolled.map((item) => item.id)).toEqual(["parameters"]);
-    vi.restoreAllMocks();
+    expect(findAll(element, "#waiting")).toEqual([]);
   });
 
   it("leaves the latest photo to the Camera section", async () => {
@@ -574,121 +479,13 @@ describe("tk-overview", () => {
     expect(findAll(element, "tk-camera")).toHaveLength(1);
   });
 
-  it("puts today's tasks beside what is waiting under the status, then the filter beside the next 7 days", async () => {
+  it("puts what is waiting above today's tasks, and today's tasks beside the next 7 days", async () => {
     const element = await view(connection().on("get_filter", filterInfo));
 
-    expect(findAll(element, ".now > section").map((item) => item.id)).toEqual(["today", "waiting"]);
-    expect(findAll(element, ".pair > section").map((item) => item.id)).toEqual(["filters", "week"]);
-  });
-
-  it("draws a held job as an empty bar", async () => {
-    const [sponge, service, carbon] = efx.care as [CareItem, CareItem, CareItem];
-    const care = [sponge, service, { ...carbon, due: "held" as const }];
-    const element = await view(
-      connection().on("get_filter", { ...filterInfo, filters: [{ ...efx, care }] }),
-    );
-
-    expect(findAll(element, "li[data-care='replace:carbon'] .bar span")).toEqual([]);
-    expect(findAll(element, "li[data-care='service:'] .bar span")).toHaveLength(1);
-  });
-
-  it("shows a date tile for the next job, a summary beside it and a bar for each other job", async () => {
-    expect(findAll(await view(connection()), "#filters")).toEqual([]);
-    const element = await view(connection().on("get_filter", filterInfo));
-
-    const card = find(element, "#filters [data-filter=efx]");
-    expect(findAll(card, "svg.ring")).toEqual([]);
-    expect(text(find(card, ".next"))).toBe("EFX 400 Clean Black sponge 15 days late");
-    expect(find(card, ".next .chip").getAttribute("class")).toBe("chip late");
-    const tile = find(card, ".due-date");
-    expect(tile.getAttribute("class")).toBe("due-date late");
-    expect(findAll(tile, "span").map(text)).toEqual(["Sat", "5", "Dec"]);
-    expect(tile.getAttribute("aria-label")).toBe(
-      "Clean Black sponge: 15 days overdue · since Sat 5 Dec",
-    );
-    expect(findAll(card, ".summary dt").map(text)).toEqual([
-      "This week",
-      "Next service",
-      "Media",
-      "Flow",
+    expect(findAll(element, "#waiting + .now > section").map((item) => item.id)).toEqual([
+      "today",
+      "week",
     ]);
-    expect(findAll(card, ".summary dd").map(text)).toEqual([
-      "Nothing due",
-      "Mon 28 Dec",
-      "2",
-      "Weaker at the last check",
-    ]);
-    expect(findAll(card, "li[data-care]").map((row) => row.getAttribute("data-care"))).toEqual([
-      "service:",
-      "replace:carbon",
-    ]);
-    const service = find(card, "li[data-care='service:']");
-    expect(text(service)).toBe("Service the filter Due in 8 days · Mon 28 Dec");
-    expect(find(service, ".bar").getAttribute("class")).toBe("bar ok");
-    expect(find(service, ".bar span").getAttribute("style")).toBe("width: 71%");
-  });
-
-  it("counts the jobs this week and puts held jobs last", async () => {
-    const [sponge, service, carbon] = efx.care as [CareItem, CareItem, CareItem];
-    const care = [
-      { ...carbon, due: "held" as const },
-      { ...sponge, days: 11, due_on: "2026-12-23", due: "ok" as const },
-      {
-        ...service,
-        care: "inspect" as const,
-        text: "Inspect EFX 400",
-        days: 22,
-        due_on: "2026-12-26",
-      },
-    ];
-    const element = await view(
-      connection().on("get_filter", { ...filterInfo, filters: [{ ...efx, care, flow: null }] }),
-    );
-
-    const card = find(element, "#filters [data-filter=efx]");
-    expect(findAll(find(card, ".due-date"), "span").map(text)).toEqual(["Wed", "23", "Dec"]);
-    expect(find(card, ".due-date").getAttribute("class")).toBe("due-date ok");
-    expect(text(find(card, ".next"))).toBe("EFX 400 Clean Black sponge In 3 days");
-    expect(findAll(card, ".summary dt").map(text)).toEqual(["This week", "Media"]);
-    expect(findAll(card, ".summary dd").map(text)).toEqual(["1 job · Sat 26 Dec", "2 · 1 on hold"]);
-    expect(findAll(card, "li[data-care]").map(text)).toEqual([
-      "Inspect the filter Due in 6 days · Sat 26 Dec",
-      "Replace Carbon bag On hold while cycling",
-    ]);
-    expect(find(card, "li[data-care='replace:carbon'] .bar").getAttribute("class")).toBe(
-      "bar held",
-    );
-  });
-
-  it("counts every job due this week", async () => {
-    const [sponge, service, carbon] = efx.care as [CareItem, CareItem, CareItem];
-    const care = [
-      sponge,
-      { ...service, days: 24, due_on: "2026-12-24" },
-      { ...carbon, days: 23, due_on: "2026-12-25" },
-    ];
-    const element = await view(
-      connection().on("get_filter", { ...filterInfo, filters: [{ ...efx, care }] }),
-    );
-
-    expect(text(find(element, "#filters .summary dd"))).toBe("2 jobs · Thu 24 Dec");
-  });
-
-  it("keys a fitting's job by its fitting and names it", async () => {
-    const element = await view(
-      connection().on("get_filter", { ...filterInfo, filters: [efxWithSprayBar] }),
-    );
-
-    const job = find(element, "#filters [data-filter=efx] li[data-care='clean::spray_bar']");
-    expect(text(job)).toContain("Clean Spray bar");
-  });
-
-  it("says when a filter has no care set", async () => {
-    const element = await view(
-      connection().on("get_filter", { ...filterInfo, filters: [{ ...efx, care: [], flow: null }] }),
-    );
-
-    expect(text(find(element, "#filters"))).toContain("EFX 400: no care set");
   });
 
   it("skips and completes today's tasks", async () => {
@@ -843,32 +640,6 @@ describe("tk-overview", () => {
       expect(changes).toBe(1);
     });
 
-    it("records from the Filter card and completes today's open task for that filter", async () => {
-      const conn = withFilterTask();
-      const element = await view(conn);
-      find(element, "#filters [data-filter=efx] button.record-care").click();
-      await settle(element);
-      find(find(element, "#filters tk-filter-care"), "button.save").click();
-      await settle(element);
-
-      expect(conn.last("record_filter_check").args).toMatchObject({ filter_id: "efx" });
-      expect(conn.last("complete_task").args).toEqual({ task_id: "t9" });
-    });
-
-    it("records from the Filter card without a task", async () => {
-      const conn = connection().on("get_filter", filterInfo);
-      const element = await view(conn);
-      find(element, "#filters button.record-care").click();
-      await settle(element);
-      const care = find(element, "#filters tk-filter-care");
-      expect(text(care)).not.toContain("completes");
-      find(care, "button.save").click();
-      await settle(element);
-
-      expect(conn.last("record_filter_check").args).toMatchObject({ filter_id: "efx" });
-      expect(conn.sent.filter((message) => message.type.endsWith("complete_task"))).toEqual([]);
-    });
-
     it("keeps the form open with the error when recording fails", async () => {
       const conn = withFilterTask().fail("record_filter_check", "invalid_input", "Unknown medium");
       const element = await view(conn);
@@ -894,57 +665,6 @@ describe("tk-overview", () => {
       ).toHaveLength(1);
       expect(findAll(element, "tk-dialog.care")).toEqual([]);
       expect(find(element, "p.error").textContent).toBe("No such task");
-    });
-
-    it("completes every open task of today for the filter from the Filter card", async () => {
-      const second = { ...filterTask, id: "t10", text: "Clean the EFX sponge" };
-      const conn = withFilterTask().on("get_plan", {
-        start: "2026-11-26",
-        end: "2026-12-03",
-        tasks: [...tasks, filterTask, second],
-        reminders: {},
-      });
-      const element = await view(conn);
-      find(element, "#filters [data-filter=efx] button.record-care").click();
-      await settle(element);
-      const care = find(element, "#filters tk-filter-care");
-      expect(text(care)).toContain('completes "Inspect the EFX 400", "Clean the EFX sponge"');
-      find(care, "button.save").click();
-      await settle(element);
-
-      expect(
-        conn.sent
-          .filter((message) => message.type.endsWith("complete_task"))
-          .map((message) => message.args),
-      ).toEqual([{ task_id: "t9" }, { task_id: "t10" }]);
-    });
-
-    it("shows the tasks that did complete when a later one fails", async () => {
-      const second = { ...filterTask, id: "t10", text: "Clean the EFX sponge" };
-      let plan = [...tasks, filterTask, second];
-      const conn = withFilterTask()
-        .on("get_plan", () => ({
-          start: "2026-11-26",
-          end: "2026-12-03",
-          tasks: plan,
-          reminders: {},
-        }))
-        .on("complete_task", (message) => {
-          if (JSON.stringify(message.args) === JSON.stringify({ task_id: "t10" })) {
-            throw new Error("No such task");
-          }
-          plan = plan.map((task) => (task.id === "t9" ? { ...task, state: "complete" } : task));
-          return {};
-        });
-      const element = await view(conn);
-      find(element, "#filters [data-filter=efx] button.record-care").click();
-      await settle(element);
-      find(find(element, "#filters tk-filter-care"), "button.save").click();
-      await settle(element);
-
-      expect(findAll(element, "tk-dialog.care")).toEqual([]);
-      expect(find(element, "p.error").textContent).toBe("No such task");
-      expect(findAll(element, "#today li.filter-task button.record-care")).toHaveLength(1);
     });
 
     it("closes the form without recording", async () => {
@@ -1013,7 +733,7 @@ describe("tk-overview", () => {
         });
         await settle(element);
 
-        expect(findAll(element, "#filters [data-filter=efx] tk-filter-care")).toHaveLength(1);
+        expect(findAll(element, "#today li.filter-task tk-filter-care")).toHaveLength(1);
       });
 
       it.each<RecordRequest>([
@@ -1047,7 +767,7 @@ describe("tk-overview", () => {
     expect(findAll(element, "#parameters [data-parameter=ph] line.target")).toEqual([]);
   });
 
-  it("has no empty list when every parameter has readings", async () => {
+  it("charts every parameter that has readings", async () => {
     const values = {
       ammonia: 0,
       nitrite: 0,
@@ -1064,23 +784,14 @@ describe("tk-overview", () => {
     const element = await view(connection().on("get_log", { entries }));
 
     expect(findAll(element, "#parameters [data-parameter]").length).toBe(8);
-    expect(text(find(element, "#parameters"))).not.toContain("No readings yet");
-    expect(find(element, "#trends .tiles").getAttribute("style")).toBe("--cols: 4");
+    expect(text(find(element, "#parameters"))).not.toContain("No tests yet");
   });
 
-  it("puts up to 6 trend tiles in one row", async () => {
-    const element = await view(connection());
-
-    expect(find(element, "#trends .tiles").getAttribute("style")).toBe("--cols: 2");
-  });
-
-  it("lists every parameter when there are no readings", async () => {
+  it("says when there are no tests yet", async () => {
     const element = await view(connection().on("get_log", { entries: [] }));
 
     expect(findAll(element, "#parameters svg")).toEqual([]);
-    expect(text(find(element, "#parameters"))).toContain(
-      "No readings yet for: Ammonia (ppm), Nitrite (ppm), Nitrate (mg/l), pH",
-    );
+    expect(text(find(element, "#parameters"))).toBe("Water parameters No tests yet");
   });
 
   it("accepts, rejects and discusses what is waiting", async () => {
@@ -1141,13 +852,13 @@ describe("tk-overview", () => {
     expect(text(find(element, "#today"))).toContain("No tasks while you are away");
   });
 
-  it("shows when nothing is waiting and when there are no tasks today", async () => {
+  it("shows when there are no tasks today", async () => {
     const conn = connection()
       .on("list_proposals", { proposals: [] })
       .on("get_plan", { start: "2026-11-26", end: "2026-12-03", tasks: [], reminders: {} })
       .on("get_status", { ...status, status: null, stage: null, rules: [] });
     const element = await view(conn);
-    expect(text(find(element, "#waiting"))).toContain("Nothing is waiting for you");
+    expect(findAll(element, "#waiting")).toEqual([]);
     expect(text(find(element, "#today"))).toContain("No tasks today");
     expect(text(find(element, "#week"))).toContain("No tasks");
     expect(text(find(element, "#status"))).toContain("Not checked yet");
@@ -1227,6 +938,169 @@ describe("tk-overview", () => {
     expect(text(find(element, "#waiting li .action-error"))).toBe(
       "Couldn't reject this Already decided",
     );
+  });
+
+  describe("meals", () => {
+    const flakes = { meal: 0, time: "12:30", food: "Flakes", amount: "A pinch", outcome: null };
+    const pellets = { meal: 1, time: "19:30", food: "Pellets", amount: "", outcome: null };
+    const on: FeedingInfo = { ...feeding, enabled: true, meals_today: [flakes, pellets] };
+    const FED_KEY = "tankkeeper.fed.2026-11-26.0";
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date", "setInterval", "clearInterval"] });
+      vi.setSystemTime(new Date(2026, 10, 26, 10));
+    });
+    afterEach(() => {
+      localStorage.clear();
+    });
+
+    function meal(element: Element, number: number): HTMLElement {
+      return find(element, `#today li.meal[data-meal='${String(number)}']`);
+    }
+
+    async function tick(element: TkOverview, ms: number): Promise<void> {
+      vi.advanceTimersByTime(ms);
+      await settle(element);
+    }
+
+    it("lists today's meals among the tasks by time, with Feed and Skip, and counts them", async () => {
+      const element = await view(connection().on("get_feeding", on));
+
+      expect(
+        findAll(element, "#today > ul > li").map((row) => row.getAttribute("data-meal")),
+      ).toEqual([null, null, "0", "1"]);
+      expect(text(find(element, "#today .count"))).toBe("4 tasks");
+      const row = meal(element, 0);
+      expect(text(find(row, ".grow"))).toBe("Flakes, A pinch 12:30 · due in 2 h 30 min");
+      expect(findAll(row, "button").map(text)).toEqual(["Feed", "Skip"]);
+      expect(find(row, "button.feed").classList.contains("primary")).toBe(true);
+    });
+
+    it("says a meal is due once its time has come", async () => {
+      vi.setSystemTime(new Date(2026, 10, 26, 13));
+      const element = await view(connection().on("get_feeding", on));
+
+      expect(text(find(meal(element, 0), ".sub"))).toBe("12:30 · due");
+    });
+
+    it("feeds, counts the watch down, asks, then records the answer", async () => {
+      const conn = connection().on("get_feeding", on);
+      const element = await view(conn);
+      let changed = 0;
+      document.body.addEventListener("tk-changed", () => (changed += 1));
+
+      find(meal(element, 0), "button.feed").click();
+      await settle(element);
+      expect(localStorage.getItem(FED_KEY)).toBe(String(Date.now()));
+      expect(text(find(meal(element, 0), ".sub"))).toBe("Fed at 10:00 · watching for 2 minutes");
+      expect(text(find(meal(element, 0), ".state"))).toBe("2:00");
+      expect(findAll(meal(element, 0), "button")).toEqual([]);
+
+      await tick(element, 18_000);
+      expect(text(find(meal(element, 0), ".state"))).toBe("1:42");
+      expect(findAll(element, "tk-dialog.feed-ask")).toEqual([]);
+
+      await tick(element, 102_000);
+      const dialog = find(element, "tk-dialog.feed-ask");
+      expect(dialog.getAttribute("heading")).toBe("Did they eat it all?");
+      expect(dialog.hasAttribute("full")).toBe(true);
+      expect(text(find(element, "tk-dialog.feed-ask .ask p"))).toBe(
+        "Flakes, fed at 10:00. The 2 minutes are up.",
+      );
+      expect(findAll(element, "tk-dialog.feed-ask .buttons button").map(text)).toEqual([
+        "Food left",
+        "All eaten",
+      ]);
+
+      conn.on("get_feeding", { ...on, meals_today: [{ ...flakes, outcome: "eaten" }, pellets] });
+      find(element, "tk-dialog.feed-ask button.eaten").click();
+      await settle(element);
+
+      expect(conn.last("record_feed").args).toEqual({ meal: 0, outcome: "eaten" });
+      expect(localStorage.getItem(FED_KEY)).toBeNull();
+      expect(changed).toBe(1);
+      expect(findAll(element, "tk-dialog.feed-ask")).toEqual([]);
+      expect(text(find(meal(element, 0), ".sub"))).toBe("12:30 · fed, all eaten in 2 minutes");
+      expect(text(find(meal(element, 0), ".state"))).toBe("complete");
+      expect(text(find(element, "#today .count"))).toBe("4 tasks · last fed 12:30");
+    });
+
+    it("keeps the question for later when the dialog is closed", async () => {
+      localStorage.setItem(FED_KEY, String(Date.now() - 3 * 60_000));
+      const element = await view(connection().on("get_feeding", on));
+
+      find(element, "tk-dialog.feed-ask").dispatchEvent(
+        new CustomEvent("tk-dialog-closed", { bubbles: true, composed: true }),
+      );
+      await settle(element);
+      expect(findAll(element, "tk-dialog.feed-ask")).toEqual([]);
+      expect(text(find(meal(element, 0), ".sub"))).toBe("Fed at 09:57 · the 2 minutes are up");
+
+      find(meal(element, 0), "button.answer").click();
+      await settle(element);
+      expect(findAll(element, "tk-dialog.feed-ask")).toHaveLength(1);
+    });
+
+    it("carries on a watch after the view loads again", async () => {
+      localStorage.setItem(FED_KEY, String(Date.now() - 30_000));
+      const element = await view(connection().on("get_feeding", on));
+
+      expect(text(find(meal(element, 0), ".state"))).toBe("1:30");
+    });
+
+    it("records a skip at once", async () => {
+      const conn = connection().on("get_feeding", on);
+      const element = await view(conn);
+
+      find(meal(element, 1), "button.skip").click();
+      await settle(element);
+
+      expect(conn.last("record_feed").args).toEqual({ meal: 1, outcome: "skipped" });
+    });
+
+    it("shows a refused answer in the dialog and keeps asking", async () => {
+      localStorage.setItem(FED_KEY, String(Date.now() - 3 * 60_000));
+      const conn = connection()
+        .on("get_feeding", on)
+        .fail("record_feed", "not_found", "No meal 0 is due on 2026-11-26");
+      const element = await view(conn);
+
+      find(element, "tk-dialog.feed-ask button.food-left").click();
+      await settle(element);
+
+      expect(text(find(element, "tk-dialog.feed-ask .error"))).toBe(
+        "No meal 0 is due on 2026-11-26",
+      );
+      expect(localStorage.getItem(FED_KEY)).not.toBeNull();
+    });
+
+    it("says what happened to each meal, and to remove the leftovers after the last", async () => {
+      const element = await view(
+        connection().on("get_feeding", {
+          ...on,
+          meals_today: [
+            { ...flakes, outcome: "food_left" },
+            { ...pellets, outcome: "skipped" },
+          ],
+          signs: { ...on.signs, too_much: true, action: "Feed less." },
+        }),
+      );
+
+      expect(text(find(meal(element, 0), ".sub"))).toBe("12:30 · fed, food left after 2 minutes");
+      expect(text(find(meal(element, 0), ".state"))).toBe("food left");
+      expect(text(find(meal(element, 0), ".hint"))).toBe(
+        "Remove the leftovers so they don’t foul the water. Feed less.",
+      );
+      expect(text(find(meal(element, 1), ".state"))).toBe("skipped");
+      expect(text(find(element, "#today .count"))).toBe("4 tasks · last fed 12:30");
+    });
+
+    it("shows no meals while feeding is off", async () => {
+      const element = await view(connection().on("get_feeding", { ...on, enabled: false }));
+
+      expect(findAll(element, "#today li.meal")).toEqual([]);
+      expect(text(find(element, "#today .count"))).toBe("2 tasks");
+    });
   });
 
   describe("the check from the toolbar", () => {

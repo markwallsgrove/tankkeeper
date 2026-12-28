@@ -23,6 +23,7 @@ from custom_components.tankkeeper.filters import (
     care_due_on,
     care_items,
     care_task_id,
+    care_task_text,
     care_tasks,
     check_summary,
     disturbed,
@@ -112,18 +113,27 @@ def test_care_tasks_group_each_day_of_a_filter_up_to_the_last_day() -> None:
     tasks = care_tasks([EFX], date(2026, 12, 19), cycling=True)
 
     assert [(task.id, task.day, task.text) for task in tasks] == [
-        ("care-efx-20261205", date(2026, 12, 5), "EFX 400: Clean Sponge"),
-        ("care-efx-20261219", date(2026, 12, 19), "EFX 400: Service EFX 400, Replace Carbon bag"),
+        ("care-efx-20261205", date(2026, 12, 5), "Filter: clean Sponge"),
+        ("care-efx-20261219", date(2026, 12, 19), "Filter: service, replace Carbon bag"),
     ]
     assert care_tasks([EFX], date(2026, 12, 18), cycling=True)[1:] == []
 
 
-def test_a_care_task_of_the_filter_alone_does_not_repeat_its_name() -> None:
+def test_a_care_task_names_the_filter_only_when_there_are_several() -> None:
     bare = replace(EFX, media=())
+    other = replace(bare, id="hob", name="HOB 200", service=None)
 
     [task] = care_tasks([bare], TODAY, cycling=False)
+    [first, *_] = care_tasks([bare, other], TODAY, cycling=False)
 
-    assert task.text == "Service EFX 400"
+    assert task.text == "Filter: service"
+    assert first.text == "EFX 400: service"
+
+
+def test_care_task_text_counts_two_or_more_media_of_a_verb() -> None:
+    items = care_items(EFX, TODAY + timedelta(days=60), cycling=False)
+
+    assert care_task_text(items) == "service, clean 2 media, replace Carbon bag"
 
 
 def test_a_fitting_is_cleaned_on_its_own_schedule_and_never_held() -> None:
@@ -136,12 +146,12 @@ def test_a_fitting_is_cleaned_on_its_own_schedule_and_never_held() -> None:
     assert care_items(replace(filter_, fittings=(replace(SPRAY_BAR, clean=None),)), TODAY, cycling=False) == []
 
 
-def test_a_fitting_task_names_its_filter() -> None:
+def test_a_fitting_task_names_the_fitting() -> None:
     filter_ = replace(EFX, media=(), service=None, fittings=(SPRAY_BAR,))
 
     [task] = care_tasks([filter_], SET_UP + timedelta(days=28), cycling=False)
 
-    assert task.text == "EFX 400: Clean Spray bar"
+    assert task.text == "Filter: clean Spray bar"
 
 
 @pytest.mark.parametrize(

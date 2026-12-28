@@ -149,12 +149,6 @@ export function renderCheckInPanel(found: CheckIn, rules: readonly RuleResult[])
         </li>`;
       })}
     </ul>
-    <div class="key">
-      ${badge("up", "better")}<span>Better</span> ${badge("same", "steady")}<span>Steady</span>
-      ${badge("up", "worse")}<span>Worse, inside limit</span> ${badge("up", "outside")}<span
-        >Outside limit</span
-      >
-    </div>
   </div>`;
 }
 
@@ -413,27 +407,6 @@ export const statusCardStyles = css`
   #status .badge.outside {
     background: var(--tk-act-tint);
     color: var(--tk-act);
-  }
-  #status .key {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 6px;
-    padding-top: 12px;
-    border-top: 1px solid var(--divider-color);
-    font-size: 12px;
-    color: var(--secondary-text-color);
-  }
-  #status .key span:not(.badge) {
-    margin-right: 10px;
-  }
-  #status .key .badge {
-    width: 14px;
-    height: 14px;
-  }
-  #status .key .badge svg {
-    width: 9px;
-    height: 9px;
   }
   #status .more {
     justify-self: start;

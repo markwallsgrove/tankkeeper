@@ -1,44 +1,47 @@
-import { mdiAirFilter, mdiCheckboxMarkedCircleOutline } from "@mdi/js";
-import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
+import { mdiAirFilter, mdiCheckboxMarkedCircleOutline, mdiFish } from "@mdi/js";
+import { css, html, nothing, unsafeCSS, type PropertyValues, type TemplateResult } from "lit";
 import { ifDefined } from "lit/directives/if-defined.js";
 import { repeat } from "lit/directives/repeat.js";
 import type { TankkeeperApi } from "../api";
 import { SUITCASE, awayAhead, awayHeadline, awayOn, awayRange, awayStyles } from "../away";
-import { TkView, openChat, openPage, openRecord, shared, type ActionPlace } from "../base";
+import { TkView, openChat, openRecord, shared, type ActionPlace } from "../base";
 import { CHAT, CHECK, CLOSE, DOSE, PLUS, TEST, icon, iconButton, textButton } from "../buttons";
+import { parameterCharts, renderChart } from "../charts";
 import {
-  cycleLanes,
-  latestTest,
-  parameterCharts,
-  renderChart,
-  renderSpark,
-  trendTiles,
-  type LatestReading,
-  type TrendTile,
-} from "../charts";
+  WATCH_MINUTES,
+  countdown,
+  dueIn,
+  fedAtOf,
+  forgetFedAt,
+  initialState,
+  rememberFedAt,
+  step,
+  type Answer,
+  type FeedEvent,
+  type FeedState,
+} from "../feed-flow";
 import { renderCheckInPanel, renderWhyPanel, statusCardStyles } from "../status-card";
+import { careTaskFilter, filterForTask } from "../filters";
 import {
-  careKey,
-  careLabel,
-  careTaskFilter,
-  daysLeft,
-  dueChip,
-  dueWhen,
-  filterForTask,
-  nextJob,
-  used,
-} from "../filters";
-import { addDays, changeText, dayName, isoDate, shortTime, sourceText } from "../format";
+  addDays,
+  changeText,
+  dayName,
+  isoDate,
+  pad,
+  shortTime,
+  sourceText,
+  zoned,
+} from "../format";
+import { PHONE_WIDTH } from "../tk-dialog";
 import "../tk-history";
 import { kindOf } from "../tk-week";
 import "./camera";
-import "./feeding";
 import type {
   Away,
   AwayList,
-  CareItem,
+  FeedingInfo,
   FilterInfo,
-  Level,
+  MealToday,
   PhotoCheck,
   LogEntry,
   Plan,
@@ -60,8 +63,8 @@ const TASK_ICONS: Record<ReturnType<typeof kindOf>, string> = {
   dose: DOSE,
   task: mdiCheckboxMarkedCircleOutline,
 };
-/** A tile's level in a word. */
-const TILE_WORDS: Record<Level, string> = { on_course: "OK", watch: "Watch", act: "Act" };
+/** The hint under a meal the fish left food from. */
+const LEFTOVERS = "Remove the leftovers so they don’t foul the water.";
 
 /** The tank at a glance: status, tasks, charts and what is waiting for the Member. */
 export class TkOverview extends TkView {
@@ -72,6 +75,9 @@ export class TkOverview extends TkView {
     plan: { state: true },
     log: { state: true },
     filters: { state: true },
+    feeding: { state: true },
+    feeds: { state: true },
+    now: { state: true },
     proposals: { state: true },
     result: { state: true },
     allChecks: { state: true },
@@ -103,30 +109,89 @@ export class TkOverview extends TkView {
       :host {
         container-type: inline-size;
       }
-      .now,
-      .pair {
+      .now {
         display: flex;
         flex-wrap: wrap;
         gap: var(--tk-space-5);
         align-items: stretch;
         margin-bottom: var(--tk-space-6);
       }
-      .now > section,
-      .pair > section {
+      .now > section {
+        flex: 1 1 340px;
         min-width: 0;
         margin: 0;
       }
-      .now #today {
-        flex: 7 1 340px;
+      li.meal .state.food_left,
+      li.meal .hint {
+        color: var(--tk-watch);
       }
-      .now #waiting {
-        flex: 5 1 260px;
+      li.meal .state {
+        font-variant-numeric: tabular-nums;
       }
-      .pair #filters {
-        flex: 7 1 520px;
+      li.meal .hint {
+        margin-top: var(--tk-space-1);
       }
-      .pair #week {
-        flex: 5 1 340px;
+      li.task.meal button.skip,
+      .feed-ask button:not(.primary) {
+        color: var(--tk-accent-text);
+      }
+      @container (max-width: 480px) {
+        li.meal .due-word {
+          display: none;
+        }
+      }
+      .feed-ask p {
+        margin: 0 0 var(--tk-space-4);
+      }
+      .feed-ask .buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: var(--tk-space-2);
+      }
+      .feed-ask .question,
+      .feed-ask .big {
+        display: none;
+      }
+      /* On a phone the question fills the screen: centred, its answers at the bottom. */
+      @media (max-width: ${unsafeCSS(PHONE_WIDTH)}px) {
+        .feed-ask {
+          display: flex;
+          flex-direction: column;
+        }
+        .feed-ask .ask {
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: var(--tk-space-4);
+          text-align: center;
+        }
+        .feed-ask .big {
+          display: flex;
+          width: 88px;
+          height: 88px;
+        }
+        .feed-ask .big svg {
+          width: 40px;
+          height: 40px;
+        }
+        .feed-ask .question {
+          display: block;
+          margin: 0;
+          font-size: 26px;
+          font-weight: 600;
+          line-height: 1.25;
+        }
+        .feed-ask p {
+          margin: 0;
+          color: var(--secondary-text-color);
+        }
+        .feed-ask .buttons > button {
+          flex: 1;
+          min-height: 48px;
+          justify-content: center;
+        }
       }
       .sec-head {
         display: flex;
@@ -186,12 +251,6 @@ export class TkOverview extends TkView {
         flex: 1;
         justify-content: center;
       }
-      #filters button.record-care {
-        width: 100%;
-        min-height: 44px;
-        justify-content: center;
-        margin-top: var(--tk-space-4);
-      }
       li.task button.skip {
         color: var(--secondary-text-color);
       }
@@ -199,289 +258,6 @@ export class TkOverview extends TkView {
         border-color: transparent;
         background: var(--tk-accent-tint);
         color: var(--tk-accent-text);
-      }
-      section.plain {
-        background: none;
-        border: none;
-        padding: 0;
-        margin-bottom: var(--tk-space-6);
-      }
-      .tiles {
-        display: grid;
-        grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
-        gap: var(--tk-space-4);
-      }
-      @container (max-width: 900px) {
-        .tiles {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-      }
-      @container (max-width: 560px) {
-        .tiles {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-      }
-      .tile {
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: var(--tk-space-2);
-        margin: 0;
-        padding: var(--tk-space-4);
-      }
-      .tile-head {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: var(--tk-space-2);
-      }
-      .tile .name {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font: var(--tk-type-label);
-      }
-      .tile .value strong {
-        font: var(--tk-type-display);
-      }
-      .pill {
-        display: inline-flex;
-        align-items: center;
-        height: 24px;
-        padding: 0 var(--tk-space-2);
-        border-radius: 999px;
-        font: var(--tk-type-meta);
-        font-weight: 500;
-        white-space: nowrap;
-        background: var(--secondary-background-color);
-        color: var(--secondary-text-color);
-      }
-      .pill.on_course {
-        background: var(--tk-ok-tint);
-        color: var(--tk-ok);
-      }
-      .pill.watch {
-        background: var(--tk-watch-tint);
-        color: var(--tk-watch);
-      }
-      .pill.act {
-        background: var(--tk-act-tint);
-        color: var(--tk-act);
-      }
-      #latest-test .readings {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-        gap: var(--tk-space-3);
-      }
-      .reading {
-        display: flex;
-        flex-direction: column;
-        gap: var(--tk-space-1);
-        padding: var(--tk-space-3);
-        border-radius: 8px;
-        background: var(--secondary-background-color);
-        font-variant-numeric: tabular-nums;
-      }
-      .reading .name {
-        font: var(--tk-type-label);
-        color: var(--secondary-text-color);
-      }
-      .reading.watch {
-        background: var(--tk-watch-tint);
-      }
-      .reading.watch .name {
-        color: var(--tk-watch);
-      }
-      .reading.act {
-        background: var(--tk-act-tint);
-      }
-      .reading.act .name {
-        color: var(--tk-act);
-      }
-      .meaning {
-        margin-top: var(--tk-space-4);
-        padding: var(--tk-space-4);
-        border-radius: 8px;
-        background: var(--tk-accent-tint);
-      }
-      .meaning-label {
-        font: var(--tk-type-label);
-        color: var(--tk-accent-text);
-      }
-      .meaning p {
-        margin: var(--tk-space-2) 0 0;
-        white-space: pre-line;
-      }
-      svg.spark {
-        width: 100%;
-        height: 44px;
-        overflow: visible;
-        stroke: var(--tk-accent);
-        stroke-width: 2;
-        fill: var(--tk-accent);
-      }
-      svg.spark polyline {
-        fill: none;
-        vector-effect: non-scaling-stroke;
-      }
-      svg.spark .dot {
-        stroke-width: 6;
-        stroke-linecap: round;
-        vector-effect: non-scaling-stroke;
-      }
-      a.all {
-        color: var(--tk-accent-text);
-        font: var(--tk-type-label);
-        text-decoration: none;
-      }
-      #filters .filter {
-        display: grid;
-        gap: var(--tk-space-4);
-      }
-      #filters .filter + .filter {
-        margin-top: var(--tk-space-5);
-      }
-      #filters .top {
-        display: flex;
-        flex-wrap: wrap;
-        gap: var(--tk-space-4) var(--tk-space-5);
-        align-items: center;
-      }
-      #filters .lead {
-        display: flex;
-        flex: 1 1 260px;
-        gap: var(--tk-space-4);
-        align-items: center;
-      }
-      #filters .next {
-        display: grid;
-        gap: var(--tk-space-1);
-      }
-      #filters .next strong {
-        font: var(--tk-type-title);
-      }
-      #filters .chip {
-        display: inline-block;
-        padding: 2px var(--tk-space-3);
-        border-radius: 999px;
-        font: var(--tk-type-label);
-        color: var(--tk-ok);
-        background: var(--tk-ok-tint);
-      }
-      #filters .chip.due {
-        color: var(--tk-watch);
-        background: var(--tk-watch-tint);
-      }
-      #filters .chip.late {
-        color: var(--tk-act);
-        background: var(--tk-act-tint);
-      }
-      #filters .chip.held {
-        color: var(--secondary-text-color);
-        background: var(--secondary-background-color);
-      }
-      .due-date {
-        display: grid;
-        flex: none;
-        width: 72px;
-        overflow: hidden;
-        text-align: center;
-        border: 1px solid var(--divider-color);
-        border-radius: var(--tk-radius-control, 12px);
-      }
-      .due-date .weekday {
-        padding: 3px 0;
-        font: var(--tk-type-meta);
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--secondary-text-color);
-        background: var(--secondary-background-color);
-      }
-      .due-date.due .weekday {
-        color: #fff;
-        background: var(--tk-watch);
-      }
-      .due-date.late .weekday {
-        color: #fff;
-        background: var(--tk-act);
-      }
-      .due-date .day {
-        padding-top: var(--tk-space-1);
-        font: var(--tk-type-title);
-      }
-      .due-date .month {
-        padding-bottom: var(--tk-space-2);
-        font: var(--tk-type-meta);
-        color: var(--secondary-text-color);
-      }
-      #filters .summary {
-        display: grid;
-        flex: 1 1 280px;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--tk-space-2);
-        margin: 0;
-      }
-      #filters .summary div {
-        display: grid;
-        gap: 2px;
-        padding: var(--tk-space-2) var(--tk-space-3);
-        border-radius: var(--tk-radius-control);
-        background: var(--secondary-background-color);
-      }
-      #filters .summary dt {
-        font: var(--tk-type-meta);
-        color: var(--secondary-text-color);
-      }
-      #filters .summary dd {
-        margin: 0;
-        font: var(--tk-type-label);
-      }
-      #filters .jobs {
-        display: grid;
-        gap: var(--tk-space-3);
-        margin: 0;
-        padding: var(--tk-space-4) 0 0;
-        border-top: 1px solid var(--divider-color);
-        list-style: none;
-      }
-      #filters .jobs li {
-        display: grid;
-        grid-template-columns: minmax(4rem, 1fr) auto;
-        gap: var(--tk-space-2) var(--tk-space-3);
-        align-items: center;
-        font: var(--tk-type-body);
-      }
-      #filters .jobs li > span:first-child {
-        grid-column: 1 / -1;
-      }
-      #filters .jobs .muted {
-        font: var(--tk-type-meta);
-        text-align: right;
-        white-space: nowrap;
-      }
-      #filters .bar {
-        height: 6px;
-        border-radius: 3px;
-        background: var(--divider-color);
-        overflow: hidden;
-      }
-      #filters .bar span {
-        display: block;
-        height: 100%;
-        border-radius: 3px;
-        background: var(--tk-ok);
-      }
-      #filters .bar.due span {
-        background: var(--tk-watch);
-      }
-      #filters .bar.late span {
-        background: var(--tk-act);
-      }
-      #filters .bar.held {
-        box-sizing: border-box;
-        background: none;
-        border: 1px dashed var(--secondary-text-color);
       }
       #week .days {
         margin: 0;
@@ -530,32 +306,20 @@ export class TkOverview extends TkView {
         width: 16px;
         height: 16px;
       }
-      .lanes,
       #parameters .charts {
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--tk-space-5);
       }
       @container (max-width: 860px) {
-        .lanes,
         #parameters .charts {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
       }
       @container (max-width: 560px) {
-        .lanes,
         #parameters .charts {
           grid-template-columns: minmax(0, 1fr);
         }
-      }
-      .lane-head {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: var(--tk-space-2);
-      }
-      .lane h3 {
-        margin: 0 0 var(--tk-space-2);
       }
     `,
   ];
@@ -565,6 +329,11 @@ export class TkOverview extends TkView {
   declare plan: Plan | undefined;
   declare log: LogEntry[];
   declare filters: FilterInfo | undefined;
+  declare feeding: FeedingInfo | undefined;
+  /** Where each meal of today stands, by meal number. */
+  declare feeds: Map<number, FeedState>;
+  /** The time the meal countdowns show, in milliseconds since the epoch. */
+  declare now: number;
   declare proposals: Proposal[];
   declare away: Away[];
   /** The check Analyse tank now last ran, from the toolbar. */
@@ -573,7 +342,9 @@ export class TkOverview extends TkView {
   declare allChecks: boolean;
   /** The filter care task a reminder's Record link names: its filter's care form opens once the filters load. */
   declare recordTask: RecordRequest | undefined;
-  private recordFilter: string | undefined;
+  /** The care task a reminder asked to record, until the filters load to show its form. */
+  private recordCareTask: string | undefined;
+  private ticker: ReturnType<typeof setInterval> | undefined;
 
   constructor() {
     super();
@@ -582,25 +353,64 @@ export class TkOverview extends TkView {
     this.plan = undefined;
     this.log = [];
     this.filters = undefined;
+    this.feeding = undefined;
+    this.feeds = new Map();
+    this.now = Date.now();
+    this.ticker = undefined;
     this.proposals = [];
     this.away = [];
     this.result = undefined;
     this.allChecks = false;
     this.recordTask = undefined;
-    this.recordFilter = undefined;
+    this.recordCareTask = undefined;
   }
 
   protected override willUpdate(changed: PropertyValues): void {
     super.willUpdate(changed);
     if (changed.has("recordTask") && this.recordTask?.form === "care") {
-      this.recordFilter = careTaskFilter(this.recordTask.taskId);
+      this.recordCareTask = this.recordTask.taskId;
     }
     const filters = this.filters?.filters;
-    if (this.recordFilter === undefined || filters === undefined) return;
-    const id = this.recordFilter;
-    this.recordFilter = undefined;
+    if (this.recordCareTask === undefined || filters === undefined) return;
+    const taskId = this.recordCareTask;
+    this.recordCareTask = undefined;
+    const id = careTaskFilter(taskId);
     if (filters.some((filter) => filter.id === id && filter.removed === null))
-      this.openDialog(`care:${id}`);
+      this.openDialog(`care:task:${taskId}`);
+  }
+
+  /** Ticks each second while a meal is being watched, so its countdown runs and the question comes on time. */
+  protected override updated(changed: PropertyValues): void {
+    super.updated(changed);
+    const watching = [...this.feeds.values()].some((state) => state.kind === "watching");
+    if (watching && this.ticker === undefined) {
+      this.ticker = setInterval(() => {
+        this.tick();
+      }, 1000);
+    } else if (!watching) {
+      this.stopTicking();
+    }
+  }
+
+  override disconnectedCallback(): void {
+    super.disconnectedCallback();
+    this.stopTicking();
+  }
+
+  private stopTicking(): void {
+    if (this.ticker === undefined) return;
+    clearInterval(this.ticker);
+    this.ticker = undefined;
+  }
+
+  private tick(): void {
+    this.now = Date.now();
+    const feeds = new Map(this.feeds);
+    for (const [meal, state] of feeds) {
+      if (state.kind === "watching")
+        feeds.set(meal, step(state, { kind: "tick", now: this.now }).state);
+    }
+    this.feeds = feeds;
   }
 
   /** A check from the toolbar can change the records, so the view loads again. */
@@ -610,7 +420,7 @@ export class TkOverview extends TkView {
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
     const today = isoDate(new Date(), api.timeZone);
-    const [status, tank, plan, log, filters, proposals, away] = await Promise.all([
+    const [status, tank, plan, log, filters, feeding, proposals, away] = await Promise.all([
       api.call<Status>("get_status"),
       api.call<TankInfo>("get_tank"),
       api.call<Plan>("get_plan", { start: today, end: addDays(today, WEEK_DAYS) }),
@@ -620,6 +430,7 @@ export class TkOverview extends TkView {
         limit: 500,
       }),
       api.call<FilterInfo>("get_filter"),
+      api.call<FeedingInfo>("get_feeding"),
       api.call<{ proposals: Proposal[] }>("list_proposals", { state: "pending" }),
       api.call<AwayList>("list_away"),
     ]);
@@ -629,9 +440,47 @@ export class TkOverview extends TkView {
       this.plan = plan;
       this.log = log.entries;
       this.filters = filters;
+      this.feeding = feeding;
+      this.feeds = this.mealStates(feeding, today);
       this.proposals = proposals.proposals;
       this.away = away.away;
     };
+  }
+
+  /**
+   * Where each meal stands after a load. A meal keeps the state it had when the load agrees on where it stands, so a
+   * question the Member closed stays closed.
+   */
+  private mealStates(feeding: FeedingInfo, today: string): Map<number, FeedState> {
+    const now = Date.now();
+    this.now = now;
+    const meals = feeding.enabled ? feeding.meals_today : [];
+    return new Map(
+      meals.map((meal) => {
+        const loaded = initialState(meal, fedAtOf(today, meal.meal), now);
+        const kept = this.feeds.get(meal.meal);
+        return [meal.meal, kept?.kind === loaded.kind ? kept : loaded];
+      }),
+    );
+  }
+
+  /** Move a meal on: remember when it was fed, and record the outcome. A failed record leaves the meal where it was. */
+  private async feed(meal: MealToday, event: FeedEvent): Promise<void> {
+    const today = isoDate(new Date(), this.api?.timeZone);
+    const { state, commands } = step(this.feeds.get(meal.meal) ?? { kind: "due" }, event);
+    for (const command of commands) {
+      if (command.kind === "remember") {
+        rememberFedAt(today, meal.meal, command.fedAt);
+        continue;
+      }
+      const recorded = await this.run((api) =>
+        api.call("record_feed", { meal: meal.meal, outcome: command.outcome }),
+      );
+      if (!recorded) return;
+      forgetFedAt(today, meal.meal);
+      this.changed();
+    }
+    this.feeds = new Map(this.feeds).set(meal.meal, state);
   }
 
   private async act(
@@ -718,23 +567,21 @@ export class TkOverview extends TkView {
   }
 
   /**
-   * Record filter care, then complete the tasks it was for. Recording completes filter care tasks itself. The form closes once the care is
+   * Record filter care, then complete the task it was for. Recording completes a filter care task itself. The form closes once the care is
    * recorded, so a task that fails to complete leaves its error on the view, not a Save that would
    * record the care twice.
    */
-  private async recordCare(args: Values, tasks: readonly Task[]): Promise<boolean> {
+  private async recordCare(args: Values, task: Task): Promise<boolean> {
     const care = { recorded: false };
     const done = await this.run(async (api) => {
       await api.call("record_filter_check", args);
       care.recorded = true;
-      for (const task of tasks) {
-        if (careTaskFilter(task.id) === undefined)
-          await api.call("complete_task", { task_id: task.id });
-      }
+      if (careTaskFilter(task.id) === undefined)
+        await api.call("complete_task", { task_id: task.id });
     });
     if (!care.recorded) return false;
     if (!done) {
-      // Show the care and the tasks that did complete, with Save off, and keep the task's error.
+      // Show the care, with Save off, and keep the task's error.
       const error = this.error;
       this.busy = true;
       try {
@@ -746,13 +593,6 @@ export class TkOverview extends TkView {
     }
     this.changed();
     return true;
-  }
-
-  /** The open filter tasks of today for a filter. */
-  private filterTasks(filter: TankFilter, todays: readonly Task[]): Task[] {
-    return todays.filter(
-      (task) => task.state === "open" && this.taskFilter(task)?.id === filter.id,
-    );
   }
 
   /**
@@ -819,7 +659,7 @@ export class TkOverview extends TkView {
         key,
         filter,
         tasks: [task.text],
-        save: (args) => this.recordCare(args, [task]),
+        save: (args) => this.recordCare(args, task),
       })}`;
   }
 
@@ -851,198 +691,201 @@ export class TkOverview extends TkView {
     </li>`;
   }
 
-  private scrollToCharts(event: Event): void {
-    event.preventDefault();
-    this.renderRoot.querySelector("#parameters")?.scrollIntoView({ block: "start" });
+  /** A clock time, HH:MM, in the tank's time zone. */
+  private clock(time: number): string {
+    const { minutes } = zoned(new Date(time), this.api?.timeZone);
+    return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
   }
 
-  private renderTile(tile: TrendTile): TemplateResult {
-    const tests = `${String(tile.tests)} ${tile.tests === 1 ? "test" : "tests"}`;
-    return html`<div class="tile card" data-parameter=${tile.key}>
-      <div class="tile-head">
-        <span class="name">${tile.name}</span>
-        ${
-          tile.level === null
-            ? nothing
-            : html`<span class="pill ${tile.level}">${TILE_WORDS[tile.level]}</span>`
+  /** A meal of today as a task: Feed and Skip while due, a countdown while watched, then how it went. */
+  private renderMeal(meal: MealToday, latest: boolean): TemplateResult {
+    const state = this.feeds.get(meal.meal) ?? initialState(meal, undefined, this.now);
+    const fed = (fedAt: number): string => `Fed at ${this.clock(fedAt)}`;
+    let sub: TemplateResult | string;
+    let right: TemplateResult | string = "";
+    let hint = "";
+    switch (state.kind) {
+      case "due": {
+        const left = dueIn(meal.time, zoned(new Date(this.now), this.api?.timeZone).minutes);
+        sub =
+          left === undefined
+            ? `${meal.time} · due`
+            : html`${meal.time} · <span class="due-word">due </span>in ${left}`;
+        right = html`<div class="actions">
+          <button
+            class="primary feed"
+            ?disabled=${this.busy}
+            @click=${() => void this.feed(meal, { kind: "feed", now: Date.now() })}
+          >
+            Feed
+          </button>
+          <button
+            class="skip"
+            ?disabled=${this.busy}
+            @click=${() => void this.feed(meal, { kind: "skip" })}
+          >
+            Skip
+          </button>
+        </div>`;
+        break;
+      }
+      case "watching":
+        sub = `${fed(state.fedAt)} · watching for ${String(WATCH_MINUTES)} minutes`;
+        right = html`<span class="muted state">${countdown(state.fedAt, this.now)}</span>`;
+        break;
+      case "asking":
+        sub = `${fed(state.fedAt)} · the ${String(WATCH_MINUTES)} minutes are up`;
+        right = html`<div class="actions">
+          <button class="primary answer" @click=${() => void this.feed(meal, { kind: "reopen" })}>
+            Did they eat it all?
+          </button>
+        </div>`;
+        break;
+      case "done":
+        if (state.outcome === "skipped") {
+          sub = meal.time;
+          right = html`<span class="muted state">skipped</span>`;
+          break;
         }
+        sub =
+          state.outcome === "eaten"
+            ? `${meal.time} · fed, all eaten in ${String(WATCH_MINUTES)} minutes`
+            : `${meal.time} · fed, food left after ${String(WATCH_MINUTES)} minutes`;
+        right = html`<span class="muted state ${state.outcome}"
+          >${state.outcome === "eaten" ? "complete" : "food left"}</span
+        >`;
+        if (state.outcome === "food_left" && latest) {
+          const action = this.feeding?.signs.too_much === true ? this.feeding.signs.action : null;
+          hint = action === null ? LEFTOVERS : `${LEFTOVERS} ${action}`;
+        }
+        break;
+    }
+    return html`<li class="task meal" data-meal=${String(meal.meal)} data-state=${state.kind}>
+      <div class="row">
+        <span class="ico">${icon(mdiFish)}</span>
+        <span class="grow">
+          <div>${meal.amount ? `${meal.food}, ${meal.amount}` : meal.food}</div>
+          <div class="muted sub">${sub}</div>
+          ${hint === "" ? nothing : html`<div class="muted hint">${hint}</div>`}
+        </span>
+        ${right}
       </div>
-      <div class="value">
-        <strong>${String(tile.value)}</strong
-        >${tile.unit === "" ? nothing : html` <span class="muted">${tile.unit}</span>`}
-      </div>
-      ${renderSpark(tile)}
-      <div class="muted sub">${tile.limit === null ? tests : `${tile.limit} · ${tests}`}</div>
-    </div>`;
+      ${state.kind === "asking" && state.open ? this.renderFeedAsk(meal, state.fedAt) : nothing}
+    </li>`;
   }
 
-  /** The newest test: each reading against the test before it, and Claude's write-up of what it means. */
-  private renderLatestTest(status: Status): TemplateResult | typeof nothing {
-    const latest = latestTest(this.log, status.rules);
-    if (latest === null) return nothing;
-    const { entry, readings } = latest;
-    return html`<section id="latest-test">
-      <div class="sec-head">
-        <h2>Latest test</h2>
-        <span class="muted"
-          >${entry.source === "tap" ? "Tap test" : "Tank test"} · ${shortTime(entry.time)} ·
-          <a
-            class="all"
-            href="#log"
-            @click=${(event: Event) => {
-              event.preventDefault();
-              openPage(this, "log");
+  /** The question once the watch is over: a dialog, full screen on a phone. */
+  private renderFeedAsk(meal: MealToday, fedAt: number): TemplateResult {
+    const answer = (outcome: Answer): void => void this.feed(meal, { kind: "answer", outcome });
+    const question = "Did they eat it all?";
+    return html`<tk-dialog
+      class="feed-ask"
+      full
+      heading=${question}
+      @tk-dialog-closed=${() => {
+        if (this.feeds.get(meal.meal)?.kind === "asking") void this.feed(meal, { kind: "dismiss" });
+      }}
+    >
+      <div class="feed-ask">
+        <div class="ask">
+          <span class="ico big">${icon(mdiFish)}</span>
+          <h2 class="question">${question}</h2>
+          <p>
+            ${meal.food}, fed at ${this.clock(fedAt)}. The ${String(WATCH_MINUTES)} minutes are up.
+          </p>
+        </div>
+        ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
+        <div class="buttons">
+          <button
+            class="food-left"
+            ?disabled=${this.busy}
+            @click=${() => {
+              answer("food_left");
             }}
-            >Open in log</a
-          ></span
+          >
+            Food left
+          </button>
+          <button
+            class="primary eaten"
+            ?disabled=${this.busy}
+            @click=${() => {
+              answer("eaten");
+            }}
+          >
+            All eaten
+          </button>
+        </div>
+      </div>
+    </tk-dialog>`;
+  }
+
+  /** The time of the last meal fed today, for the Tasks today header. */
+  private lastFed(): string | undefined {
+    const meals = this.feeding?.enabled === true ? this.feeding.meals_today : [];
+    return meals.filter((meal) => meal.outcome === "eaten" || meal.outcome === "food_left").at(-1)
+      ?.time;
+  }
+
+  /** Today's tasks and meals, by time. A task without a time comes first. */
+  private renderToday(todays: Task[], today: string): TemplateResult {
+    const meals = this.feeding?.enabled === true ? this.feeding.meals_today : [];
+    const latest = meals
+      .filter((meal) => meal.outcome !== null && meal.outcome !== "skipped")
+      .at(-1);
+    const rows = [
+      ...todays.map((task) => ({
+        time: task.time ?? "",
+        key: task.id,
+        row: () => this.renderTask(task, true),
+      })),
+      ...meals.map((meal) => ({
+        time: meal.time,
+        key: `meal-${String(meal.meal)}`,
+        row: () => this.renderMeal(meal, meal === latest),
+      })),
+    ].sort((a, b) => a.time.localeCompare(b.time));
+    const count = rows.length;
+    const lastFed = this.lastFed();
+    return html`<section id="today">
+      <div class="sec-head">
+        <h2>Tasks today</h2>
+        <span class="muted count"
+          >${count}
+          ${count === 1 ? "task" : "tasks"}${lastFed === undefined ? "" : ` · last fed ${lastFed}`}</span
         >
       </div>
-      <div class="readings">${readings.map((reading) => renderReading(reading))}</div>
       ${
-        entry.review
-          ? html`<div class="meaning">
-              <span class="meaning-label">What it means · Claude</span>
-              <p>${entry.review}</p>
-            </div>`
+        count === 0
+          ? html`<p class="muted">
+              ${awayOn(this.away, today) === undefined ? "No tasks today" : "No tasks while you are away"}
+            </p>`
           : nothing
       }
+      <ul>
+        ${repeat(
+          rows,
+          (item) => item.key,
+          (item) => item.row(),
+        )}
+      </ul>
     </section>`;
   }
 
-  private renderTrends(status: Status): TemplateResult {
-    const tiles = trendTiles(this.log, status.rules, status.settings);
-    return html`<section id="trends" class="plain">
+  /** The proposals waiting for the Member, shown only while there are some. */
+  private renderWaiting(): TemplateResult | typeof nothing {
+    if (this.proposals.length === 0) return nothing;
+    return html`<section id="waiting">
       <div class="sec-head">
-        <h2>Trends</h2>
-        <a
-          class="all"
-          href="#parameters"
-          @click=${(event: Event) => {
-            this.scrollToCharts(event);
-          }}
-          >All charts</a
-        >
+        <h2>Waiting for you</h2>
+        <span class="muted count">${this.proposals.length}</span>
       </div>
-      ${
-        tiles.length === 0
-          ? html`<p class="muted empty">No tests yet</p>`
-          : html`<div class="tiles" style="--cols: ${String(tileColumns(tiles.length))}">
-              ${tiles.map((tile) => this.renderTile(tile))}
-            </div>`
-      }
-    </section>`;
-  }
-
-  /**
-   * Each filter: a date tile for the next job with a summary beside it, then a bar for each other job, held ones last.
-   * The bars are the time used since the job was last done.
-   */
-  private renderFilters(todays: Task[]): TemplateResult | typeof nothing {
-    const info = this.filters;
-    if (info === undefined || info.filters.length === 0) return nothing;
-    return html`<section id="filters">
-      <div class="sec-head"><h2>Filter</h2></div>
-      ${info.filters.map((filter) => {
-        const next = nextJob(filter);
-        if (next === undefined) {
-          return html`<p class="muted" data-filter=${filter.id}>${filter.name}: no care set</p>`;
-        }
-        const rest = filter.care.filter((item) => item !== next);
-        const rows = [
-          ...rest.filter((item) => item.due !== "held"),
-          ...rest.filter((item) => item.due === "held"),
-        ];
-        return html`<div class="filter" data-filter=${filter.id}>
-          <div class="top">
-            <div class="lead">
-              ${dueDate(next, info.today)}
-              <div class="next">
-                <span class="muted">${filter.name}</span>
-                <strong>${careLabel(next)}</strong>
-                <span><span class="chip ${next.due}">${dueChip(next)}</span></span>
-              </div>
-            </div>
-            <dl class="summary">
-              ${summary(filter, rows, info.today).map(
-                ([term, value]) =>
-                  html`<div>
-                    <dt>${term}</dt>
-                    <dd>${value}</dd>
-                  </div>`,
-              )}
-            </dl>
-          </div>
-          ${this.careButton(filter, todays)}
-          ${
-            rows.length === 0
-              ? nothing
-              : html`<ul class="jobs">
-                  ${rows.map(
-                    (item) =>
-                      html`<li data-care=${careKey(item)}>
-                        <span>${careLabel(item)}</span>
-                        <span class="bar ${item.due}"
-                          >${
-                            item.due === "held"
-                              ? nothing
-                              : html`<span
-                                  style="width: ${String(Math.round(used(item) * 100))}%"
-                                ></span>`
-                          }</span
-                        >
-                        <span class="muted">${dueWhen(item, info.today)}</span>
-                      </li>`,
-                  )}
-                </ul>`
-          }
-        </div>`;
-      })}
-    </section>`;
-  }
-
-  /** The Filter card's button for care done with or without a task. Saving completes today's open tasks for the filter. */
-  private careButton(filter: TankFilter, todays: readonly Task[]): TemplateResult {
-    const tasks = this.filterTasks(filter, todays);
-    const key = `care:${filter.id}`;
-    return html`${textButton({
-      icon: PLUS,
-      label: "Record filter care",
-      className: "record-care",
-      primary: true,
-      disabled: this.busy,
-      onClick: () => {
-        this.openDialog(key);
-      },
-    })}
-    ${this.careDialog({
-      key,
-      filter,
-      tasks: tasks.map((task) => task.text),
-      save: (args) => this.recordCare(args, tasks),
-    })}`;
-  }
-
-  /** Ammonia, nitrite and nitrate, a lane each on its own scale, over one time span. */
-  private renderCycle(status: Status): TemplateResult {
-    const { lanes, span } = cycleLanes(this.log, status.settings);
-    return html`<section id="cycle">
-      <h2>Cycle</h2>
-      ${
-        span === null
-          ? html`<p class="muted">No readings yet</p>`
-          : html`<div class="lanes">
-              ${lanes.map(
-                (lane) =>
-                  html`<div class="lane" data-parameter=${lane.key}>
-                    <div class="lane-head">
-                      <h3>${lane.label}</h3>
-                      ${lane.limit === null ? nothing : html`<span class="muted limit">${lane.limit}</span>`}
-                    </div>
-                    ${renderChart(lane.chart, lane.label, span)}
-                  </div>`,
-              )}
-            </div>`
-      }
+      <ul>
+        ${repeat(
+          this.proposals,
+          (proposal) => proposal.proposal_id,
+          (proposal) => this.renderProposal(proposal),
+        )}
+      </ul>
     </section>`;
   }
 
@@ -1087,14 +930,10 @@ export class TkOverview extends TkView {
   }
 
   private renderParameters(status: Status, tank: TankInfo): TemplateResult {
-    const { charts, empty } = parameterCharts(
-      this.log,
-      status.settings,
-      tank.tank.temperature_c,
-      tank.water,
-    );
+    const charts = parameterCharts(this.log, status.settings, tank.tank.temperature_c, tank.water);
     return html`<section id="parameters">
       <h2>Water parameters</h2>
+      ${charts.length === 0 ? html`<p class="muted">No tests yet</p>` : nothing}
       <div class="charts">
         ${charts.map(
           (item) =>
@@ -1104,7 +943,6 @@ export class TkOverview extends TkView {
             </div>`,
         )}
       </div>
-      ${empty.length === 0 ? nothing : html`<p class="muted">No readings yet for: ${empty.join(", ")}</p>`}
     </section>`;
   }
 
@@ -1163,130 +1001,12 @@ export class TkOverview extends TkView {
     return html`
       ${this.error ? html`<p class="error">${this.error}</p>` : nothing}
       ${this.renderStatus(status)} ${this.renderAway(today)} ${this.renderResult()}
-      <div class="now">
-        <section id="today">
-          <div class="sec-head">
-            <h2>Tasks today</h2>
-            <span class="muted count"
-              >${todays.length} ${todays.length === 1 ? "task" : "tasks"}</span
-            >
-          </div>
-          ${
-            todays.length === 0
-              ? html`<p class="muted">
-                  ${awayOn(this.away, today) === undefined ? "No tasks today" : "No tasks while you are away"}
-                </p>`
-              : nothing
-          }
-          <ul>
-            ${repeat(
-              todays,
-              (task) => task.id,
-              (task) => this.renderTask(task, true),
-            )}
-          </ul>
-        </section>
-        <section id="waiting">
-          <div class="sec-head">
-            <h2>Waiting for you</h2>
-            ${this.proposals.length === 0 ? nothing : html`<span class="muted count">${this.proposals.length}</span>`}
-          </div>
-          ${this.proposals.length === 0 ? html`<p class="muted">Nothing is waiting for you</p>` : nothing}
-          <ul>
-            ${repeat(
-              this.proposals,
-              (proposal) => proposal.proposal_id,
-              (proposal) => this.renderProposal(proposal),
-            )}
-          </ul>
-        </section>
-      </div>
-      ${this.renderLatestTest(status)} ${this.renderTrends(status)}
-      <div class="pair">${this.renderFilters(todays)} ${this.renderWeek(week, today)}</div>
-      <tk-feeding .api=${this.api} .stamp=${this.version}></tk-feeding>
-      ${this.renderCycle(status)} ${this.renderParameters(status, tank)}
+      ${this.renderWaiting()}
+      <div class="now">${this.renderToday(todays, today)} ${this.renderWeek(week, today)}</div>
+      ${this.renderParameters(status, tank)}
       <tk-camera .api=${this.api} .stamp=${this.version}></tk-camera>
     `;
   }
 }
 
 customElements.define("tk-overview", TkOverview);
-
-/** The facts beside a filter's next job: the jobs due this week, the next service, the media and the flow. */
-function summary(filter: TankFilter, rows: CareItem[], today: string): [string, string][] {
-  const week = rows.filter((item) => item.due !== "held" && daysLeft(item) <= 7);
-  const first = week[0];
-  const lines: [string, string][] = [
-    [
-      "This week",
-      first === undefined
-        ? "Nothing due"
-        : `${String(week.length)} ${week.length === 1 ? "job" : "jobs"} · ${dayName(first.due_on, today)}`,
-    ],
-  ];
-  const service = filter.care.find((item) => item.care === "service");
-  if (service !== undefined) lines.push(["Next service", dayName(service.due_on, today)]);
-  const held = new Set(
-    filter.care
-      .filter((item) => item.due === "held" && item.media_id !== null)
-      .map((item) => item.media_id),
-  ).size;
-  lines.push([
-    "Media",
-    `${String(filter.media.length)}${held === 0 ? "" : ` · ${String(held)} on hold`}`,
-  ]);
-  if (filter.flow !== null) {
-    lines.push([
-      "Flow",
-      `${filter.flow.charAt(0).toUpperCase()}${filter.flow.slice(1)} at the last check`,
-    ]);
-  }
-  return lines;
-}
-
-/** The trend tiles' columns: one row up to 6 tiles, else two even rows. */
-function tileColumns(count: number): number {
-  return count <= 6 ? count : Math.ceil(count / 2);
-}
-
-const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short", timeZone: "UTC" });
-const MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" });
-
-/** A calendar tile with the day a job is due, its head coloured when the job is due or late. */
-function dueDate(item: CareItem, today: string): TemplateResult {
-  const day = utcDay(item.due_on);
-  return html`<div
-    class="due-date ${item.due}"
-    role="img"
-    aria-label="${careLabel(item)}: ${dueWhen(item, today)}"
-  >
-    <span class="weekday">${WEEKDAY.format(day)}</span>
-    <span class="day">${String(day.getUTCDate())}</span>
-    <span class="month">${MONTH.format(day)}</span>
-  </div>`;
-}
-
-/** A YYYY-MM-DD day at midnight UTC. */
-function utcDay(day: string): Date {
-  return new Date(`${day}T00:00:00Z`);
-}
-
-/** How a reading moved since the test before it. */
-export function readingChange(reading: LatestReading): string {
-  if (reading.previous === null) return "";
-  if (reading.value === reading.previous) return "same";
-  return `${reading.value > reading.previous ? "↑" : "↓"} from ${String(reading.previous)}`;
-}
-
-function renderReading(reading: LatestReading): TemplateResult {
-  const change = readingChange(reading);
-  return html`<div class="reading ${reading.level ?? ""}" data-reading=${reading.key}>
-    <span class="name">${reading.name}</span>
-    <strong
-      >${String(reading.value)}${
-        reading.unit === "" ? nothing : html` <span class="muted">${reading.unit}</span>`
-      }</strong
-    >
-    ${change === "" ? nothing : html`<span class="muted">${change}</span>`}
-  </div>`;
-}

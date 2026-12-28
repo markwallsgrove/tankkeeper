@@ -1,6 +1,6 @@
 import { html, nothing, svg, type SVGTemplateResult, type TemplateResult } from "lit";
 import { addDays, zoned } from "./format";
-import type { Level, LogEntry, RuleResult, Water } from "./types";
+import type { LogEntry, Water } from "./types";
 
 const DAY_MINUTES = 24 * 60;
 
@@ -152,40 +152,6 @@ export function cycleChart(log: LogEntry[], settings: Record<string, number>): C
   );
 }
 
-/** A time span that several charts share, in milliseconds. */
-export interface Span {
-  start: number;
-  end: number;
-}
-
-/** One value of the cycle, on its own scale, with its limit in words. */
-export interface Lane extends ParameterChart {
-  limit: string | null;
-}
-
-/**
- * Ammonia, nitrite and nitrate as lanes: each on its own scale, all on one time span, so a small value is not
- * flattened by a large one. The span is null while there are no readings.
- */
-export function cycleLanes(
-  log: LogEntry[],
-  settings: Record<string, number>,
-): { lanes: Lane[]; span: Span | null } {
-  const keys = ["ammonia", "nitrite", "nitrate"] as const;
-  const lanes = keys.map((key) => {
-    const watch = settings.nitrogen_watch;
-    const limit = key !== "nitrate" && watch !== undefined ? `Watch over ${String(watch)}` : null;
-    return { ...parameterChart(log, key, settings, null, null), limit };
-  });
-  const times = lanes.flatMap((lane) =>
-    lane.chart.series.flatMap((item) => item.points.map((point) => point.time)),
-  );
-  return {
-    lanes,
-    span: times.length === 0 ? null : { start: Math.min(...times), end: Math.max(...times) },
-  };
-}
-
 function parameterLines(
   key: TestValue,
   settings: Record<string, number>,
@@ -225,159 +191,24 @@ export function parameterChart(
   };
 }
 
-/** One test value at a glance: its latest tank reading, the level its rule gives and its tank readings. */
-export interface TrendTile {
-  key: TestValue;
-  name: string;
-  unit: string;
-  value: number;
-  /** The level of the value's rule, or null when no rule checks it. */
-  level: Level | null;
-  /** The limit of the value's level in words: Act at Act, else Watch. Null when no rule checks it. */
-  limit: string | null;
-  tests: number;
-  points: Point[];
-}
-
-/** The limit of a value's rule in words, for Act when the value is at Act. The pH rule runs only while cycling, so only while it has a result. */
-function ruleLimit(
-  key: TestValue,
-  level: Level | null,
-  rules: RuleResult[],
-  settings: Record<string, number>,
-): string | null {
-  const [name, step] = level === "act" ? ["Act", "act"] : ["Watch", "watch"];
-  const limit = (setting: string, word: string): string | null => {
-    const value = settings[`${setting}_${step}`];
-    return value === undefined ? null : `${name} ${word} ${String(value)}`;
-  };
-  if (key === "ammonia" || key === "nitrite") return limit("nitrogen", "over");
-  if (key === "ph" && rules.some((rule) => rule.rule === "ph")) return limit("ph", "under");
-  return null;
-}
-
-/** A tile for each test value with tank readings, in the charted order. */
-export function trendTiles(
-  log: LogEntry[],
-  rules: RuleResult[],
-  settings: Record<string, number>,
-): TrendTile[] {
-  return TEST_VALUES.flatMap((key) => {
-    const { points } = series(log, key, "Tank", "tank");
-    const last = points.at(-1);
-    if (last === undefined) return [];
-    const [name, unit] = nameAndUnit(key);
-    const level = rules.find((rule) => rule.rule === key)?.level ?? null;
-    return [
-      {
-        key,
-        name,
-        unit,
-        value: last.value,
-        level,
-        limit: ruleLimit(key, level, rules, settings),
-        tests: points.length,
-        points,
-      },
-    ];
-  });
-}
-
-/** One reading of the latest test, with the same value from the test before it of the same water. */
-export interface LatestReading {
-  key: TestValue;
-  name: string;
-  unit: string;
-  value: number;
-  /** The value in the earlier test, or null when no earlier test has it. */
-  previous: number | null;
-  /** The level of the value's rule for a tank test, or null when no rule checks it. */
-  level: Level | null;
-}
-
-export interface LatestTest {
-  entry: LogEntry;
-  readings: LatestReading[];
-}
-
-/** The newest test, its readings in the charted order and what each was before. Null before the first test. */
-export function latestTest(log: LogEntry[], rules: RuleResult[]): LatestTest | null {
-  const tests = log
-    .filter((entry) => entry.kind === "test")
-    .sort((a, b) => Date.parse(b.time) - Date.parse(a.time));
-  const [entry, ...earlier] = tests;
-  if (entry === undefined) return null;
-  const tap = entry.source === "tap";
-  const same = earlier.filter((test) => (test.source === "tap") === tap);
-  const readings = TEST_VALUES.flatMap((key): LatestReading[] => {
-    const value = entry.values?.[key];
-    if (value === undefined) return [];
-    const [name, unit] = nameAndUnit(key);
-    const previous = same.find((test) => test.values?.[key] !== undefined)?.values?.[key] ?? null;
-    const level = tap ? null : (rules.find((rule) => rule.rule === key)?.level ?? null);
-    return [{ key, name, unit, value, previous, level }];
-  });
-  return { entry, readings };
-}
-
-const SPARK_WIDTH = 240;
-const SPARK_HEIGHT = 44;
-const SPARK_PAD = 4;
-
-/** A tile's tank readings as a small line spaced by time, ending in a dot at the latest. The dot is a round cap that does not stretch with the line. */
-export function renderSpark(tile: TrendTile): TemplateResult {
-  const { points } = tile;
-  const values = points.map((point) => point.value);
-  const low = Math.min(...values);
-  const range = Math.max(...values) - low || 1;
-  const first = points[0]?.time ?? 0;
-  const span = (points.at(-1)?.time ?? 0) - first;
-  const x = (index: number): number =>
-    span === 0
-      ? SPARK_WIDTH - SPARK_PAD
-      : SPARK_PAD +
-        (((points[index]?.time ?? first) - first) * (SPARK_WIDTH - 2 * SPARK_PAD)) / span;
-  const y = (value: number): number =>
-    SPARK_HEIGHT - SPARK_PAD - ((value - low) / range) * (SPARK_HEIGHT - 2 * SPARK_PAD);
-  const last = points.length - 1;
-  return html`<svg
-    class="spark"
-    viewBox="0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}"
-    preserveAspectRatio="none"
-    aria-hidden="true"
-  >
-    ${
-      points.length > 1
-        ? svg`<polyline fill="none" points=${values.map((value, index) => `${String(x(index))},${String(y(value))}`).join(" ")}></polyline>`
-        : nothing
-    }
-    <path class="dot" d="M${x(last)} ${y(values[last] ?? 0)}h0"></path>
-  </svg>`;
-}
-
-/** A chart for each test value that has readings, and the labels of those that have none. */
+/** A chart for each test value that has readings, in the charted order. */
 export function parameterCharts(
   log: LogEntry[],
   settings: Record<string, number>,
   temperature: number | null,
   water: Water | null,
-): { charts: ParameterChart[]; empty: string[] } {
-  const charts: ParameterChart[] = [];
-  const empty: string[] = [];
-  for (const key of TEST_VALUES) {
-    const found = parameterChart(log, key, settings, temperature, water);
-    if (found.chart.series.every((item) => item.points.length === 0)) empty.push(found.label);
-    else charts.push(found);
-  }
-  return { charts, empty };
+): ParameterChart[] {
+  return TEST_VALUES.map((key) => parameterChart(log, key, settings, temperature, water)).filter(
+    (found) => found.chart.series.some((item) => item.points.length > 0),
+  );
 }
 
-/** A chart of the readings, over their own time span or one shared with other charts. */
-export function renderChart(data: Chart, label: string, shared?: Span): TemplateResult {
+/** A chart of the readings, over their own time span. */
+export function renderChart(data: Chart, label: string): TemplateResult {
   const times = data.series.flatMap((item) => item.points.map((point) => point.time));
   if (times.length === 0) return html`<p class="empty">No readings yet</p>`;
-  const start = shared?.start ?? Math.min(...times);
-  const span = (shared?.end ?? Math.max(...times)) - start;
+  const start = Math.min(...times);
+  const span = Math.max(...times) - start;
   const range = data.max - data.min || 1;
   const x = (time: number): number =>
     span === 0 ? WIDTH / 2 : PAD + ((time - start) / span) * (WIDTH - 2 * PAD);

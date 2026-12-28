@@ -5,6 +5,7 @@ import {
   mdiBottleTonicOutline,
   mdiCameraOutline,
   mdiChevronRight,
+  mdiFish,
   mdiFishbowlOutline,
   mdiLightbulbOutline,
   mdiRobotOutline,
@@ -38,6 +39,7 @@ import { facts } from "../settings";
 import "../tank-map";
 import { type MoveDetail, ZONES, zoneLabel } from "../tank-map";
 import "../tk-cloud";
+import "./feeding";
 import "../tk-form";
 import "../tk-history";
 import "../tk-menu";
@@ -48,6 +50,7 @@ import type {
   Field,
   FilterFitting,
   FilterInfo,
+  FeedingInfo,
   FilterMedia,
   Light,
   LightInfo,
@@ -284,6 +287,7 @@ interface Loaded {
   reminders: Reminders;
   lights: LightInfo;
   filters: FilterInfo;
+  feeding: FeedingInfo;
   camera: CameraInfo;
   claude: ClaudeSettings;
   contents: Item[];
@@ -294,6 +298,7 @@ const SECTIONS: [string, string, string][] = [
   ["contents", "Contents", mdiSprout],
   ["products", "Products", mdiBottleTonicOutline],
   ["filters", "Filters", mdiAirFilter],
+  ["feeding", "Feeding", mdiFish],
   ["tank", "Tank", mdiFishbowlOutline],
   ["water", "Tap water", mdiWaterOutline],
   ["lights", "Lights", mdiLightbulbOutline],
@@ -556,13 +561,14 @@ export class TkTank extends TkView {
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
     const today = isoDate(new Date(), api.timeZone);
-    const [tank, status, plan, lights, filters, camera, claude, contents, products] =
+    const [tank, status, plan, lights, filters, feeding, camera, claude, contents, products] =
       await Promise.all([
         api.call<TankInfo>("get_tank"),
         api.call<Status>("get_status"),
         api.call<Plan & { reminders: Reminders }>("get_plan", { start: today, end: today }),
         api.call<LightInfo>("get_light", { days: LIGHT_DAYS }),
         api.call<FilterInfo>("get_filter"),
+        api.call<FeedingInfo>("get_feeding"),
         api.call<CameraInfo>("get_camera"),
         api.call<ClaudeSettings>("get_claude"),
         api.call<{ contents: Item[] }>("list_contents", { include_removed: this.removedContents }),
@@ -575,6 +581,7 @@ export class TkTank extends TkView {
         reminders: plan.reminders,
         lights,
         filters,
+        feeding,
         camera,
         claude,
         contents: contents.contents,
@@ -668,6 +675,8 @@ export class TkTank extends TkView {
         return data.filters.filters.length === 0
           ? "No filters yet"
           : data.filters.filters.map((filter) => filter.name).join(", ");
+      case "feeding":
+        return data.feeding.enabled ? plural(data.feeding.meals.length, "meal", "meals") : "Off";
       case "lights":
         return data.lights.lights.length === 0
           ? "No lights yet"
@@ -770,6 +779,8 @@ export class TkTank extends TkView {
         return this.renderLights(data);
       case "filters":
         return this.renderFilters(data);
+      case "feeding":
+        return html`<tk-feeding .api=${this.api}></tk-feeding>`;
       case "claude":
         return html`${this.renderCard(this.card(id, data))} <tk-cloud .api=${this.api}></tk-cloud>`;
       default:
