@@ -301,6 +301,8 @@ export interface FormDialog {
   values?: object;
   submitLabel?: string;
   submitIcon?: string;
+  /** Shown above the form, such as a choice that changes its fields. */
+  above?: TemplateResult;
   /** Save what the form sent. The dialog closes once this returns true. */
   save: (values: Values) => Promise<boolean>;
 }
@@ -463,6 +465,7 @@ export abstract class TkView extends LitElement {
         this.dialog = undefined;
       }}
     >
+      ${form.above ?? nothing}
       <tk-form
         class=${form.className}
         .fields=${form.fields}

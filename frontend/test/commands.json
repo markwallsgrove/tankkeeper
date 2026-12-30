@@ -157,15 +157,17 @@
     "optional": ["note"]
   },
   "add_task": {
-    "required": ["text"],
+    "required": [],
     "optional": [
       "after",
       "date",
+      "dose",
       "every_days",
       "evidence",
       "note",
       "reason",
       "slot",
+      "text",
       "until",
       "weekdays"
     ]
@@ -175,6 +177,7 @@
     "optional": [
       "after",
       "date",
+      "dose",
       "every_days",
       "evidence",
       "note",
@@ -329,7 +332,7 @@
   },
   "import_plan": {
     "required": ["calendar"],
-    "optional": ["dose_products", "end", "evidence", "reason", "start"]
+    "optional": ["end", "evidence", "reason", "start"]
   },
   "get_light": {
     "required": [],

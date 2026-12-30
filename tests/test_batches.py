@@ -238,8 +238,14 @@ async def test_setup_fills_one_draft(call: Caller) -> None:
     assert draft["still_empty"] == ["products", "contents", "tasks", "series", "lights", "decisions"]
 
     await call.ok("set_tank", temperature_c=24, reason="Shrimp", conversation_id=conversation_id)
-    await call.ok("add_product", name="Easy Green", reason="Fertiliser", conversation_id=conversation_id)
-    task = await call.ok("add_task", text="Easy Green 2 ml", reason="Weekly dose", conversation_id=conversation_id)
+    product = await call.ok("add_product", name="Easy Green", reason="Fertiliser", conversation_id=conversation_id)
+    product_id = next(str_of(change["record_id"]) for change in _changes(product) if change["collection"] == "products")
+    task = await call.ok(
+        "add_task",
+        dose={"product_id": product_id, "amount_ml": 2},
+        reason="Weekly dose",
+        conversation_id=conversation_id,
+    )
     task_id = next(str_of(change["record_id"]) for change in _changes(task) if change["collection"] == "tasks")
     assert dict_of(next(change for change in _changes(task) if change["collection"] == "tasks")["after"])["slot"] == (
         "dose"

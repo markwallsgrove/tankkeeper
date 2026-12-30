@@ -13,14 +13,13 @@ from itertools import pairwise
 import re
 
 from .domain import Change, Collection, Record
-from .plan import REPEAT_DAYS, Slot, Task, TaskStatus, parse_occurrence_id, plan_tasks
+from .plan import REPEAT_DAYS, Slot, Task, TaskDose, TaskStatus, parse_occurrence_id, plan_tasks
 
 PLAN_DAYS = REPEAT_DAYS
 MAX_AUTO_PER_DAY = 10
 MAX_WATER_CHANGE_PERCENT = 30.0
 WATER_CHANGE_GAP_DAYS = 2
 PLAN_COLLECTIONS = frozenset({Collection.TASKS, Collection.SERIES})
-_DOSE = re.compile(r"(?P<product>.+?)\s+(?P<amount>[0-9]+(?:\.[0-9]+)?)\s*ml", re.IGNORECASE)
 _WATER_CHANGE = re.compile(r"\bwater change\b", re.IGNORECASE)
 _PERCENT = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*%")
 _STRICT_WATER_CHANGE = re.compile(r"water change [0-9]+(?:\.[0-9]+)?\s*%", re.IGNORECASE)
@@ -40,22 +39,6 @@ class Auto:
 
 
 type Verdict = Auto | Ask
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class Dose:
-    """A dose task's product and amount, from text such as Bio-CO2 3.6 ml."""
-
-    product: str
-    amount_ml: float
-
-
-def dose_of(text: str) -> Dose | None:
-    """The dose a task's text names, or None when it is not a dose."""
-    match = _DOSE.fullmatch(text.strip())
-    if match is None:
-        return None
-    return Dose(product=match["product"].strip().casefold(), amount_ml=float(match["amount"]))
 
 
 def is_water_change(text: str) -> bool:
@@ -86,16 +69,26 @@ def judge(
     first, last = today - timedelta(days=PLAN_DAYS), today + timedelta(days=2 * PLAN_DAYS)
     planned = plan_tasks(records[Collection.TASKS], records[Collection.SERIES], first, last)
     before = _live(planned, today)
-    known_doses = _known_doses(before)
-    if reason := _task_reason(given, records[Collection.SERIES], known_doses, today) or _series_reason(
-        given, known_doses
-    ):
+    known = _Known(doses=_known_doses(before), products=_product_names(records[Collection.PRODUCTS]))
+    if reason := _task_reason(given, records[Collection.SERIES], known, today) or _series_reason(given, known):
         return Ask(reason)
     after_records = _applied(records, given)
     planned_after = plan_tasks(after_records[Collection.TASKS], after_records[Collection.SERIES], first, last)
     if _doses(_open_or_done(planned)) - _doses(_open_or_done(planned_after)):
         return Ask("It drops a dose")
-    return _plan_verdict(before, _live(planned_after, today))
+    return _plan_verdict(before, _live(planned_after, today), known)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _Known:
+    """The doses already planned, and the names of the products, casefolded, that a to-do must not quietly name."""
+
+    doses: frozenset[TaskDose]
+    products: frozenset[str]
+
+
+def _product_names(products: Mapping[str, Record]) -> frozenset[str]:
+    return frozenset(str(product["name"]).casefold() for product in products.values() if product.get("name"))
 
 
 def _record_reason(change: Change) -> str | None:
@@ -105,8 +98,8 @@ def _record_reason(change: Change) -> str | None:
     records = [record for record in (change.before, change.after) if record is not None]
     if any(record.get("pinned") is True for record in records):
         return "It changes a pinned task"
-    if any(_unreadable_dose(record) for record in records):
-        return "It changes a dose TankKeeper can't read"
+    if any(_dose_slot_todo(record) for record in records):
+        return "It changes a task in the dose slot with no product and amount"
     if change.collection is Collection.TASKS and any(
         record.get("state") != TaskStatus.OPEN.value for record in records
     ):
@@ -116,12 +109,12 @@ def _record_reason(change: Change) -> str | None:
     return None
 
 
-def _unreadable_dose(record: Record) -> bool:
-    """Whether a task or routine is in the dose slot without text such as Bio-CO2 3.6 ml."""
-    return record.get("slot") == Slot.DOSE.value and dose_of(str(record.get("text", ""))) is None
+def _dose_slot_todo(record: Record) -> bool:
+    """Whether a task or routine is in the dose slot without a dose."""
+    return record.get("slot") == Slot.DOSE.value and record.get("dose") is None
 
 
-def _series_reason(changes: tuple[Change, ...], known_doses: set[Dose]) -> str | None:
+def _series_reason(changes: tuple[Change, ...], known: _Known) -> str | None:
     """Why a new or changed routine must wait.
 
     A routine's days reach past any window the guardrails can check, so a routine that is, or was, a dose, a water
@@ -130,20 +123,18 @@ def _series_reason(changes: tuple[Change, ...], known_doses: set[Dose]) -> str |
     for change in changes:
         if change.collection is not Collection.SERIES or change.after == change.before:
             continue
-        if any(_routine_matters(record, known_doses) for record in (change.before, change.after) if record is not None):
+        if any(_routine_matters(record, known) for record in (change.before, change.after) if record is not None):
             return "It changes a routine dose or water change"
     return None
 
 
-def _routine_matters(record: Record, known_doses: set[Dose]) -> bool:
-    """Whether a routine is a dose, a water change, or names an amount, water or a dosed product."""
+def _routine_matters(record: Record, known: _Known) -> bool:
+    """Whether a routine is a dose, a water change, or names an amount, water or a product."""
     text = str(record.get("text", ""))
-    return dose_of(text) is not None or is_water_change(text) or _added_reason(text, known_doses) is not None
+    return record.get("dose") is not None or is_water_change(text) or _todo_reason(text, known) is not None
 
 
-def _task_reason(
-    changes: tuple[Change, ...], series: Mapping[str, Record], known_doses: set[Dose], today: date
-) -> str | None:
+def _task_reason(changes: tuple[Change, ...], series: Mapping[str, Record], known: _Known, today: date) -> str | None:
     """Why a one-off task change must wait.
 
     It is dated past the plan's 28 days, where the guardrails can't see, or it leaves a task open on a day gone
@@ -170,13 +161,13 @@ def _task_reason(
         if day > last:
             return "It changes a task after the plan's 28 days"
         routine = series.get(series_id)
-        if routine is not None and _routine_matters(routine, known_doses):
+        if routine is not None and _routine_matters(routine, known):
             return "It changes a routine dose or water change"
     return None
 
 
-def _known_doses(tasks: list[Task]) -> set[Dose]:
-    return {dose for task in tasks if (dose := dose_of(task.text)) is not None}
+def _known_doses(tasks: list[Task]) -> frozenset[TaskDose]:
+    return frozenset(task.dose for task in tasks if task.dose is not None)
 
 
 def _ends_sooner(change: Change) -> bool:
@@ -215,12 +206,11 @@ def _open_or_done(tasks: list[Task]) -> list[Task]:
     return [task for task in tasks if not task.status.dropped]
 
 
-def _plan_verdict(before: list[Task], after: list[Task]) -> Verdict:
-    known_doses = _known_doses(before)
-    added = Counter(_key(task) for task in after) - Counter(_key(task) for task in before)
+def _plan_verdict(before: list[Task], after: list[Task], known: _Known) -> Verdict:
+    added = Counter(map(_key, after)) - Counter(map(_key, before))
     reasons = (
         "It drops a dose" if _doses(before) - _doses(after) else None,
-        *(_added_reason(text, known_doses) for _, text in sorted(added)),
+        *(_added_reason(text, dose, known) for _, text, dose in sorted(added, key=lambda key: key[:2])),
         f"It puts water changes less than {WATER_CHANGE_GAP_DAYS} days apart"
         if _close_water_changes(after) > _close_water_changes(before)
         else None,
@@ -230,15 +220,15 @@ def _plan_verdict(before: list[Task], after: list[Task]) -> Verdict:
     return Auto() if reason is None else Ask(reason)
 
 
-def _added_reason(text: str, known_doses: set[Dose]) -> str | None:
-    """Why a task new to the plan must wait.
-
-    A dose never planned before, a big or unsized water change, or text that names an amount, water or a dosed
-    product in a form these checks can't read.
-    """
-    dose = dose_of(text)
+def _added_reason(text: str, dose: TaskDose | None, known: _Known) -> str | None:
+    """Why a task new to the plan must wait: a dose never planned before, or a to-do that must."""
     if dose is not None:
-        return None if dose in known_doses else f"{text} is a new dose"
+        return None if dose in known.doses else f"{text} is a new dose"
+    return _todo_reason(text, known)
+
+
+def _todo_reason(text: str, known: _Known) -> str | None:
+    """Why a to-do must wait: a big or unsized water change, or text that names an amount, water or a product."""
     if is_water_change(text):
         percent = water_change_percent(text)
         if percent is None:
@@ -247,19 +237,18 @@ def _added_reason(text: str, known_doses: set[Dose]) -> str | None:
             return f"{text} is over {MAX_WATER_CHANGE_PERCENT:g}%"
         if _STRICT_WATER_CHANGE.fullmatch(text.strip()):
             return None
-    products = {known.product for known in known_doses}
-    if _CHECKED_WORDS.search(text) or any(product in text.casefold() for product in products):
+    if _CHECKED_WORDS.search(text) or any(product in text.casefold() for product in known.products):
         return f"{text} is not a dose or water change TankKeeper can check"
     return None
 
 
-def _key(task: Task) -> tuple[date, str]:
-    return task.day, task.text
+def _key(task: Task) -> tuple[date, str, TaskDose | None]:
+    return task.day, task.text, task.dose
 
 
-def _doses(tasks: list[Task]) -> Counter[str]:
+def _doses(tasks: list[Task]) -> Counter[TaskDose]:
     """How many doses of each kind there are, so a dose that only moves day is not counted as dropped."""
-    return Counter(task.text for task in tasks if dose_of(task.text) is not None)
+    return Counter(task.dose for task in tasks if task.dose is not None)
 
 
 def _close_water_changes(tasks: list[Task]) -> int:
@@ -268,5 +257,5 @@ def _close_water_changes(tasks: list[Task]) -> int:
 
 
 def _double_doses(tasks: list[Task]) -> int:
-    counts = Counter((task.day, dose.product) for task in tasks if (dose := dose_of(task.text)) is not None)
+    counts = Counter((task.day, task.dose.product_id) for task in tasks if task.dose is not None)
     return sum(count - 1 for count in counts.values() if count > 1)

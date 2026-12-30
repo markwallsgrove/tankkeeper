@@ -30,7 +30,7 @@ from custom_components.tankkeeper.service import CHANGED_SINCE, TankkeeperServic
 from custom_components.tankkeeper.tools import READ, SPECS
 
 from .agents import AI_TASK, Answer, FakeClaude
-from .common import PLUG, PLUG_HELPERS, Caller, Devices, apply, dict_of, list_of, str_of
+from .common import PLUG, PLUG_HELPERS, Caller, Devices, add_product, apply, dict_of, list_of, str_of
 
 pytestmark = [pytest.mark.freeze_time("2026-11-26T08:00:00+00:00")]
 
@@ -454,7 +454,9 @@ async def test_a_new_dose_from_a_review_waits_for_the_owner_with_the_reason(
     hass: HomeAssistant, call: Caller, claude: FakeClaude, tablet: list[ServiceCall], freezer: FrozenDateTimeFactory
 ) -> None:
     await _set_claude(call, ai_task=AI_TASK, comments=True)
-    claude.ai_task.answers.append(_adds(("Bio-CO2 5 ml", "2026-11-28")))
+    dose: JsonObjectType = {"product_id": await add_product(call, "Bio-CO2"), "amount_ml": 5}
+    add: dict[str, JsonValueType] = {"dose": dose, "date": "2026-11-28", "reason": "CO2 is low", "conversation_id": "x"}
+    claude.ai_task.answers.append(Answer(tools=[("get_status", {}), ("add_task", add)]))
 
     await call.ok("record_test", values={"ph": 6.9})
     await _wait(hass, freezer, DELAY_SECONDS)

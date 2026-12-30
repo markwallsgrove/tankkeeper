@@ -17,7 +17,7 @@ from custom_components.tankkeeper.domain import Collection
 from custom_components.tankkeeper.rules import Rule
 from custom_components.tankkeeper.service import TankkeeperService
 
-from .common import Caller, apply, dict_of, list_of, str_of
+from .common import Caller, add_dose, add_product, apply, dict_of, list_of, str_of
 
 pytestmark = [pytest.mark.freeze_time("2026-11-26T12:00:00+00:00")]
 
@@ -83,13 +83,14 @@ async def test_add_task_every_n_days_plans_occurrences(call: Caller) -> None:
             "skipped": [],
             "after": None,
             "repeat": "every 3 days",
+            "dose": None,
         }
     ]
 
 
 async def test_add_task_weekly_until_an_end_day(call: Caller) -> None:
-    await _product(call, "Bio-CO2")
-    series_id = await _repeat(call, "Bio-CO2 1.5 ml", weekdays=["thu", "mon"], date="2026-11-27", until="2026-12-03")
+    product_id = await add_product(call, "Bio-CO2")
+    series_id = await add_dose(call, product_id, 1.5, weekdays=["thu", "mon"], date="2026-11-27", until="2026-12-03")
 
     plan = await _plan(call, start="2026-11-01", end="2026-12-31")
 

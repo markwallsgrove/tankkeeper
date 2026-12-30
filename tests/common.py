@@ -220,3 +220,18 @@ class Panel:
         error = dict_of(response["error"])
         assert isinstance(error["message"], str)
         return str_of(error["code"])
+
+
+async def add_product(caller: Caller, name: str) -> str:
+    """Add a product to the inventory and return its id."""
+    applied = await apply(caller, await caller.ok("add_product", name=name, reason="Dosing"))
+    return str_of(dict_of(list_of(dict_of(applied["history"])["changes"])[0])["record_id"])
+
+
+async def add_dose(caller: Caller, product_id: str, amount_ml: float, **args: JsonValueType) -> str:
+    """Plan a dose of the product, or a repeating one, and return the task or repeating task's id."""
+    proposal = await caller.ok(
+        "add_task", dose={"product_id": product_id, "amount_ml": amount_ml}, reason="Dosing", **args
+    )
+    applied = await apply(caller, proposal)
+    return str_of(dict_of(list_of(dict_of(applied["history"])["changes"])[0])["record_id"])

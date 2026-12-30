@@ -34,6 +34,8 @@ export interface Field {
   type:
     "text" | "textarea" | "number" | "date" | "time" | "select" | "list" | "checkbox" | "weekdays";
   options?: string[];
+  /** What a select shows for each option, when that is not the option itself. */
+  labels?: Record<string, string>;
   required?: boolean;
   /** Once the record holds a value, the field cannot be emptied. */
   keep?: boolean;
@@ -166,12 +168,21 @@ export interface Task {
   series_id: string | null;
   /** The owner fixed it in place: TankKeeper leaves it as it is. */
   pinned: boolean;
-  /** The product and amount the task's text names. Completing the task logs this dose. */
+  /** The product and amount a dose task gives, or null for a to-do. Completing the task logs this dose. */
   dose: TaskDose | null;
 }
 
+/** A dose task's product and amount. Its text is the product name and amount. */
 export interface TaskDose {
-  product: string;
+  product_id: string;
+  /** The product's name, or null once the product is removed: the task can't be completed until it changes. */
+  product: string | null;
+  amount_ml: number;
+}
+
+/** What add_task and update_task take for a dose. */
+export interface DoseArgs {
+  product_id: string;
   amount_ml: number;
 }
 
@@ -198,6 +209,8 @@ export interface Series {
   /** The id of the repeating task this one follows, or null. */
   after: string | null;
   repeat: string;
+  /** The dose each occurrence gives, or null for a to-do. */
+  dose: TaskDose | null;
 }
 
 export interface Reminders {

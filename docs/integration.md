@@ -73,11 +73,11 @@ Every tool name starts with `tankkeeper__`.
 | `get_batch` | Read back the open batch in this conversation, with its changes, steps and code. A setup draft also lists what is still empty. |
 | `apply_change` | Apply a proposal with its confirm code. |
 | `reject_change` | Close a proposal you said no to. Only the person who made it can. |
-| `get_plan` | Tasks between two dates, 7 days from today by default, with their times, the repeating tasks and the reminder settings. Each occurrence of a repeating task in the range is a task. |
+| `get_plan` | Tasks between two dates, 7 days from today by default, with their times, doses, the repeating tasks and the reminder settings. A dose whose product was removed has `product` null. Each occurrence of a repeating task in the range is a task. |
 | `complete_task` | Record a task as complete, with an optional note. The task goes in the log as an event; reopening or skipping it takes the event out, and removing it from the plan keeps the event. |
 | `skip_task` | Record a task as skipped, with an optional note. |
-| `add_task` | Propose a new task for a day, in the task or dose slot. With `every_days` or `weekdays` it repeats from that day, until an optional `until` day, and can follow another repeating task with `after`. |
-| `update_task` | Propose changes to a task: text, day, slot, state or note. For a repeating task, `scope` is `this` (one occurrence, the default) or `future` (it and every later one); only `future` changes the repeat or `after`. |
+| `add_task` | Propose a new to-do (`text`) or dose (`dose`: a `product_id` from `list_products` and an `amount_ml`) for a day. A dose is in the dose slot and its text is the product and amount. With `every_days` or `weekdays` it repeats from that day, until an optional `until` day, and can follow another repeating task with `after`. |
+| `update_task` | Propose changes to a task: text, dose, day, slot, state or note. A dose's text changes only with its `dose`. For a repeating task, `scope` is `this` (one occurrence, the default) or `future` (it and every later one); only `future` changes the repeat or `after`. |
 | `remove_task` | Propose taking a task out of the plan. For a repeating task, `scope` is `this` or `future`. |
 | `list_away` | Every away period, with its last day home, first day back and the tasks it changed (each with its text and its day before and after), and the one today falls in. |
 | `set_away` | Propose adding, changing or removing an [away period](#away-periods), with the plan moved around it. `prep` tasks go on the last day home and `catch_up` tasks on the first day back. With `preview`, it only returns the period it would store, with each task change, and proposes nothing. |
@@ -109,7 +109,7 @@ Every tool name starts with `tankkeeper__`.
 | `list_photos` | The photo checks kept, newest first, with what Claude saw. Listed only when a camera is set. |
 | `get_photo_check` | One photo check by its id, with a fresh `photo_url`. Listed only when a camera is set. |
 | `dismiss_finding` | Close an issue the camera found as not a problem. Listed only when a camera is set. |
-| `import_plan` | Propose tasks copied from another calendar, such as `calendar.fish_tank`. `Complete:` and `Skip:` titles keep their state, and a 📌 pins the task. 7 days back to 30 days ahead by default. |
+| `import_plan` | Propose tasks copied from another calendar, such as `calendar.fish_tank`. `Complete:` and `Skip:` titles keep their state, and a 📌 pins the task. Every task comes in as a to-do: give a dose its product and amount with `update_task`. 7 days back to 30 days ahead by default. |
 
 ### Panel
 
@@ -228,7 +228,7 @@ A proposal or batch still waiting 10 minutes after its last change is sent once 
 
 ### Tasks and slots
 
-A task is due in one of two slots: **task** (09:00 by default) or **dose** (12:00 by default). A task whose text is a product name and an amount in ml, such as `Bio-CO2 1.5 ml`, is a dose. In the calendar, a task you add at the dose or task time takes that slot.
+A task is due in one of two slots: **task** (09:00 by default) or **dose** (12:00 by default). A dose task names a product from the inventory and an amount in ml, such as ARKA Bio-CO2 and 1.5 ml; its text, `ARKA Bio-CO2 1.5 ml`, comes from them and it is always in the dose slot. Completing it logs that dose, with no question. A dose whose product was removed can't be completed until you change its product. Nothing is read from a task's text: a to-do that reads like a dose stays a to-do. In the calendar, a task you add at the dose or task time takes that slot, as a to-do.
 
 ### Repeating tasks
 

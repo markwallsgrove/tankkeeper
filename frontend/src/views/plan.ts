@@ -40,7 +40,7 @@ import "../tk-history";
 import "../tk-menu";
 import type { MenuItem } from "../tk-menu";
 import { REPEAT, kindOf } from "../tk-week";
-import type { Away, AwayList, Field, Plan, Series, Task, Values } from "../types";
+import type { Away, AwayList, Field, Plan, Series, Task, TaskDose, Values } from "../types";
 
 export const PLAN_DAYS = 28;
 /** The days from today that show on the rail even with nothing planned. */
@@ -63,34 +63,90 @@ const DONE: Record<Task["state"], string> = {
 /** A row on the rail: a day, or the days of an away period as one band. */
 type RailRow = { day: string } | { away: Away };
 
-const TASK_DETAILS: Field[] = [
-  { name: "text", label: "Task", type: "text" },
-  { name: "date", label: "Date", type: "date" },
-  { name: "slot", label: "Slot", type: "select", options: ["task", "dose"] },
-];
+/** A product in use, to pick for a dose. */
+interface Product {
+  id: string;
+  name: string;
+}
+
+/** What Add makes: a to-do, with its own text, or a dose of a product. */
+type AddKind = "todo" | "dose";
+
+const TEXT: Field = { name: "text", label: "Task", type: "text", keep: true };
+const DATE: Field = { name: "date", label: "Date", type: "date" };
+const SLOT: Field = { name: "slot", label: "Slot", type: "select", options: ["task", "dose"] };
+const STATE: Field = {
+  name: "state",
+  label: "State",
+  type: "select",
+  options: ["open", "complete", "skip"],
+};
 const NOTE: Field = { name: "note", label: "Note", type: "text" };
+const SCOPE: Field = {
+  name: "scope",
+  label: "Apply to (the repeat changes only for this and later ones)",
+  type: "select",
+  options: ["this", "future"],
+  required: true,
+};
 const REPEAT_FIELDS: Field[] = [
   { name: "every_days", label: "Repeat every N days", type: "number", step: "1" },
   { name: "weekdays", label: "Or repeat weekly on", type: "weekdays" },
   { name: "until", label: "Repeat until", type: "date" },
 ];
-const TASK_FIELDS: Field[] = [...TASK_DETAILS, NOTE, ...REPEAT_FIELDS];
-const EDIT_FIELDS: Field[] = [
-  ...TASK_DETAILS,
-  { name: "state", label: "State", type: "select", options: ["open", "complete", "skip"] },
-  NOTE,
-];
-const OCCURRENCE_FIELDS: Field[] = [
-  ...EDIT_FIELDS,
-  {
-    name: "scope",
-    label: "Apply to (the repeat changes only for this and later ones)",
-    type: "select",
-    options: ["this", "future"],
-    required: true,
-  },
-  ...REPEAT_FIELDS,
-];
+
+/** The product and amount of a dose, picked from the products in use. A to-do may leave them out. */
+function doseFields(products: Product[], required: boolean): Field[] {
+  return [
+    {
+      name: "product_id",
+      label: "Product",
+      type: "select",
+      options: products.map((product) => product.id),
+      labels: Object.fromEntries(products.map((product) => [product.id, product.name])),
+      required,
+    },
+    { name: "amount_ml", label: "Amount (ml)", type: "number", step: "any", required },
+  ];
+}
+
+/** The fields of Add: a to-do's text, or a dose's product and amount. */
+export function addFields(kind: AddKind, products: Product[]): Field[] {
+  const what = kind === "dose" ? doseFields(products, true) : [{ ...TEXT, required: true }];
+  return [...what, DATE, NOTE, ...REPEAT_FIELDS];
+}
+
+/**
+ * The fields of Edit. A dose changes its product and amount, not its text. A to-do changes its text, or becomes a
+ * dose once it has a product and amount. An occurrence of a repeating task also says what to apply the change to.
+ */
+export function editFields(task: Task, products: Product[], repeating: boolean): Field[] {
+  const what =
+    task.dose === null
+      ? [TEXT, ...doseFields(products, false), DATE, SLOT]
+      : [...doseFields(products, true), DATE];
+  return [...what, STATE, NOTE, ...(repeating ? [SCOPE, ...REPEAT_FIELDS] : [])];
+}
+
+/**
+ * The form's values as add_task and update_task take them. A product and amount become one dose, which takes the
+ * place of text and slot; an edit sends the whole dose when either part changed.
+ */
+export function taskArgs(values: Values, before: TaskDose | null): Values {
+  const { product_id: productId, amount_ml: amountMl, ...rest } = values;
+  if (productId === undefined && amountMl === undefined) return rest;
+  delete rest.text;
+  delete rest.slot;
+  return {
+    ...rest,
+    dose: { product_id: productId ?? before?.product_id, amount_ml: amountMl ?? before?.amount_ml },
+  };
+}
+
+/** A task's values with its dose's product and amount as fields of their own. */
+function taskValues(task: Task): Values {
+  return { ...task, product_id: task.dose?.product_id, amount_ml: task.dose?.amount_ml };
+}
 
 const REMINDER_FIELDS: Field[] = [
   { name: "notify", label: "Notify services for reminders", type: "list" },
@@ -114,6 +170,8 @@ export class TkPlan extends TkView {
     away: { state: true },
     today: { state: true },
     day: { state: true },
+    products: { state: true },
+    addKind: { state: true },
   };
 
   static override styles = [
@@ -230,6 +288,25 @@ export class TkPlan extends TkView {
       .item tk-history {
         grid-column: 3 / -1;
       }
+      .kind {
+        display: inline-flex;
+        margin-bottom: var(--tk-space-3, 12px);
+        border: 1px solid var(--divider-color);
+        border-radius: var(--tk-radius-pill, 999px);
+        overflow: hidden;
+      }
+      .kind button {
+        font: inherit;
+        padding: 4px 14px;
+        border: none;
+        color: var(--secondary-text-color);
+        background: none;
+        cursor: pointer;
+      }
+      .kind button[aria-pressed="true"] {
+        color: var(--text-primary-color, #fff);
+        background: var(--primary-color);
+      }
     `,
   ];
 
@@ -237,6 +314,8 @@ export class TkPlan extends TkView {
   declare away: Away[];
   declare today: string;
   declare day: string | undefined;
+  declare products: Product[];
+  declare addKind: AddKind;
 
   constructor() {
     super();
@@ -244,17 +323,21 @@ export class TkPlan extends TkView {
     this.away = [];
     this.today = "";
     this.day = undefined;
+    this.products = [];
+    this.addKind = "todo";
   }
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {
     const start = isoDate(new Date(), api.timeZone);
-    const [plan, away] = await Promise.all([
+    const [plan, away, products] = await Promise.all([
       api.call<Plan>("get_plan", { start, end: addDays(start, PLAN_DAYS - 1) }),
       api.call<AwayList>("list_away"),
+      api.call<{ products: Product[] }>("list_products"),
     ]);
     return () => {
       this.plan = plan;
       this.away = away.away;
+      this.products = products.products;
       this.today = start;
       if (this.day !== undefined && (this.day < start || this.day > plan.end)) this.day = undefined;
     };
@@ -345,6 +428,36 @@ export class TkPlan extends TkView {
     return items;
   }
 
+  /** To-do or Dose, above Add's form. A dose takes a product in use, so with none it says where to add one. */
+  private kindChoice(): TemplateResult {
+    const kinds: [AddKind, string][] = [
+      ["todo", "To-do"],
+      ["dose", "Dose"],
+    ];
+    return html`<div class="kind" role="group" aria-label="What to add">
+        ${kinds.map(
+          ([kind, label]) =>
+            html`<button
+              type="button"
+              class=${kind}
+              aria-pressed=${String(this.addKind === kind)}
+              @click=${() => {
+                this.addKind = kind;
+              }}
+            >
+              ${label}
+            </button>`,
+        )}
+      </div>
+      ${
+        this.addKind === "dose" && this.products.length === 0
+          ? html`<p class="muted">Add the product on the Tank page first.</p>`
+          : this.addKind === "dose"
+            ? html`<p class="muted">Ticking it off logs this dose.</p>`
+            : nothing
+      }`;
+  }
+
   private async act(tool: "complete_task" | "skip_task", taskId: string): Promise<void> {
     if (await this.run((api) => api.call(tool, { task_id: taskId }))) this.changed();
   }
@@ -399,9 +512,9 @@ export class TkPlan extends TkView {
         key: `edit:${task.id}`,
         className: "edit",
         heading: "Edit the task",
-        fields: series === undefined ? EDIT_FIELDS : OCCURRENCE_FIELDS,
-        values: series === undefined ? task : occurrenceValues(task, series),
-        save: (values) => this.save("update_task", values, task.id),
+        fields: editFields(task, this.products, series !== undefined),
+        values: series === undefined ? taskValues(task) : occurrenceValues(task, series),
+        save: (values) => this.save("update_task", taskArgs(values, task.dose), task.id),
       })}
     </li>`;
   }
@@ -581,6 +694,7 @@ export class TkPlan extends TkView {
               className: "add",
               disabled: this.busy,
               onClick: () => {
+                this.addKind = "todo";
                 this.openDialog("add");
               },
             })}
@@ -634,10 +748,11 @@ export class TkPlan extends TkView {
           key: "add",
           className: "add",
           heading: "Add a task",
-          fields: TASK_FIELDS,
+          above: this.kindChoice(),
+          fields: addFields(this.addKind, this.products),
           submitLabel: "Add",
           submitIcon: PLUS,
-          save: (values) => this.save("add_task", values),
+          save: (values) => this.save("add_task", taskArgs(values, null)),
         })}
       </section>
       ${
@@ -656,7 +771,7 @@ export class TkPlan extends TkView {
 /** An occurrence's fields with its repeating task's repeat, changed for this one unless the scope says future. */
 function occurrenceValues(task: Task, series: Series): Values {
   return {
-    ...task,
+    ...taskValues(task),
     scope: "this",
     every_days: series.every_days,
     weekdays: series.weekdays,

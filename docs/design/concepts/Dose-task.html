@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explicit dose tasks</title>
+<meta name="claude:search" content="Mockup of an aquarium care app's task form where a dose task names a product from the inventory and an amount in ml. Shows the add task dialog with a product picker, the Today row that logs the dose in one tap, the error states, the assistant tool schema and a migration list to check. Looks like a Home Assistant panel with a teal accent.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fafafa,#111);--card:light-dark(#fff,#1c1c1c);--ink:light-dark(#212121,#e1e1e1);--sub:light-dark(#727272,#9b9b9b);--line:light-dark(#e0e0e0,#333);--field:light-dark(#f5f5f5,#262626);--accent:light-dark(#0f9fa8,#3cc4cc);--accent-text:light-dark(#0a747c,#5fd3da);--tint:light-dark(#e3f5f6,#12393c);--ok:light-dark(#18783a,#5cc27a);--ok-tint:light-dark(#e6f4ea,#173322);--act:light-dark(#c5221f,#f28b82);--act-tint:light-dark(#fdecea,#3d1a19);--watch:light-dark(#9a5800,#f0a43a);--watch-tint:light-dark(#fff3e0,#3a2a12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:24px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:48px max(16px,4vw)}
+h1{font-size:28px;line-height:1.2;font-weight:600;margin:0 0 4px}
+h2{font-size:20px;line-height:1.3;font-weight:600;margin:0 0 4px}
+p.lead{color:var(--sub);margin:0 0 32px;max-width:66ch}
+p.sub{color:var(--sub);margin:0 0 16px;font-size:14px;max-width:66ch}
+section{margin-bottom:56px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:24px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}
+.dialog{box-shadow:0 8px 28px rgb(0 0 0/.12);border:none}
+.dialog h3{margin:0 0 20px;font-size:20px;font-weight:600}
+label.f{display:block;margin-bottom:16px}
+label.f span{display:block;font-size:13px;color:var(--sub);margin-bottom:4px}
+select,input{width:100%;font:16px Roboto,system-ui,sans-serif;color:var(--ink);background:var(--field);border:none;border-bottom:1px solid var(--sub);border-radius:8px 8px 0 0;padding:12px;min-height:48px}
+select:focus,input:focus{outline:none;border-bottom:2px solid var(--accent)}
+.hint{font-size:13px;color:var(--sub);margin-top:6px}
+.hint button{font:500 13px Roboto,sans-serif;color:var(--accent-text);background:none;border:none;padding:0;cursor:pointer;text-decoration:underline}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:20px;width:max-content}
+.seg button{font:500 14px Roboto,sans-serif;border:none;background:none;color:var(--ink);padding:8px 18px;border-radius:999px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--tint);color:var(--accent-text)}
+.preview{background:var(--field);border-radius:8px;padding:12px;font-size:14px;margin:4px 0 20px}
+.preview b{font-weight:500}
+.actions{display:flex;justify-content:flex-end;gap:8px}
+.btn{font:500 14px Roboto,sans-serif;border-radius:999px;padding:10px 20px;min-height:44px;cursor:pointer;border:none;background:none;color:var(--accent-text)}
+.btn.primary{background:var(--accent-text);color:#fff}
+:root[data-theme=dark] .btn.primary{color:#06282a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .btn.primary{color:#06282a}}
+.btn:disabled{opacity:.4;cursor:default}
+.item{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:none}
+.ic{width:36px;height:36px;border-radius:999px;background:var(--tint);display:grid;place-items:center;color:var(--accent-text)}
+.ic svg{width:20px;height:20px}
+.name{font-weight:500}
+.meta{font-size:13px;color:var(--sub)}
+.amt{font-variant-numeric:tabular-nums;font-weight:600}
+.tick{width:44px;height:44px;border-radius:999px;border:2px solid var(--accent);background:none;color:var(--accent-text);cursor:pointer;display:grid;place-items:center}
+.tick svg{width:22px;height:22px}
+.item.done .name{color:var(--sub)}
+.item.done .tick{background:var(--ok-tint);border-color:var(--ok);color:var(--ok)}
+.toast{margin-top:16px;background:#323232;color:#fff;border-radius:8px;padding:12px 16px;font-size:14px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.toast button{color:#5fd3da;background:none;border:none;font:500 14px Roboto,sans-serif;cursor:pointer;min-height:36px}
+.toast[hidden]{display:none}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;border-radius:999px;padding:4px 10px}
+.chip.act{background:var(--act-tint);color:var(--act)}
+.chip.watch{background:var(--watch-tint);color:var(--watch)}
+.err{border-left:3px solid var(--act);padding:8px 12px;background:var(--act-tint);border-radius:0 8px 8px 0;font-size:14px;margin-top:8px}
+pre{background:var(--field);border-radius:8px;padding:16px;font:13px/1.5 ui-monospace,Menlo,monospace;overflow-x:auto;margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--sub);font-size:13px}
+td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.was{color:var(--sub);text-decoration:line-through}
+.note{font-size:13px;color:var(--sub);margin-top:12px}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+<h1>Dose tasks: product and amount, stated</h1>
+<p class="lead">A dose task picks a product from the inventory and states its amount. It no longer guesses either from the task text, so Log always records that dose and completes the task, without asking.</p>
+
+<section>
+<h2>1. Add or change a task</h2>
+<p class="sub">Choose Dose and the form asks for a product and an amount, both required. The label is built from them, so it can't disagree. The slot follows the kind. A To-do keeps today's free-text field.</p>
+<div class="grid">
+  <div class="card dialog">
+    <h3>Add a task</h3>
+    <div class="seg" role="group" aria-label="Kind">
+      <button id="k-todo" aria-pressed="false">To-do</button>
+      <button id="k-dose" aria-pressed="true">Dose</button>
+    </div>
+    <div id="dose-fields">
+      <label class="f"><span>Product</span>
+        <select id="product"></select>
+        <div class="hint" id="your-dose"></div>
+      </label>
+      <label class="f"><span>Amount (ml)</span>
+        <input id="amount" type="number" step="0.05" min="0" inputmode="decimal" value="2.25">
+        <div class="hint" id="label-dose"></div>
+      </label>
+    </div>
+    <label class="f" id="text-field" hidden><span>Task</span><input id="text" type="text" value="Clean the glass"></label>
+    <div class="row">
+      <label class="f"><span>Date</span><input id="date" type="date" value="2026-12-30"></label>
+      <label class="f"><span>Repeat every N days</span><input id="every" type="number" value="3"></label>
+    </div>
+    <label class="f"><span>Note</span><input id="note" type="text" value="Quarter dose to keep the cycle fed (decision 16)"></label>
+    <div class="preview" id="preview"></div>
+    <div class="actions"><button class="btn">Cancel</button><button class="btn primary" id="add">Add</button></div>
+  </div>
+
+  <div class="card">
+    <h3 style="margin:0 0 12px;font-size:16px;font-weight:600">Rules</h3>
+    <ul style="margin:0;padding-left:20px;display:grid;gap:8px;font-size:15px">
+      <li>The product list is the inventory, minus removed products.</li>
+      <li>Amount is required and must be over 0 ml. Nothing is pre-filled: the label dose is a hint with a <b>Use</b> link.</li>
+      <li>Add stays disabled until a product and an amount are set.</li>
+      <li>Changing a repeating dose asks, as now, whether to change this one or the whole series.</li>
+      <li>A To-do never has a dose, so ticking it only completes it.</li>
+    </ul>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>2. Today: one tap logs it</h2>
+<p class="sub">The row shows the product and amount the task holds. The tick records that dose and completes the task as one change, which Undo reverses.</p>
+<div class="grid">
+  <div class="card">
+    <div class="meta" style="margin-bottom:4px">Today 12:00 · Doses</div>
+    <div class="item done">
+      <div class="ic"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 2h10v2h-1v3.4l4.5 7.8A3 3 0 0 1 17.9 20H6.1a3 3 0 0 1-2.6-4.8L8 7.4V4H7zm3 2v4L7.7 12h8.6L14 8V4z"/></svg></div>
+      <div><div class="name">ARKA Bio-CO2 <span class="amt">3.6 ml</span></div><div class="meta">Done 18:46</div></div>
+      <button class="tick" aria-label="Done"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></button>
+    </div>
+    <div class="item" id="dr-row">
+      <div class="ic"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 2h10v2h-1v3.4l4.5 7.8A3 3 0 0 1 17.9 20H6.1a3 3 0 0 1-2.6-4.8L8 7.4V4H7zm3 2v4L7.7 12h8.6L14 8V4z"/></svg></div>
+      <div><div class="name">Dr Tim's Ammonium Chloride Solution <span class="amt">2.25 ml</span></div><div class="meta" id="dr-meta">Every 3 days</div></div>
+      <button class="tick" id="dr-tick" aria-label="Log 2.25 ml and complete"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg></button>
+    </div>
+    <div class="toast" id="toast" hidden><span>Logged 2.25 ml Dr Tim's Ammonium Chloride Solution</span><button id="undo">Undo</button></div>
+    <p class="note">Tap the tick to try it.</p>
+  </div>
+  <div class="card">
+    <h3 style="margin:0 0 12px;font-size:16px;font-weight:600">When the stated dose can't be used</h3>
+    <p class="sub" style="margin-bottom:12px">It fails loudly and never falls back to asking for an amount.</p>
+    <div class="item">
+      <div class="ic" style="background:var(--act-tint);color:var(--act)"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M11 15h2v2h-2zm0-8h2v6h-2zm1-5a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/></svg></div>
+      <div><div class="name">AquaCare Bio Boost <span class="amt">45 ml</span></div><div><span class="chip act">Product removed</span></div></div>
+      <button class="btn">Edit</button>
+    </div>
+    <div class="err">The product was removed from the inventory. Pick another product, or remove the task. The tick stays off until then.</div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>3. Claude and MCP use the same fields</h2>
+<p class="sub"><code>add_task</code> and <code>update_task</code> take <code>dose</code> with a product id and an amount. <code>get_plan</code> returns the stored dose. <code>text</code> is only for to-dos. <code>complete_task</code> on a dose task logs that dose.</p>
+<div class="grid">
+  <pre>add_task {
+  "date": "2026-12-30",
+  "every_days": 3,
+  "dose": {
+    "product_id": "01MAX36JVRW9E2KR23YNX0BWKV",
+    "amount_ml": 2.25
+  },
+  "note": "Quarter dose (decision 16)"
+}
+
+→ get_plan task
+{
+  "text": "Dr Tim's Ammonium Chloride Solution 2.25 ml",
+  "slot": "dose",
+  "dose": {
+    "product_id": "01MAX36JVRW9E2KR23YNX0BWKV",
+    "product": "Dr Tim's Ammonium Chloride Solution",
+    "amount_ml": 2.25
+  }
+}</pre>
+  <div class="card">
+    <h3 style="margin:0 0 12px;font-size:16px;font-weight:600">Refused, with the reason</h3>
+    <div class="err"><b>Unknown product</b>: 01XYZ… is not in the inventory. list_products gives the ids.</div>
+    <div class="err"><b>Removed product</b>: AquaCare Bio Boost was removed. Pick a product in use.</div>
+    <div class="err"><b>Amount</b>: amount_ml must be over 0.</div>
+    <div class="err"><b>Both or neither</b>: give dose or text, not both.</div>
+  </div>
+</div>
+</section>
+
+<section>
+<h2>4. Existing tasks to convert: please check</h2>
+<p class="sub">A one-off migration sets these by id, written out by hand rather than matched from the text. Anything not on this list stays a To-do.</p>
+<div class="card scroll">
+<table>
+<thead><tr><th>Task</th><th>Repeat</th><th>Product</th><th>Amount</th></tr></thead>
+<tbody id="mig"></tbody>
+</table>
+</div>
+<p class="note">The 4 other repeating tasks (3 tests, plus the old "Test ammonia and nitrite") have no dose and stay To-dos.</p>
+</section>
+</main>
+<script>
+{
+const P=[
+ {id:"01M8CZ9476WC5SZ5CX4JY7VRB5",name:"AquaCare Tap Water Conditioner",yours:"45 ml for a full fill; about 11 ml per 45 L change",label:45},
+ {id:"01M8CZ94WZ5XQGYN28T7FEH5AF",name:"AquaCare Bio Boost",yours:"Weekly: 45 ml",label:45},
+ {id:"01M8CZ953BZNEEGCQCB47DMSF8",name:"ARKA Bio-CO2",yours:"3.6 ml every other day at 12:00",label:3.6},
+ {id:"01M8CZ95TC4HW50S892Q58VJ3Y",name:"ARKA Plants Green",yours:"9 ml weekly at 12:00",label:9},
+ {id:"01MAX36JVRW9E2KR23YNX0BWKV",name:"Dr Tim's Ammonium Chloride Solution",yours:"9 ml full; 4.5 ml half; about 2.25 ml quarter",label:9.5}
+];
+const M=[
+ ["Bio-CO2 3.6 ml","Every 2 days","ARKA Bio-CO2","3.6 ml"],
+ ["Plants Green 9 ml","Every Sun","ARKA Plants Green","9 ml"],
+ ["Bio Boost 45 ml","Every Sat","AquaCare Bio Boost","45 ml"],
+ ["Dr Tim's Ammonium Chloride 2.25 ml","Every 3 days","Dr Tim's Ammonium Chloride Solution","2.25 ml"],
+ ["Dr Tim's Ammonium Chloride 2.25 ml (today, open)","Occurrence","Dr Tim's Ammonium Chloride Solution","2.25 ml"]
+];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("product").innerHTML='<option value="">Choose a product</option>'+P.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+$("product").value=P[4].id;
+$("mig").innerHTML=M.map(r=>`<tr><td class="was">${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td class="n">${esc(r[3])}</td></tr>`).join("");
+let kind="dose";
+function draw(){
+ const p=P.find(x=>x.id===$("product").value);
+ const a=parseFloat($("amount").value);
+ $("dose-fields").hidden=kind!=="dose";
+ $("text-field").hidden=kind==="dose";
+ $("k-dose").setAttribute("aria-pressed",kind==="dose");
+ $("k-todo").setAttribute("aria-pressed",kind!=="dose");
+ $("your-dose").textContent=p?"Your dose: "+p.yours:"";
+ $("label-dose").innerHTML=p?`Label dose for 180 L: ${p.label} ml · <button type="button" id="use">Use</button>`:"";
+ const u=$("use");if(u)u.onclick=()=>{$("amount").value=p.label;draw()};
+ const ok=kind==="dose"?(p&&a>0):$("text").value.trim()!=="";
+ $("add").disabled=!ok;
+ $("preview").innerHTML=kind==="dose"
+  ?(ok?`Shows as <b>${esc(p.name)} ${a} ml</b>, in the 12:00 dose slot. Ticking it logs ${a} ml.`:"Pick a product and an amount.")
+  :`Shows as <b>${esc($("text").value)}</b>, in the 09:00 task slot. Ticking it completes it.`;
+}
+$("k-dose").onclick=()=>{kind="dose";draw()};
+$("k-todo").onclick=()=>{kind="todo";draw()};
+for(const i of["product","amount","text"])$(i).addEventListener("input",draw);
+$("dr-tick").onclick=()=>{$("dr-row").classList.add("done");$("dr-meta").textContent="Done 19:05 · logged 2.25 ml";$("toast").hidden=false};
+$("undo").onclick=()=>{$("dr-row").classList.remove("done");$("dr-meta").textContent="Every 3 days";$("toast").hidden=true};
+draw();
+}
+</script>
+</body>
+</html>

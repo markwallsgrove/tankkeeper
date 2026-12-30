@@ -84,15 +84,14 @@ from .plan import (
     Series,
     Slot,
     Task,
+    TaskDose,
     TaskEdit,
     TaskStatus,
     Weekday,
     add_summary,
-    dose_for,
     format_time,
     import_tasks,
     parse_time,
-    slot_for,
     sort_tasks,
 )
 from .rules import RuleSettings, Stage
@@ -118,9 +117,10 @@ message is recorded already, so only set the title and summary.
 - Before you answer, search past conversations for what the owner already said.
 - To delete a conversation, call tankkeeper__delete_conversation, say which conversation it is and call it \
 again with the code only after the owner says yes. The changes made in it stay.
-- The plan is a list of tasks, each on a day in the task slot or the dose slot. When the owner says \
-a task is done or skipped, call tankkeeper__complete_task or tankkeeper__skip_task straight away. A completed \
-task adds its own event to the log, so do not record it again. Adding, \
+- The plan is a list of tasks, each on a day in the task slot or the dose slot. A dose task holds a product_id \
+from tankkeeper__list_products and an amount in ml: give add_task a dose, never a dose written as text. \
+When the owner says a task is done or skipped, call tankkeeper__complete_task or tankkeeper__skip_task \
+straight away. A completed task adds its own event to the log, so do not record it again. Adding, \
 changing and removing tasks, reminder settings and importing a plan are proposals.
 - A Home Assistant automation runs each tank light from helpers: on and off time helpers, and maybe brightness \
 and ramp helpers. TankKeeper only sets the helpers to the schedule. Adding, changing and removing a light, and a \
@@ -228,6 +228,13 @@ AFTER = (
     "The series id of the repeating task this one follows, such as a water change after a test. When that task is "
     "done late and moves on, this one moves on with it"
 )
+DOSE: dict[p.Marker, object] = {
+    p.Optional(
+        "dose",
+        description="Makes it a dose: the product_id, from list_products, and amount_ml. The text is the product "
+        "name and amount, and the slot is dose",
+    ): {p.Required("product_id"): NON_EMPTY, p.Required("amount_ml"): POSITIVE},
+}
 SCOPE: dict[p.Marker, object] = {
     p.Optional(
         "scope", default=Scope.THIS.value, description="this for one occurrence, future for it and every later one"
@@ -895,24 +902,31 @@ async def get_plan(service: TankkeeperService, data: Record, actor: Actor) -> Js
         "start": start.isoformat(),
         "end": end.isoformat(),
         "tasks": [_task_json(task, reminders_on(task.day), products) for task in tasks],
-        "series": [_series_json(series) for series in sorted(service.series(), key=lambda item: (item.start, item.id))],
+        "series": [
+            _series_json(series, products)
+            for series in sorted(service.series(), key=lambda item: (item.start, item.id))
+        ],
         "reminders": service.reminders().to_json(),
     }
 
 
 async def add_task(service: TankkeeperService, data: Record, actor: Actor) -> JsonObjectType:
-    """Propose a new task, or a repeating task. The slot defaults to dose for a product and amount in ml."""
-    text = _str(data, "text").strip()
+    """Propose a new to-do or dose, or a repeating one. A dose is in the dose slot, with text from its dose."""
+    dose = _task_dose(service, data)
+    if (dose is None) == ("text" not in data):
+        raise InvalidInputError("Give text for a to-do or dose for a dose, not both")
+    text = _str(data, "text").strip() if dose is None else dose.text
     slot = _optional_str(data, "slot")
     day = _day(data, "date", dt_util.now().date())
-    chosen_slot = slot_for(text, service.product_names()) if slot is None else Slot(slot)
+    chosen_slot = Slot.DOSE if dose is not None and slot is None else Slot(slot or Slot.TASK)
+    task_dose = None if dose is None else dose.dose
     note = _optional_str(data, "note") or ""
     weekdays = _weekdays(data)
     every_days = cast(int | None, data.get("every_days"))
     if every_days is None and weekdays is None:
         if "until" in data or "after" in data:
             raise InvalidInputError("An end day or a task to follow needs every_days or weekdays")
-        task = Task(id=ulid_now(), day=day, slot=chosen_slot, text=text, note=note)
+        task = Task(id=ulid_now(), day=day, slot=chosen_slot, text=text, note=note, dose=task_dose)
         return await _propose(
             service, data, actor, tool="add_task", summary=add_summary(task), targets=[_task_target(task)]
         )
@@ -930,6 +944,7 @@ async def add_task(service: TankkeeperService, data: Record, actor: Actor) -> Js
         weekdays=weekdays or (),
         until=until,
         after=after,
+        dose=task_dose,
     )
     return await _propose(
         service,
@@ -946,10 +961,14 @@ async def update_task(service: TankkeeperService, data: Record, actor: Actor) ->
     slot = _optional_str(data, "slot")
     state = _optional_str(data, "state")
     text = _optional_str(data, "text")
+    dose = _task_dose(service, data)
+    if dose is not None and text is not None:
+        raise InvalidInputError("A dose's text comes from its product and amount: give dose or text, not both")
     edit = TaskEdit(
-        text=None if text is None else text.strip(),
+        text=dose.text if dose is not None else None if text is None else text.strip(),
         day=_optional_day(data, "date"),
-        slot=None if slot is None else Slot(slot),
+        slot=Slot.DOSE if dose is not None and slot is None else None if slot is None else Slot(slot),
+        dose=None if dose is None else dose.dose,
         status=None if state is None else TaskStatus(state),
         note=_optional_str(data, "note"),
         pinned=cast(bool | None, data.get("pinned")),
@@ -1339,9 +1358,7 @@ async def import_plan(service: TankkeeperService, data: Record, actor: Actor) ->
         )
         for event in cast(list[dict[str, object]], cast(dict[str, object], (response or {})[calendar])["events"])
     ]
-    products = data.get("dose_products")
-    names = [str(name) for name in cast(list[JsonValue], products)] if products is not None else service.product_names()
-    tasks = import_tasks(service.tasks(), events, names, ulid_now)
+    tasks = import_tasks(service.tasks(), events, ulid_now)
     return await _propose(
         service,
         data,
@@ -1747,9 +1764,44 @@ def _task_target(task: Task) -> Target:
     return (Collection.TASKS, task.id, task.to_record())
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class _NamedDose:
+    """A dose a tool was given, checked against the products in use, and the task text it makes."""
+
+    dose: TaskDose
+    product: str
+
+    @property
+    def text(self) -> str:
+        return self.dose.text(self.product)
+
+
+def _task_dose(service: TankkeeperService, data: Record) -> _NamedDose | None:
+    """The dose a tool was given, or None. Refuses a product not in the inventory, or one removed from it."""
+    given = cast(dict[str, JsonValue] | None, data.get("dose"))
+    if given is None:
+        return None
+    dose = TaskDose(product_id=str(given["product_id"]), amount_ml=float(cast(float, given["amount_ml"])))
+    product = service.dosed_products().get(dose.product_id)
+    if product is None:
+        known = service.state.get(Collection.PRODUCTS, dose.product_id)
+        raise InvalidInputError(
+            f"No product {dose.product_id}: use a product_id from list_products"
+            if known is None
+            else f"{known.get('name')} was removed: pick a product in use"
+        )
+    return _NamedDose(dose=dose, product=product)
+
+
+def _dose_json(dose: TaskDose | None, products: Mapping[str, str]) -> JsonValueType:
+    """A task's dose, with its product's name, or null for a removed product's."""
+    if dose is None:
+        return None
+    return {"product_id": dose.product_id, "product": products.get(dose.product_id), "amount_ml": dose.amount_ml}
+
+
 def _task_json(task: Task, reminders: Reminders, products: Mapping[str, str]) -> JsonObjectType:
     record = task.to_record()
-    dose = dose_for(task.text, products)
     return {
         "id": task.id,
         "date": record["date"],
@@ -1762,12 +1814,18 @@ def _task_json(task: Task, reminders: Reminders, products: Mapping[str, str]) ->
         "due": None if task.due is None else task.due.isoformat(),
         "series_id": task.series_id,
         "pinned": task.pinned,
-        "dose": None if dose is None else {"product": products[dose.product_id], "amount_ml": dose.amount_ml},
+        "dose": _dose_json(task.dose, products),
     }
 
 
-def _series_json(series: Series) -> JsonObjectType:
-    return {"id": series.id, **series.to_record(), "after": series.after, "repeat": series.repeat_text()}
+def _series_json(series: Series, products: Mapping[str, str]) -> JsonObjectType:
+    return {
+        "id": series.id,
+        **series.to_record(),
+        "after": series.after,
+        "repeat": series.repeat_text(),
+        "dose": _dose_json(series.dose, products),
+    }
 
 
 def _weekdays(data: Record) -> tuple[Weekday, ...] | None:
@@ -2522,6 +2580,7 @@ SPECS: tuple[Spec, ...] = (
         description="Tasks from start to end, by day and slot time, with their state and note, the repeating tasks "
         "and the reminder settings. An occurrence of a repeating task has a series_id, and an id of the series id, @ "
         "and its planned day; a task with such an id and no series_id is a pinned one-off kept from a changed repeat. "
+        "A dose task has a dose: product_id, product and amount_ml; product is null when that product was removed. "
         "start defaults to today and end to six days later.",
         schema={
             p.Optional("start", description="ISO date"): NON_EMPTY,
@@ -2549,12 +2608,13 @@ SPECS: tuple[Spec, ...] = (
         title="Propose a task",
         annotations=PROPOSE,
         handler=add_task,
-        description="Propose a task on a day. The slot defaults to dose for a product name and an amount in ml, "
-        "such as Bio-CO2 1.5 ml, and to task for anything else. Give every_days or weekdays to make it repeat from "
-        "the date, with an optional until, and after to follow another repeating task. Returns a confirm code; "
+        description="Propose a task on a day: a to-do with text, or a dose with dose, never both. Completing a dose "
+        "logs that product and amount. A to-do's slot defaults to task. Give every_days or weekdays to make it repeat "
+        "from the date, with an optional until, and after to follow another repeating task. Returns a confirm code; "
         "nothing changes until tankkeeper__apply_change.",
         schema={
-            p.Required("text"): NON_EMPTY,
+            p.Optional("text", description="What to do, for a to-do"): NON_EMPTY,
+            **DOSE,
             p.Optional("date", description="ISO date. Defaults to today. The first day of a repeating task"): NON_EMPTY,
             p.Optional("slot"): p.In(list(Slot)),
             p.Optional("note"): str,
@@ -2572,7 +2632,9 @@ SPECS: tuple[Spec, ...] = (
         title="Propose task changes",
         annotations=PROPOSE,
         handler=update_task,
-        description="Propose changes to a task, such as a new day, text or state. For an occurrence of a repeating "
+        description="Propose changes to a task, such as a new day, text, dose or state. A dose task's text comes "
+        "from its dose: give a new dose to change its product or amount, which also makes a to-do a dose. For an "
+        "occurrence of a repeating "
         "task, scope this changes only that one; scope future changes it and every later one, keeps later pinned "
         "ones, refuses to start on a pinned one, and is the only way to change every_days, weekdays, until or after. "
         "A state or pin is for one occurrence only. The owner pins a task "
@@ -2582,6 +2644,7 @@ SPECS: tuple[Spec, ...] = (
             p.Required("task_id"): NON_EMPTY,
             **SCOPE,
             p.Optional("text"): NON_EMPTY,
+            **DOSE,
             p.Optional("date", description="ISO date. With scope future, the day the changed series starts"): (
                 NON_EMPTY
             ),
@@ -2929,16 +2992,14 @@ SPECS: tuple[Spec, ...] = (
         handler=import_plan,
         description="Propose importing tasks from another calendar entity, such as calendar.fish_tank. Titles "
         "that start Complete: or Skip: keep that state, a 📌 pins the task, and a title that lists tasks "
-        "split on comma and space makes one task each. "
+        "split on comma and space makes one task each. Every task comes in as a to-do: give a dose its product and "
+        "amount with tankkeeper__update_task. "
         "Tasks already in the plan are left out. start defaults to a week ago and end to 30 "
         "days ahead. Returns a confirm code; nothing changes until tankkeeper__apply_change.",
         schema={
             p.Required("calendar"): NON_EMPTY,
             p.Optional("start", description="ISO date"): NON_EMPTY,
             p.Optional("end", description="ISO date"): NON_EMPTY,
-            p.Optional(
-                "dose_products", description="Product names that make a task a dose. Defaults to the products"
-            ): [NON_EMPTY],
             **REASON,
             **CONVERSATION,
         },

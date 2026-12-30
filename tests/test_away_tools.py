@@ -9,7 +9,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed, async_mock_service
 
 from .agents import AI_TASK, CAMERA, Answer, FakeClaude, async_add_camera
-from .common import Caller, apply, dict_of, list_of, str_of
+from .common import Caller, add_dose, add_product, apply, dict_of, list_of, str_of
 
 pytestmark = [pytest.mark.freeze_time("2026-12-08T12:00:00+00:00")]
 
@@ -52,10 +52,9 @@ async def _fire(hass: HomeAssistant, freezer: FrozenDateTimeFactory, moment: str
 
 
 async def test_adding_an_away_period_moves_the_plan_out_of_it(call: Caller) -> None:
-    for name in ("Bio-CO2", "Easy-Life"):
-        await apply(call, await call.ok("add_product", name=name, reason="Dosing"))
-    await _task(call, "Bio-CO2 3.6 ml", "2026-12-15")
-    await _task(call, "Easy-Life 2 ml", "2026-12-17")
+    co2, easy_life = await add_product(call, "Bio-CO2"), await add_product(call, "Easy-Life")
+    await add_dose(call, co2, 3.6, date="2026-12-15")
+    await add_dose(call, easy_life, 2, date="2026-12-17")
     await _task(call, "Full test", "2026-12-16")
     await _task(call, "Rinse sponge", "2026-12-14")
     await _task(call, "Water change 25%", "2026-12-12")
@@ -93,8 +92,8 @@ async def test_adding_an_away_period_moves_the_plan_out_of_it(call: Caller) -> N
 
 
 async def test_removing_an_away_period_puts_the_plan_back(call: Caller) -> None:
-    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
-    await _task(call, "Bio-CO2 3.6 ml", "2026-12-15")
+    co2 = await add_product(call, "Bio-CO2")
+    await add_dose(call, co2, 3.6, date="2026-12-15")
     await _task(call, "Full test", "2026-12-16")
     before = await _plan(call)
     await _away(call, catch_up=["Full test"])
@@ -107,8 +106,8 @@ async def test_removing_an_away_period_puts_the_plan_back(call: Caller) -> None:
 
 
 async def test_changing_an_away_period_plans_from_the_original_tasks(call: Caller) -> None:
-    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
-    await _task(call, "Bio-CO2 3.6 ml", "2026-12-15")
+    co2 = await add_product(call, "Bio-CO2")
+    await add_dose(call, co2, 3.6, date="2026-12-15")
     await _away(call)
     [period] = list_of((await call.ok("list_away"))["away"])
 
@@ -236,8 +235,8 @@ async def test_a_preview_of_a_change_counts_the_tasks_it_puts_back(call: Caller)
 
 
 async def test_a_repeating_dose_moves_as_itself_and_is_not_added_again(call: Caller) -> None:
-    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
-    await apply(call, await call.ok("add_task", text="Bio-CO2 1.5 ml", date="2026-12-13", every_days=2, reason="Plan"))
+    co2 = await add_product(call, "Bio-CO2")
+    await add_dose(call, co2, 1.5, date="2026-12-13", every_days=2)
     await _away(call)
     [period] = list_of((await call.ok("list_away"))["away"])
 
@@ -259,9 +258,9 @@ async def test_a_repeating_dose_moves_as_itself_and_is_not_added_again(call: Cal
 
 
 async def test_a_dose_given_on_the_last_day_home_is_not_given_twice(call: Caller) -> None:
-    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
-    given = await _task(call, "Bio-CO2 3.6 ml", "2026-12-13")
-    await _task(call, "Bio-CO2 3.6 ml", "2026-12-14")
+    co2 = await add_product(call, "Bio-CO2")
+    given = await add_dose(call, co2, 3.6, date="2026-12-13")
+    await add_dose(call, co2, 3.6, date="2026-12-14")
     await call.ok("complete_task", task_id=given)
 
     await _away(call)
@@ -275,8 +274,8 @@ async def test_a_dose_given_on_the_last_day_home_is_not_given_twice(call: Caller
 async def test_a_period_that_has_started_moves_doses_to_the_first_day_back(
     call: Caller, freezer: FrozenDateTimeFactory
 ) -> None:
-    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
-    await _task(call, "Bio-CO2 3.6 ml", "2026-12-15")
+    co2 = await add_product(call, "Bio-CO2")
+    await add_dose(call, co2, 3.6, date="2026-12-15")
     freezer.move_to("2026-12-14T12:00:00+00:00")
 
     await _away(call, prep=["Check the light timer"])
@@ -306,8 +305,8 @@ async def test_removing_a_period_that_has_started_moves_tasks_from_days_gone_by_
 async def test_removing_a_period_that_has_started_leaves_a_moved_dose_where_it_is(
     call: Caller, freezer: FrozenDateTimeFactory
 ) -> None:
-    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
-    await apply(call, await call.ok("add_task", text="Bio-CO2 1.5 ml", date="2026-12-13", every_days=2, reason="Plan"))
+    co2 = await add_product(call, "Bio-CO2")
+    await add_dose(call, co2, 1.5, date="2026-12-13", every_days=2)
     await apply(call, await call.ok("set_away", action="add", start="2026-12-14", end="2026-12-19", reason="Trip"))
     freezer.move_to("2026-12-19T12:00:00+00:00")
 
@@ -335,8 +334,8 @@ async def test_a_repeating_task_moved_from_a_day_gone_by_goes_back_to_today_with
 
 
 async def test_a_preview_says_what_would_change_and_changes_nothing(call: Caller) -> None:
-    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
-    task_id = await _task(call, "Bio-CO2 3.6 ml", "2026-12-15")
+    co2 = await add_product(call, "Bio-CO2")
+    task_id = await add_dose(call, co2, 3.6, date="2026-12-15")
     before = await _plan(call)
 
     preview = await call.ok(
@@ -358,8 +357,8 @@ async def test_a_preview_says_what_would_change_and_changes_nothing(call: Caller
 
 
 async def test_a_preview_of_a_change_counts_only_what_the_period_does(call: Caller) -> None:
-    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Dosing"))
-    await _task(call, "Bio-CO2 3.6 ml", "2026-12-15")
+    co2 = await add_product(call, "Bio-CO2")
+    await add_dose(call, co2, 3.6, date="2026-12-15")
     await _away(call, prep=["Check the light timer"])
     [period] = list_of((await call.ok("list_away"))["away"])
 

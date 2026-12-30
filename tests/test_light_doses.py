@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant, ServiceCall
 import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed, async_mock_service
 
-from .common import PLUG, PLUG_HELPERS, Caller, Devices, apply, dict_of, list_of, str_of
+from .common import PLUG, PLUG_HELPERS, Caller, Devices, add_dose, add_product, apply, dict_of, list_of, str_of
 
 pytestmark = [pytest.mark.freeze_time("2026-11-26T08:00:00+00:00")]
 
@@ -36,12 +36,8 @@ async def _light(call: Caller) -> str:
 
 
 async def _doses(call: Caller) -> list[str]:
-    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Fertiliser"))
-    ids = []
-    for day in ("2026-11-26", "2026-11-27"):
-        applied = await apply(call, await call.ok("add_task", text="Bio-CO2 1.5 ml", date=day, reason="Plan"))
-        ids.append(str_of(dict_of(list_of(dict_of(applied["history"])["changes"])[0])["record_id"]))
-    return ids
+    product_id = await add_product(call, "Bio-CO2")
+    return [await add_dose(call, product_id, 1.5, date=day) for day in ("2026-11-26", "2026-11-27")]
 
 
 async def _at(hass: HomeAssistant, freezer: FrozenDateTimeFactory, moment: str) -> None:
@@ -113,7 +109,8 @@ async def test_dose_reminders_follow_the_light(
 
     await apply(call, await call.ok("set_light", action="remove", light_id=light_id, reason="Gone"))
     await hass.async_block_till_done(wait_background_tasks=True)
-    await apply(call, await call.ok("add_task", text="Bio-CO2 1.5 ml", date="2026-11-28", reason="Plan"))
+    [product] = list_of((await call.ok("list_products"))["products"])
+    await add_dose(call, str_of(dict_of(product)["id"]), 1.5, date="2026-11-28")
     await _at(hass, freezer, "2026-11-27T13:00:00+00:00")
     phone.clear()
     await _at(hass, freezer, "2026-11-28T11:00:00+00:00")

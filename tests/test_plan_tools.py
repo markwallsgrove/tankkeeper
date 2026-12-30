@@ -7,7 +7,7 @@ from homeassistant.util.json import JsonObjectType
 import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
-from .common import Caller, apply, dict_of, list_of, str_of
+from .common import Caller, add_dose, add_product, apply, dict_of, list_of, str_of
 
 pytestmark = [pytest.mark.freeze_time("2026-11-26T12:00:00+00:00")]
 
@@ -51,8 +51,8 @@ async def _fish_tank(hass: HomeAssistant, config_dir: Path) -> None:
 
 
 async def test_get_plan_shows_the_next_week_with_slot_times(call: Caller) -> None:
-    await _product(call, "Bio-CO2")
-    dose = await _task(call, "Bio-CO2 1.5 ml")
+    product_id = await add_product(call, "Bio-CO2")
+    dose = await add_dose(call, product_id, 1.5)
     task = await _task(call, "Trim plants", date="2026-11-27")
     await _task(call, "Clean filter", date="2026-12-03")
     await _task(call, "Old task", date="2026-11-25")
@@ -74,7 +74,7 @@ async def test_get_plan_shows_the_next_week_with_slot_times(call: Caller) -> Non
             "due": None,
             "series_id": None,
             "pinned": False,
-            "dose": {"product": "Bio-CO2", "amount_ml": 1.5},
+            "dose": {"product_id": product_id, "product": "Bio-CO2", "amount_ml": 1.5},
         },
         {
             "id": task,
@@ -307,8 +307,7 @@ async def test_record_test_only_completes_a_test_task_with_a_tank_test(call: Cal
 
 
 async def test_record_dose_with_a_task_completes_it_in_the_same_change(call: Caller) -> None:
-    await _product(call, "Bio-CO2")
-    task_id = await _task(call, "Bio-CO2 1.5 ml")
+    task_id = await add_dose(call, await add_product(call, "Bio-CO2"), 1.5)
 
     result = await call.ok("record_dose", product="Bio-CO2", amount_ml=1.5, task_id=task_id)
 
@@ -324,8 +323,7 @@ async def test_record_dose_with_a_task_completes_it_in_the_same_change(call: Cal
 
 
 async def test_undoing_a_dose_with_a_task_reopens_the_task(call: Caller) -> None:
-    await _product(call, "Bio-CO2")
-    task_id = await _task(call, "Bio-CO2 1.5 ml")
+    task_id = await add_dose(call, await add_product(call, "Bio-CO2"), 1.5)
     recorded = await call.ok("record_dose", product="Bio-CO2", amount_ml=1.5, task_id=task_id)
 
     await apply(call, await call.ok("undo_change", history_id=recorded["history_id"], reason="Mistake"))
@@ -336,9 +334,9 @@ async def test_undoing_a_dose_with_a_task_reopens_the_task(call: Caller) -> None
 
 
 async def test_record_dose_only_completes_an_open_dose_task(call: Caller) -> None:
-    await _product(call, "Bio-CO2")
+    product_id = await add_product(call, "Bio-CO2")
     water_change = await _task(call, "Water change 25%")
-    skipped = await _task(call, "Bio-CO2 1.5 ml")
+    skipped = await add_dose(call, product_id, 1.5)
     await call.ok("skip_task", task_id=skipped)
 
     for task_id in (water_change, skipped, "missing"):
@@ -352,17 +350,66 @@ def _doses(log: list[JsonObjectType]) -> list[tuple[object, object, object]]:
     return [(entry["product"], entry["amount_ml"], entry.get("task_id")) for entry in log if entry["kind"] == "dose"]
 
 
-async def test_get_plan_gives_the_dose_a_task_names_with_the_brand_left_off(call: Caller) -> None:
-    await _product(call, "ARKA Bio-CO2")
-    await _task(call, "Bio-CO2 3.6 ml")
-    await _task(call, "Easy Green 2 ml", slot="dose")
+async def test_get_plan_gives_each_dose_task_its_product_and_amount(call: Caller) -> None:
+    product_id = await add_product(call, "ARKA Bio-CO2")
+    await add_dose(call, product_id, 3.6)
+    await _task(call, "Easy Green 2 ml", date="2026-11-27")
 
-    assert [task["dose"] for task in await _plan(call)] == [{"product": "ARKA Bio-CO2", "amount_ml": 3.6}, None]
+    assert [(task["text"], task["slot"], task["dose"]) for task in await _plan(call)] == [
+        ("ARKA Bio-CO2 3.6 ml", "dose", {"product_id": product_id, "product": "ARKA Bio-CO2", "amount_ml": 3.6}),
+        ("Easy Green 2 ml", "task", None),
+    ]
+
+
+async def test_add_task_takes_text_or_a_dose(call: Caller) -> None:
+    product_id = await add_product(call, "ARKA Bio-CO2")
+    dose: JsonObjectType = {"product_id": product_id, "amount_ml": 3.6}
+
+    assert await call.error("add_task", reason="Plan") == "invalid_input"
+    assert await call.error("add_task", text="Bio-CO2", dose=dose, reason="Plan") == "invalid_input"
+    assert await call.error("add_task", dose={"product_id": product_id, "amount_ml": 0}, reason="Plan") == (
+        "invalid_input"
+    )
+    assert await call.error("add_task", dose=dose, slot="task", reason="Plan") == "invalid_input"
+
+
+async def test_add_task_takes_only_a_product_in_use(call: Caller) -> None:
+    product_id = await add_product(call, "ARKA Bio-CO2")
+    await apply(call, await call.ok("remove_product", product_id=product_id, reason="Used up"))
+
+    for missing in ("missing", product_id):
+        assert await call.error("add_task", dose={"product_id": missing, "amount_ml": 1}, reason="Plan") == (
+            "invalid_input"
+        )
+
+
+async def test_update_task_changes_a_dose_and_its_text(call: Caller) -> None:
+    co2 = await add_product(call, "ARKA Bio-CO2")
+    green = await add_product(call, "ARKA Plants Green")
+    to_do = await _task(call, "Plants Green 9 ml", slot="task")
+    dose = await add_dose(call, co2, 3.6, date="2026-11-27")
+
+    await apply(
+        call,
+        await call.ok("update_task", task_id=to_do, dose={"product_id": green, "amount_ml": 9}, reason="Explicit"),
+    )
+    await apply(call, await call.ok("update_task", task_id=dose, note="Morning", reason="Note"))
+
+    assert [(task["text"], task["slot"], task["dose"], task["note"]) for task in await _plan(call)] == [
+        ("ARKA Plants Green 9 ml", "dose", {"product_id": green, "product": "ARKA Plants Green", "amount_ml": 9}, ""),
+        ("ARKA Bio-CO2 3.6 ml", "dose", {"product_id": co2, "product": "ARKA Bio-CO2", "amount_ml": 3.6}, "Morning"),
+    ]
+    assert (
+        await call.error(
+            "update_task", task_id=dose, text="CO2", dose={"product_id": co2, "amount_ml": 1}, reason="Both"
+        )
+        == "invalid_input"
+    )
+    assert await call.error("update_task", task_id=dose, text="CO2 4 ml", reason="Text") == "invalid_input"
 
 
 async def test_completing_a_dose_task_logs_its_dose_in_the_same_change(call: Caller) -> None:
-    await _product(call, "ARKA Bio-CO2")
-    task_id = await _task(call, "Bio-CO2 3.6 ml")
+    task_id = await add_dose(call, await add_product(call, "ARKA Bio-CO2"), 3.6)
 
     result = await call.ok("complete_task", task_id=task_id)
 
@@ -374,9 +421,9 @@ async def test_completing_a_dose_task_logs_its_dose_in_the_same_change(call: Cal
 
 
 async def test_undoing_or_reopening_a_dose_task_takes_its_dose_out_of_the_log(call: Caller) -> None:
-    await _product(call, "ARKA Bio-CO2")
-    undone = await _task(call, "Bio-CO2 3.6 ml")
-    reopened = await _task(call, "Bio-CO2 3.6 ml", date="2026-11-27")
+    product_id = await add_product(call, "ARKA Bio-CO2")
+    undone = await add_dose(call, product_id, 3.6)
+    reopened = await add_dose(call, product_id, 3.6, date="2026-11-27")
     completed = await call.ok("complete_task", task_id=undone)
     await call.ok("complete_task", task_id=reopened)
 
@@ -387,45 +434,54 @@ async def test_undoing_or_reopening_a_dose_task_takes_its_dose_out_of_the_log(ca
     assert await _log(call) == []
 
 
-async def test_skipping_a_dose_task_or_completing_an_unknown_dose_logs_no_dose(call: Caller) -> None:
-    await _product(call, "ARKA Bio-CO2")
-    skipped = await _task(call, "Bio-CO2 3.6 ml")
-    unknown = await _task(call, "Easy Green 2 ml", slot="dose")
+async def test_skipping_a_dose_task_or_completing_a_to_do_logs_no_dose(call: Caller) -> None:
+    skipped = await add_dose(call, await add_product(call, "ARKA Bio-CO2"), 3.6)
+    to_do = await _task(call, "Easy Green 2 ml")
 
     await call.ok("skip_task", task_id=skipped)
-    await call.ok("complete_task", task_id=unknown)
+    await call.ok("complete_task", task_id=to_do)
 
     assert _doses(await _log(call)) == []
 
 
 async def test_editing_a_done_dose_task_keeps_one_dose(call: Caller) -> None:
-    await _product(call, "ARKA Bio-CO2")
-    automatic = await _task(call, "Bio-CO2 3.6 ml")
-    by_hand = await _task(call, "Bio-CO2 3.6 ml", date="2026-11-27")
+    product_id = await add_product(call, "ARKA Bio-CO2")
+    automatic = await add_dose(call, product_id, 3.6)
+    by_hand = await add_dose(call, product_id, 3.6, date="2026-11-27")
     await call.ok("complete_task", task_id=automatic)
     await call.ok("record_dose", product="ARKA Bio-CO2", amount_ml=3, task_id=by_hand)
 
-    await apply(call, await call.ok("update_task", task_id=automatic, text="Bio-CO2 4 ml", reason="More"))
+    more: JsonObjectType = {"product_id": product_id, "amount_ml": 4}
+    await apply(call, await call.ok("update_task", task_id=automatic, dose=more, reason="More"))
     await apply(call, await call.ok("update_task", task_id=by_hand, note="Syringe", reason="How"))
 
     assert sorted(_doses(await _log(call)), key=str) == [("ARKA Bio-CO2", 3, None), ("ARKA Bio-CO2", 4.0, automatic)]
 
 
 async def test_a_done_dose_task_keeps_its_dose_after_the_product_is_removed(call: Caller) -> None:
-    await _product(call, "ARKA Bio-CO2")
-    task_id = await _task(call, "Bio-CO2 3.6 ml")
+    product_id = await add_product(call, "ARKA Bio-CO2")
+    task_id = await add_dose(call, product_id, 3.6)
     await call.ok("complete_task", task_id=task_id)
-    [product] = list_of((await call.ok("list_products"))["products"])
-    await apply(call, await call.ok("remove_product", product_id=dict_of(product)["id"], reason="Used up"))
+    await apply(call, await call.ok("remove_product", product_id=product_id, reason="Used up"))
 
     await apply(call, await call.ok("update_task", task_id=task_id, note="Last of the bottle", reason="Note"))
 
     assert _doses(await _log(call)) == [("ARKA Bio-CO2", 3.6, task_id)]
+    [task] = await _plan(call)
+    assert task["dose"] == {"product_id": product_id, "product": None, "amount_ml": 3.6}
 
 
-async def test_record_dose_completes_a_task_that_names_a_dose_in_any_slot(call: Caller) -> None:
-    await _product(call, "AquaCare Bio Boost")
-    task_id = await _task(call, "Bio Boost 45 ml", slot="task")
+async def test_a_dose_task_of_a_removed_product_does_not_complete(call: Caller) -> None:
+    product_id = await add_product(call, "ARKA Bio-CO2")
+    task_id = await add_dose(call, product_id, 3.6)
+    await apply(call, await call.ok("remove_product", product_id=product_id, reason="Used up"))
+
+    assert await call.error("complete_task", task_id=task_id) == "invalid_input"
+    assert [task["state"] for task in await _plan(call)] == ["open"]
+
+
+async def test_record_dose_completes_a_dose_task_at_the_amount_given(call: Caller) -> None:
+    task_id = await add_dose(call, await add_product(call, "AquaCare Bio Boost"), 45)
 
     await call.ok("record_dose", product="AquaCare Bio Boost", amount_ml=40, task_id=task_id)
 
@@ -503,9 +559,7 @@ async def test_set_reminders_checks_services_and_times(hass: HomeAssistant, call
 async def test_import_plan_keeps_complete_and_skip(hass: HomeAssistant, call: Caller, tmp_path: Path) -> None:
     await _fish_tank(hass, tmp_path)
 
-    proposal = await call.ok(
-        "import_plan", calendar=FISH_TANK, dose_products=["Bio-CO2", "Plants Green"], reason="Move to TankKeeper"
-    )
+    proposal = await call.ok("import_plan", calendar=FISH_TANK, reason="Move to TankKeeper")
 
     assert proposal["summary"] == "Import 5 tasks from calendar.fish_tank"
     assert await _plan(call, start="2026-11-01", end="2026-12-31") == []
@@ -513,15 +567,15 @@ async def test_import_plan_keeps_complete_and_skip(hass: HomeAssistant, call: Ca
     plan = await _plan(call, start="2026-11-01", end="2026-12-31")
     assert [(task["date"], task["slot"], task["text"], task["state"], task["note"]) for task in plan] == [
         ("2026-11-24", "task", "Water change 25%", "complete", "Complete: done. Notes: cloudy"),
-        ("2026-11-25", "dose", "Plants Green 2 ml", "skip", ""),
+        ("2026-11-25", "task", "Plants Green 2 ml", "skip", ""),
+        ("2026-11-26", "task", "Bio-CO2 1.5 ml", "open", "Why: growth"),
         ("2026-11-26", "task", "Trim plants", "open", "Why: growth"),
-        ("2026-11-26", "dose", "Bio-CO2 1.5 ml", "open", "Why: growth"),
         ("2026-12-20", "task", "Clean filter", "open", ""),
     ]
     assert await call.error("import_plan", calendar=FISH_TANK, reason="Again") == "nothing_to_change"
 
 
-async def test_import_plan_uses_the_products_for_doses(hass: HomeAssistant, call: Caller, tmp_path: Path) -> None:
+async def test_import_plan_brings_doses_in_as_to_dos(hass: HomeAssistant, call: Caller, tmp_path: Path) -> None:
     await _fish_tank(hass, tmp_path)
     await _product(call, "Bio-CO2")
 
@@ -531,8 +585,8 @@ async def test_import_plan_uses_the_products_for_doses(hass: HomeAssistant, call
 
     plan = await _plan(call, end="2026-12-31")
     assert [(task["text"], task["slot"]) for task in plan] == [
+        ("Bio-CO2 1.5 ml", "task"),
         ("Trim plants", "task"),
-        ("Bio-CO2 1.5 ml", "dose"),
         ("Clean filter", "task"),
     ]
 

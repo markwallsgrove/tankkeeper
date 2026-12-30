@@ -20,7 +20,9 @@ describe("TankkeeperApi", () => {
     const api = new TankkeeperApi(new FakeConnection().on("get_tank", {}));
 
     await expect(api.call("get_tank", { x: 1 })).rejects.toThrow("get_tank: unknown x, missing -");
-    await expect(api.call("add_task", {})).rejects.toThrow("add_task: unknown -, missing text");
+    await expect(api.call("update_task", {})).rejects.toThrow(
+      "update_task: unknown -, missing task_id",
+    );
   });
 
   it("deletes a conversation through its tool, with the code the first call gives", async () => {
