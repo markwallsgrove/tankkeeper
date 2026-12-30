@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta, timezone
+import math
 
 import pytest
 
@@ -239,7 +240,9 @@ def test_a_dose_names_its_text_from_the_product_and_amount() -> None:
     assert TaskDose(product_id="boost", amount_ml=45).text("Bio Boost") == "Bio Boost 45 ml"
 
 
-@pytest.mark.parametrize(("product_id", "amount_ml"), [("", 1.0), ("co2", 0.0), ("co2", -1.0)])
+@pytest.mark.parametrize(
+    ("product_id", "amount_ml"), [("", 1.0), ("co2", 0.0), ("co2", -1.0), ("co2", math.inf), ("co2", math.nan)]
+)
 def test_a_dose_needs_a_product_and_an_amount_over_0(product_id: str, amount_ml: float) -> None:
     with pytest.raises(InvalidInputError):
         TaskDose(product_id=product_id, amount_ml=amount_ml)

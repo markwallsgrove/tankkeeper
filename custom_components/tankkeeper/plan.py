@@ -5,6 +5,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from enum import StrEnum
 import itertools
+import math
 import re
 
 from .domain import Collection, InvalidInputError, JsonValue, NothingToChangeError, Record, TankkeeperError
@@ -141,8 +142,8 @@ class TaskDose:
         """Check it names a product and an amount over 0 ml."""
         if not self.product_id:
             raise InvalidInputError("A dose names a product")
-        if not self.amount_ml > 0:
-            raise InvalidInputError("A dose's amount_ml must be over 0")
+        if not (math.isfinite(self.amount_ml) and self.amount_ml > 0):
+            raise InvalidInputError("A dose's amount_ml must be a number over 0")
 
     def text(self, product: str) -> str:
         """The task text for the dose, such as ARKA Bio-CO2 3.6 ml, from the product's name."""
