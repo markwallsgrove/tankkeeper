@@ -365,6 +365,25 @@ def test_a_skipped_task_today_does_not_make_a_late_one_missed() -> None:
     assert [task.status for task in roll_forward([late, skipped], {}, DAY, NOW)] == [TaskStatus.OPEN]
 
 
+def test_a_late_test_is_complete_from_the_first_tank_test_since_it_was_due() -> None:
+    late = _task("late", day=date(2026, 11, 24), text="Full test")
+    first, later = datetime(2026, 11, 25, 9, tzinfo=UTC), datetime(2026, 11, 25, 18, tzinfo=UTC)
+    tested = [later, datetime(2026, 11, 23, 9, tzinfo=UTC), first]
+
+    assert roll_forward([late], {}, DAY, NOW, tested) == [
+        replace(late, status=TaskStatus.COMPLETE, done_at=first.isoformat())
+    ]
+
+
+def test_a_late_task_rolls_when_no_tank_test_counts_for_it() -> None:
+    test, glass = _task("test", day=date(2026, 11, 24), text="Full test"), _task("glass", day=date(2026, 11, 24))
+    tested = [datetime(2026, 11, 23, 9, tzinfo=UTC), datetime(2026, 11, 25, 9, tzinfo=UTC)]
+
+    changed = roll_forward([test, glass], {}, DAY, NOW, tested[:1])
+    assert [task.status for task in changed] == [TaskStatus.OPEN, TaskStatus.OPEN]
+    assert [task.status for task in roll_forward([glass], {}, DAY, NOW, tested)] == [TaskStatus.OPEN]
+
+
 def test_roll_summary_names_what_moved_and_what_was_missed() -> None:
     moved = _task("a", text="Full test")
     missed = _task("b", text="Bio-CO2 3.6 ml", status=TaskStatus.MISSED)
@@ -372,6 +391,8 @@ def test_roll_summary_names_what_moved_and_what_was_missed() -> None:
     assert roll_summary([moved, missed]) == "Move Full test to today; Miss Bio-CO2 3.6 ml"
     assert roll_summary([moved]) == "Move Full test to today"
     assert roll_summary([missed]) == "Miss Bio-CO2 3.6 ml"
+    tested = _task("c", text="Full test", status=TaskStatus.COMPLETE)
+    assert roll_summary([moved, tested]) == "Move Full test to today; Complete Full test from the tests logged"
 
 
 def test_every_n_days_counts_again_from_a_late_done_day() -> None:

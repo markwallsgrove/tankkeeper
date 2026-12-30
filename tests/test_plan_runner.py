@@ -75,6 +75,21 @@ async def test_completing_a_late_weekly_task_drops_its_next_one_when_too_close(
     assert [(day, state) for day, _, state, _ in plan] == [("2026-12-01", "complete"), ("2026-12-10", "open")]
 
 
+async def test_a_late_test_counts_as_done_by_a_test_logged_without_it(
+    hass: HomeAssistant, call: Caller, freezer: FrozenDateTimeFactory, loaded_entry: MockConfigEntry
+) -> None:
+    await _add(call, "Full test", weekdays=["thu"])
+    await _at(hass, freezer, "2026-11-28T10:00:00+00:00")
+    await call.ok("record_test", values={"ammonia": 0})
+
+    await _at(hass, freezer, "2026-11-30T00:00:00+00:00")
+
+    plan = await _plan(call, "2026-11-26", "2026-12-03")
+    assert [(day, state) for day, _, state, _ in plan] == [("2026-11-28", "complete"), ("2026-12-03", "open")]
+    [entry, *_] = _service(loaded_entry).history(Collection.TASKS, None, 1)
+    assert entry.summary == "Complete Full test from the tests logged"
+
+
 async def test_nothing_rolls_on_a_day_away(hass: HomeAssistant, call: Caller, freezer: FrozenDateTimeFactory) -> None:
     await _add(call, "Clean the glass")
     await apply(

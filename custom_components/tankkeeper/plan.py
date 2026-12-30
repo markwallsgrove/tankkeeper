@@ -2,7 +2,7 @@
 
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta, tzinfo
 from enum import StrEnum
 import itertools
 import re
@@ -824,13 +824,18 @@ def tasks_open_on(tasks: Iterable[Task], day: date, reminders: Reminders) -> lis
     )
 
 
-def roll_forward(tasks: Iterable[Task], series: Mapping[str, Series], today: date, now: datetime) -> list[Task]:
-    """Each open task from before today, moved to today or missed. A moved task keeps the day it was due.
+def roll_forward(
+    tasks: Iterable[Task], series: Mapping[str, Series], today: date, now: datetime, tested: Iterable[datetime] = ()
+) -> list[Task]:
+    """Each open task from before today, moved to today, missed or done. A moved task keeps the day it was due.
 
-    A task is missed once it comes round again: its repeating task has an occurrence after the day it was due, up
-    to today, or a task with the same text is planned today. So no task shows twice and no dose doubles.
+    A late test task is complete when the tank was tested, at a local time in tested, on or after the day it was
+    due: the first such test is when it was done. Any other task is missed once it comes round again: its repeating
+    task has an occurrence after the day it was due, up to today, or a task with the same text is planned today. So
+    no task shows twice, no dose doubles and no test is asked for again.
     """
     listed = list(tasks)
+    tests = sorted(tested)
     planned_today = {_same_task(task.text) for task in listed if task.day == today and not task.status.dropped}
     late = sorted(
         (task for task in listed if task.status is TaskStatus.OPEN and task.day < today),
@@ -838,6 +843,10 @@ def roll_forward(tasks: Iterable[Task], series: Mapping[str, Series], today: dat
     )
     changed: list[Task] = []
     for task in late:
+        done = next((moment for moment in tests if moment.date() >= task.planned), None) if task.is_test else None
+        if done is not None:
+            changed.append(task.finish(TaskStatus.COMPLETE, None, done))
+            continue
         repeat = None if task.series_id is None else series.get(task.series_id)
         again = repeat is not None and bool(repeat.dates(task.planned + timedelta(days=1), today))
         key = _same_task(task.text)
@@ -854,8 +863,10 @@ def roll_summary(changed: Iterable[Task]) -> str:
     listed = list(changed)
     moved = [task.text for task in listed if task.status is TaskStatus.OPEN]
     missed = [task.text for task in listed if task.status is TaskStatus.MISSED]
+    tested = [task.text for task in listed if task.status is TaskStatus.COMPLETE]
     parts = [f"Move {', '.join(moved)} to today"] if moved else []
     parts.extend([f"Miss {', '.join(missed)}"] if missed else [])
+    parts.extend([f"Complete {', '.join(tested)} from the tests logged"] if tested else [])
     return "; ".join(parts)
 
 
@@ -892,12 +903,14 @@ def series_shift_targets(
     current: Callable[[Collection, str], Record | None],
     series: Mapping[str, Record],
     today: date,
+    tz: tzinfo = UTC,
 ) -> list[tuple[Collection, str, Record | None]]:
-    """The targets with each repeating task that completing a late occurrence today moves on, as shift_series says.
+    """The targets with each repeating task that completing a late occurrence moves on, as shift_series says.
 
-    Only a task that turns complete in the change counts. A target for the repeating task itself wins. The
+    The day it was done is its done time's day in tz, or today when that is later or it has none. Only a task that
+    turns complete in the change counts. A target for the repeating task itself wins. The
     repeating tasks that follow a moved one, from series by id, move on with it, as though their occurrence for
-    the same planned day was done today too, and so on down the chain. One with no occurrence that day stays.
+    the same planned day was done that day too, and so on down the chain. One with no occurrence that day stays.
     """
     given = list(targets)
     named = {record_id for collection, record_id, _ in given if collection is Collection.SERIES}
@@ -913,14 +926,15 @@ def series_shift_targets(
         if task.series_id in named or record is None:
             continue
         found = shifted.get(task.series_id) or Series.from_record(task.series_id, record)
-        moved = shift_series(found, task.planned, today)
+        done = today if task.done_at is None else min(today, datetime.fromisoformat(task.done_at).astimezone(tz).date())
+        moved = shift_series(found, task.planned, done)
         if moved is not None:
             shifted[task.series_id] = moved
             for follower in _followers(task.series_id, series):
                 lagging = shifted.get(follower) or Series.from_record(follower, series[follower])
                 if follower in named or not lagging.dates(task.planned, task.planned):
                     continue
-                if (moved_on := shift_series(lagging, task.planned, today)) is not None:
+                if (moved_on := shift_series(lagging, task.planned, done)) is not None:
                     shifted[follower] = moved_on
     return [*given, *((Collection.SERIES, series_id, found.to_record()) for series_id, found in shifted.items())]
 
