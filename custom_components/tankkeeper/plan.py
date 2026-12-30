@@ -263,15 +263,21 @@ class Series:
     weekdays: tuple[Weekday, ...] = ()
     until: date | None = None
     skipped: tuple[date, ...] = ()
+    after: str | None = None  # The repeating task it follows: it moves on when that one does
 
     def __post_init__(self) -> None:
-        """Check it repeats one way and ends on or after its start. Weekdays and skipped days are kept sorted."""
+        """Check it repeats one way, ends on or after its start and follows another task, not itself.
+
+        Weekdays and skipped days are kept sorted.
+        """
         if (self.every_days is None) == (not self.weekdays):
             raise InvalidInputError("A repeating task repeats every some days or on some weekdays, not both")
         if self.every_days is not None and not 1 <= self.every_days <= MAX_EVERY_DAYS:
             raise InvalidInputError(f"A task repeats every 1 to {MAX_EVERY_DAYS} days")
         if self.until is not None and self.until < self.start:
             raise InvalidInputError("A repeating task must end on or after its start")
+        if self.after == self.id:
+            raise InvalidInputError("A repeating task can't follow itself")
         object.__setattr__(self, "weekdays", tuple(sorted(set(self.weekdays), key=lambda day: day.number)))
         object.__setattr__(self, "skipped", tuple(sorted(set(self.skipped))))
 
@@ -340,8 +346,8 @@ class Series:
         return text if self.until is None else f"{text} until {self.until.isoformat()}"
 
     def to_record(self) -> Record:
-        """Serialise for storage."""
-        return {
+        """Serialise for storage. The task it follows is stored only when it follows one."""
+        record: Record = {
             "start": self.start.isoformat(),
             "slot": self.slot.value,
             "text": self.text,
@@ -351,6 +357,9 @@ class Series:
             "until": None if self.until is None else self.until.isoformat(),
             "skipped": [day.isoformat() for day in self.skipped],
         }
+        if self.after is not None:
+            record["after"] = self.after
+        return record
 
     @classmethod
     def from_record(cls, series_id: str, record: Record) -> Series:
@@ -359,6 +368,7 @@ class Series:
         until = record.get("until")
         weekdays = record.get("weekdays")
         skipped = record.get("skipped")
+        after = record.get("after")
         return cls(
             id=series_id,
             start=date.fromisoformat(str(record["start"])),
@@ -369,12 +379,16 @@ class Series:
             weekdays=tuple(Weekday(str(day)) for day in weekdays) if isinstance(weekdays, list) else (),
             until=None if until is None else date.fromisoformat(str(until)),
             skipped=tuple(date.fromisoformat(str(day)) for day in skipped) if isinstance(skipped, list) else (),
+            after=None if after is None else str(after),
         )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TaskEdit:
-    """The fields a change to a task gives. None leaves a field as it is; endless takes away the end day."""
+    """The fields a change to a task gives. None leaves a field as it is.
+
+    endless takes away the end day, and alone the repeating task it follows.
+    """
 
     text: str | None = None
     day: date | None = None
@@ -386,11 +400,20 @@ class TaskEdit:
     weekdays: tuple[Weekday, ...] | None = None
     until: date | None = None
     endless: bool = False
+    after: str | None = None
+    alone: bool = False
 
     @property
     def repeats(self) -> bool:
-        """Whether it changes how a repeating task repeats."""
-        return self.every_days is not None or self.weekdays is not None or self.until is not None or self.endless
+        """Whether it changes how a repeating task repeats, or the task it follows."""
+        return (
+            self.every_days is not None
+            or self.weekdays is not None
+            or self.until is not None
+            or self.endless
+            or self.after is not None
+            or self.alone
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -470,6 +493,7 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
         every_days=every_days,
         weekdays=weekdays,
         until=None if edit.endless else series.until if edit.until is None else edit.until,
+        after=None if edit.alone else series.after if edit.after is None else edit.after,
         skipped=(
             *(skipped for skipped in series.skipped if skipped >= start),
             *(kept_day for kept_day in kept if kept_day >= start),
@@ -866,11 +890,14 @@ def _weekday_gap(series: Series, day: date) -> int:
 def series_shift_targets(
     targets: Iterable[tuple[Collection, str, Record | None]],
     current: Callable[[Collection, str], Record | None],
+    series: Mapping[str, Record],
     today: date,
 ) -> list[tuple[Collection, str, Record | None]]:
     """The targets with each repeating task that completing a late occurrence today moves on, as shift_series says.
 
-    Only a task that turns complete in the change counts. A target for the repeating task itself wins.
+    Only a task that turns complete in the change counts. A target for the repeating task itself wins. The
+    repeating tasks that follow a moved one, from series by id, move on with it, as though their occurrence for
+    the same planned day was done today too, and so on down the chain.
     """
     given = list(targets)
     named = {record_id for collection, record_id, _ in given if collection is Collection.SERIES}
@@ -889,7 +916,44 @@ def series_shift_targets(
         moved = shift_series(found, task.planned, today)
         if moved is not None:
             shifted[task.series_id] = moved
+            for follower in _followers(task.series_id, series):
+                lagging = shifted.get(follower) or Series.from_record(follower, series[follower])
+                if follower not in named and (moved_on := shift_series(lagging, task.planned, today)) is not None:
+                    shifted[follower] = moved_on
     return [*given, *((Collection.SERIES, series_id, found.to_record()) for series_id, found in shifted.items())]
+
+
+def _followers(leader: str, series: Mapping[str, Record]) -> list[str]:
+    """The ids of the repeating tasks that follow the leader, and those that follow them, nearest first."""
+    found: list[str] = []
+    seen, leaders = {leader}, [leader]
+    while leaders:
+        current = leaders.pop(0)
+        for series_id, record in series.items():
+            if series_id not in seen and record.get("after") == current:
+                seen.add(series_id)
+                found.append(series_id)
+                leaders.append(series_id)
+    return found
+
+
+def followers_targets(update: PlanUpdate, series: Mapping[str, Record]) -> list[Series]:
+    """The repeating tasks that follow one the update ends and starts again under a new id, moved to the new one.
+
+    A split keeps the old id for the earlier part, so its followers would follow a task that has stopped.
+    """
+    set_ids = {series_id for series_id, _ in update.series}
+    renamed = {
+        old: new
+        for old, kept in update.series
+        for new, started in update.series
+        if kept is not None and started is not None and new != old and new not in series and old in series
+    }
+    return [
+        replace(Series.from_record(series_id, record), after=renamed[after])
+        for series_id, record in series.items()
+        if series_id not in set_ids and isinstance(after := record.get("after"), str) and after in renamed
+    ]
 
 
 def sort_tasks(tasks: Iterable[Task], reminders_on: Callable[[date], Reminders]) -> list[Task]:

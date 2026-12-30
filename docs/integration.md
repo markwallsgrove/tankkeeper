@@ -76,8 +76,8 @@ Every tool name starts with `tankkeeper__`.
 | `get_plan` | Tasks between two dates, 7 days from today by default, with their times, the repeating tasks and the reminder settings. Each occurrence of a repeating task in the range is a task. |
 | `complete_task` | Record a task as complete, with an optional note. The task goes in the log as an event; reopening or skipping it takes the event out, and removing it from the plan keeps the event. |
 | `skip_task` | Record a task as skipped, with an optional note. |
-| `add_task` | Propose a new task for a day, in the task or dose slot. With `every_days` or `weekdays` it repeats from that day, until an optional `until` day. |
-| `update_task` | Propose changes to a task: text, day, slot, state or note. For a repeating task, `scope` is `this` (one occurrence, the default) or `future` (it and every later one); only `future` changes the repeat. |
+| `add_task` | Propose a new task for a day, in the task or dose slot. With `every_days` or `weekdays` it repeats from that day, until an optional `until` day, and can follow another repeating task with `after`. |
+| `update_task` | Propose changes to a task: text, day, slot, state or note. For a repeating task, `scope` is `this` (one occurrence, the default) or `future` (it and every later one); only `future` changes the repeat or `after`. |
 | `remove_task` | Propose taking a task out of the plan. For a repeating task, `scope` is `this` or `future`. |
 | `list_away` | Every away period, with its last day home, first day back and the tasks it changed (each with its text and its day before and after), and the one today falls in. |
 | `set_away` | Propose adding, changing or removing an [away period](#away-periods), with the plan moved around it. `prep` tasks go on the last day home and `catch_up` tasks on the first day back. With `preview`, it only returns the period it would store, with each task change, and proposes nothing. |
@@ -241,6 +241,7 @@ A repeating task repeats every N days (1 to 365) or weekly on chosen weekdays, f
 - Remove it and every later one to end the repeating task the day before, or to remove it from its first occurrence.
 - A plain task can't be made to repeat: remove it and add a repeating task.
 - Complete an occurrence late and the later ones move on, so two don't land close together. Every N days counts again from the day it was done. Weekly keeps its weekdays and skips each next occurrence that comes less than half its usual gap after the day it was done: a Saturday test done on Wednesday skips that Saturday.
+- A repeating task can follow another with `after`, its id: a water change after the Full test. When the one it follows moves on, it moves on the same way, as though it was done that day too, and so on down a chain. A task can't follow itself. A `future` change that starts a new part of the one it follows moves the link to the new part. Set `after` empty to follow none. The Plan shows *after Full test*.
 - The **Plan runs out** rule counts each repeating task up to its last occurrence. One with no end day never runs out.
 
 ### Late tasks

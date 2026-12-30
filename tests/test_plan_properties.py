@@ -1,11 +1,13 @@
 """Hegel properties for tasks, times, event titles, actions and importing a plan."""
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
 import itertools
 
 import hegel
 from hegel import generators as gs
 
+from custom_components.tankkeeper.domain import Collection
 from custom_components.tankkeeper.plan import (
     MAX_EVERY_DAYS,
     PlanEvent,
@@ -28,6 +30,7 @@ from custom_components.tankkeeper.plan import (
     parse_time,
     parse_title,
     roll_forward,
+    series_shift_targets,
     shift_series,
     split_tasks,
     summary_for,
@@ -259,6 +262,25 @@ def test_shifting_a_series_never_brings_an_occurrence_too_close(tc: hegel.TestCa
     if done > planned and series.weekdays:
         assert {day.weekday() for day in upcoming} <= {day.number for day in series.weekdays}
         assert all((day - done).days * 2 >= _weekday_gap(series, day) for day in upcoming[:1])
+
+
+@hegel.test
+def test_a_follower_on_the_same_repeat_moves_on_exactly_as_its_leader(tc: hegel.TestCase) -> None:
+    leader = tc.draw(repeats())
+    days = leader.dates(leader.start, DAY - timedelta(days=1))
+    tc.assume(days != [])
+    late = leader.occurrence(tc.draw(gs.sampled_from(days)))
+    done = replace(late, due=late.day).edit(now=NOW, status=TaskStatus.COMPLETE).to_record()
+    chain = [leader, *(replace(leader, id=f"f{n}", after=leader.id if n == 0 else f"f{n - 1}") for n in range(3))]
+    series = {found.id: found.to_record() for found in chain}
+
+    moved = series_shift_targets([(Collection.TASKS, late.id, done)], lambda c, i: series.get(i), series, DAY)
+
+    records = [
+        {**record, "after": None} for collection, _, record in moved if collection is Collection.SERIES and record
+    ]
+    assert len(records) in {0, len(chain)}
+    assert all(record == records[0] for record in records)
 
 
 @hegel.test

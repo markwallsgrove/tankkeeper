@@ -81,6 +81,7 @@ async def test_add_task_every_n_days_plans_occurrences(call: Caller) -> None:
             "weekdays": [],
             "until": None,
             "skipped": [],
+            "after": None,
             "repeat": "every 3 days",
         }
     ]
@@ -107,6 +108,8 @@ async def test_add_task_weekly_until_an_end_day(call: Caller) -> None:
         {"until": "2026-12-31"},
         {"every_days": 2, "until": "2026-11-01"},
         {"every_days": 2, "until": "soon"},
+        {"after": "missing"},
+        {"every_days": 2, "after": "missing"},
     ],
 )
 async def test_add_task_refuses_a_repeat_it_cannot_plan(call: Caller, args: dict[str, JsonValueType]) -> None:
@@ -154,6 +157,43 @@ async def test_update_this_one_moves_only_that_occurrence(call: Caller) -> None:
         ("2026-12-02", "Water change 25%", "open", f"{series_id}@2026-12-02"),
     ]
     assert await call.error("update_task", task_id=f"{series_id}@2026-12-02", reason="Same") == "nothing_to_change"
+
+
+def _series_by_text(plan: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {str_of(item["text"]): item for item in map(dict_of, list_of(plan["series"]))}
+
+
+async def test_a_task_that_follows_another_moves_on_when_that_one_is_done_late(call: Caller) -> None:
+    test_id = await _repeat(call, text="Full test", date="2026-11-23", every_days=3)
+    await _repeat(call, date="2026-11-23", every_days=3, after=test_id)
+
+    await call.ok("complete_task", task_id=f"{test_id}@2026-11-23")
+
+    series = _series_by_text(await call.ok("get_plan"))
+    assert series["Water change 25%"]["after"] == test_id
+    assert {key: value for key, value in series["Water change 25%"].items() if key in {"start", "skipped"}} == {
+        key: value for key, value in series["Full test"].items() if key in {"start", "skipped"}
+    }
+    assert (series["Full test"]["start"], series["Full test"]["skipped"]) == ("2026-11-29", [])
+
+
+async def test_a_task_follows_a_new_part_of_the_one_it_follows_and_can_stop_following(call: Caller) -> None:
+    test_id = await _repeat(call, text="Full test", every_days=3)
+    water_id = await _repeat(call, every_days=3, after=test_id)
+
+    await apply(
+        call,
+        await call.ok("update_task", task_id=f"{test_id}@2026-11-29", scope="future", every_days=7, reason="Weekly"),
+    )
+    series = _series_by_text(await call.ok("get_plan"))
+    assert series["Water change 25%"]["after"] not in {None, test_id}
+
+    error = await call.error("update_task", task_id=f"{water_id}@2026-11-26", scope="future", after="x", reason="No")
+    assert error == "invalid_input"
+    await apply(
+        call, await call.ok("update_task", task_id=f"{water_id}@2026-11-26", scope="future", after="", reason="Alone")
+    )
+    assert _series_by_text(await call.ok("get_plan"))["Water change 25%"]["after"] is None
 
 
 async def test_update_this_and_future_changes_later_occurrences(call: Caller) -> None:

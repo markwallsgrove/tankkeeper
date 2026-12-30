@@ -352,11 +352,13 @@ export class TkPlan extends TkView {
   private renderTask(task: Task): TemplateResult {
     const series = this.plan?.series.find((item) => item.id === task.series_id);
     const late = task.due === null ? undefined : `Due ${dayName(task.due, this.today)}`;
+    const leader = this.plan?.series.find((item) => item.id === series?.after);
     const detail = [
       late,
       awayNote(this.away, task.id, this.today),
       task.note,
       series?.repeat,
+      leader === undefined ? undefined : `after ${leader.text}`,
     ].filter((part) => part !== undefined && part !== null && part !== "");
     const kind = kindOf(task);
     const due = task.state === "open" && task.date <= this.today;

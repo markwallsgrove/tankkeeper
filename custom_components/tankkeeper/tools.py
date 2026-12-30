@@ -224,6 +224,10 @@ REPEAT: dict[p.Marker, object] = {
     p.Optional("every_days", description="Repeat every this many days"): p.All(int, p.Range(min=1, max=MAX_EVERY_DAYS)),
     p.Optional("weekdays", description="Repeat weekly on these days"): p.All([p.In(list(Weekday))], p.Length(min=1)),
 }
+AFTER = (
+    "The series id of the repeating task this one follows, such as a water change after a test. When that task is "
+    "done late and moves on, this one moves on with it"
+)
 SCOPE: dict[p.Marker, object] = {
     p.Optional(
         "scope", default=Scope.THIS.value, description="this for one occurrence, future for it and every later one"
@@ -906,13 +910,16 @@ async def add_task(service: TankkeeperService, data: Record, actor: Actor) -> Js
     weekdays = _weekdays(data)
     every_days = cast(int | None, data.get("every_days"))
     if every_days is None and weekdays is None:
-        if "until" in data:
-            raise InvalidInputError("An end day needs every_days or weekdays")
+        if "until" in data or "after" in data:
+            raise InvalidInputError("An end day or a task to follow needs every_days or weekdays")
         task = Task(id=ulid_now(), day=day, slot=chosen_slot, text=text, note=note)
         return await _propose(
             service, data, actor, tool="add_task", summary=add_summary(task), targets=[_task_target(task)]
         )
     until = _optional_day(data, "until")
+    after = _optional_str(data, "after")
+    if after is not None and service.state.get(Collection.SERIES, after) is None:
+        raise InvalidInputError(f"No repeating task {after} to follow")
     series = Series(
         id=ulid_now(),
         start=day,
@@ -922,6 +929,7 @@ async def add_task(service: TankkeeperService, data: Record, actor: Actor) -> Js
         every_days=every_days,
         weekdays=weekdays or (),
         until=until,
+        after=after,
     )
     return await _propose(
         service,
@@ -949,6 +957,8 @@ async def update_task(service: TankkeeperService, data: Record, actor: Actor) ->
         weekdays=_weekdays(data),
         until=_optional_day(data, "until"),
         endless="until" in data and _cleared(data, "until") is None,
+        after=_cleared(data, "after"),
+        alone="after" in data and _cleared(data, "after") is None,
     )
     targets, summary = service.task_change(_str(data, "task_id"), edit, Scope(_str(data, "scope")))
     return await _propose(service, data, actor, tool="update_task", summary=summary, targets=targets)
@@ -1757,7 +1767,7 @@ def _task_json(task: Task, reminders: Reminders, products: Mapping[str, str]) ->
 
 
 def _series_json(series: Series) -> JsonObjectType:
-    return {"id": series.id, **series.to_record(), "repeat": series.repeat_text()}
+    return {"id": series.id, **series.to_record(), "after": series.after, "repeat": series.repeat_text()}
 
 
 def _weekdays(data: Record) -> tuple[Weekday, ...] | None:
@@ -2541,7 +2551,8 @@ SPECS: tuple[Spec, ...] = (
         handler=add_task,
         description="Propose a task on a day. The slot defaults to dose for a product name and an amount in ml, "
         "such as Bio-CO2 1.5 ml, and to task for anything else. Give every_days or weekdays to make it repeat from "
-        "the date, with an optional until. Returns a confirm code; nothing changes until tankkeeper__apply_change.",
+        "the date, with an optional until, and after to follow another repeating task. Returns a confirm code; "
+        "nothing changes until tankkeeper__apply_change.",
         schema={
             p.Required("text"): NON_EMPTY,
             p.Optional("date", description="ISO date. Defaults to today. The first day of a repeating task"): NON_EMPTY,
@@ -2551,6 +2562,7 @@ SPECS: tuple[Spec, ...] = (
             p.Optional("until", description="ISO date a repeating task ends on. Leave out to repeat with no end"): (
                 NON_EMPTY
             ),
+            p.Optional("after", description=AFTER): NON_EMPTY,
             **REASON,
             **CONVERSATION,
         },
@@ -2562,7 +2574,7 @@ SPECS: tuple[Spec, ...] = (
         handler=update_task,
         description="Propose changes to a task, such as a new day, text or state. For an occurrence of a repeating "
         "task, scope this changes only that one; scope future changes it and every later one, keeps later pinned "
-        "ones, refuses to start on a pinned one, and is the only way to change every_days, weekdays or until. "
+        "ones, refuses to start on a pinned one, and is the only way to change every_days, weekdays, until or after. "
         "A state or pin is for one occurrence only. The owner pins a task "
         "to fix it in place: leave a pinned task as it is unless the owner asks. Returns a confirm code; nothing "
         "changes until tankkeeper__apply_change.",
@@ -2579,6 +2591,7 @@ SPECS: tuple[Spec, ...] = (
             p.Optional("pinned", description="True pins the task, false unpins it"): bool,
             **REPEAT,
             p.Optional("until", description="ISO date the repeating task ends on. Empty to repeat with no end"): str,
+            p.Optional("after", description=f"{AFTER}. Empty to follow none"): str,
             **REASON,
             **CONVERSATION,
         },

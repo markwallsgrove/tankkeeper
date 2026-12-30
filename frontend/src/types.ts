@@ -195,6 +195,8 @@ export interface Series {
   weekdays: string[];
   until: string | null;
   skipped: string[];
+  /** The id of the repeating task this one follows, or null. */
+  after: string | null;
   repeat: string;
 }
 

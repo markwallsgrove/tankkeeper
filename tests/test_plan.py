@@ -5,9 +5,10 @@ from datetime import UTC, date, datetime, time
 
 import pytest
 
-from custom_components.tankkeeper.domain import Collection, Record
+from custom_components.tankkeeper.domain import Collection, InvalidInputError, Record
 from custom_components.tankkeeper.plan import (
     PlanEvent,
+    PlanUpdate,
     Reminders,
     Series,
     Slot,
@@ -20,6 +21,7 @@ from custom_components.tankkeeper.plan import (
     add_summary,
     change_summary,
     dose_for,
+    followers_targets,
     format_time,
     import_tasks,
     is_dose,
@@ -421,7 +423,7 @@ def test_completing_a_late_occurrence_moves_its_series_on() -> None:
     done = late.edit(now=NOW, status=TaskStatus.COMPLETE).to_record()
     stored = {(Collection.SERIES, "co2"): series.to_record(), (Collection.TASKS, late.id): late.to_record()}
 
-    targets = series_shift_targets(_targets((late.id, done)), lambda c, i: stored.get((c, i)), DAY)
+    targets = series_shift_targets(_targets((late.id, done)), lambda c, i: stored.get((c, i)), {}, DAY)
 
     assert targets == [
         *_targets((late.id, done)),
@@ -448,7 +450,7 @@ def test_only_a_task_turning_complete_moves_a_series() -> None:
         _targets((late.id, {**done, "series": "gone"})),
     ]
     for given in unchanged:
-        assert series_shift_targets(given, current, DAY) == given
+        assert series_shift_targets(given, current, {}, DAY) == given
 
 
 def test_two_late_occurrences_of_one_series_shift_it_once_from_both() -> None:
@@ -459,10 +461,67 @@ def test_two_late_occurrences_of_one_series_shift_it_once_from_both() -> None:
         *((task.id, task.edit(now=NOW, status=TaskStatus.COMPLETE).to_record()) for task in (first, second))
     )
 
-    targets = series_shift_targets(given, lambda c, i: stored.get((c, i)), date(2026, 11, 25))
+    targets = series_shift_targets(given, lambda c, i: stored.get((c, i)), {}, date(2026, 11, 25))
 
     assert targets[-1] == (Collection.SERIES, "test", replace(series, skipped=(date(2026, 11, 28),)).to_record())
     assert len(targets) == 3
+
+
+def _water(after: str | None = "test", series_id: str = "water") -> Series:
+    return Series(
+        id=series_id, start=date(2026, 11, 7), slot=Slot.TASK, text="Water change", weekdays=(Weekday.SAT,), after=after
+    )
+
+
+def test_a_repeating_task_that_follows_another_moves_on_with_it() -> None:
+    leader, water, rinse = _weekly(), _water(), _water(after="water", series_id="rinse")
+    late = replace(leader.occurrence(date(2026, 11, 21)), day=date(2026, 11, 25), due=date(2026, 11, 21))
+    done = late.edit(now=NOW, status=TaskStatus.COMPLETE).to_record()
+    series = {found.id: found.to_record() for found in (leader, water, rinse, _co2())}
+
+    targets = series_shift_targets(_targets((late.id, done)), lambda c, i: series.get(i), series, date(2026, 11, 25))
+
+    skip = (date(2026, 11, 28),)
+    assert targets[1:] == [
+        (Collection.SERIES, found.id, replace(found, skipped=skip).to_record()) for found in (leader, water, rinse)
+    ]
+
+
+def test_a_follower_stays_when_its_leader_does_not_move_or_the_change_sets_it() -> None:
+    leader = replace(_weekly(), after="loop")
+    chain = (leader, _water(), _water(after="water", series_id="loop"), _water(series_id="named"))
+    series = {found.id: found.to_record() for found in chain}
+    current = lambda c, i: series.get(i)  # noqa: E731
+    task = leader.occurrence(date(2026, 11, 21))
+    on_time = _targets((task.id, task.edit(now=NOW, status=TaskStatus.COMPLETE).to_record()))
+    done = replace(task, due=date(2026, 11, 21)).edit(now=NOW, status=TaskStatus.COMPLETE).to_record()
+    named = [*_targets((task.id, done)), (Collection.SERIES, "named", series["named"])]
+
+    assert series_shift_targets(on_time, current, series, date(2026, 11, 21)) == on_time
+    moved = series_shift_targets(named, current, series, date(2026, 11, 25))
+    assert [record_id for _, record_id, _ in moved] == [task.id, "named", "test", "water", "loop"]
+
+
+def test_splitting_a_leader_moves_its_followers_to_the_new_part() -> None:
+    leader, water = _weekly(), _water()
+    series = {"test": leader.to_record(), "water": water.to_record(), "co2": _co2().to_record()}
+    new = replace(leader, id="new", start=date(2026, 11, 28))
+    split = PlanUpdate(series=(("test", leader), ("new", new)), tasks=(), summary="")
+    in_place = PlanUpdate(series=(("test", leader),), tasks=(), summary="")
+    with_water = PlanUpdate(series=(("test", leader), ("new", new), ("water", water)), tasks=(), summary="")
+
+    assert followers_targets(split, series) == [replace(water, after="new")]
+    assert followers_targets(in_place, series) == []
+    assert followers_targets(with_water, series) == []
+
+
+def test_a_repeating_task_keeps_the_task_it_follows_and_cannot_follow_itself() -> None:
+    water = _water()
+
+    assert Series.from_record("water", water.to_record()) == water
+    assert "after" not in _weekly().to_record()
+    with pytest.raises(InvalidInputError, match="can't follow itself"):
+        _water(after="water")
 
 
 def test_sort_tasks_orders_by_day_then_slot_time_then_text() -> None:

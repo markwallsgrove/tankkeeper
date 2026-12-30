@@ -142,6 +142,7 @@ from .plan import (
     change_summary,
     dose_for,
     edit_series,
+    followers_targets,
     parse_occurrence_id,
     plan_tasks,
     remove_from_series,
@@ -351,7 +352,12 @@ class TankkeeperService:
         current = self.task(task_id)
         if scope is Scope.FUTURE:
             series, day = self._series_of(current)
-            return _plan_targets(edit_series(series, day, self.tasks(), edit, ulid_now()))
+            if edit.after is not None and self.state.get(Collection.SERIES, edit.after) is None:
+                raise InvalidInputError(f"No repeating task {edit.after} to follow")
+            update = edit_series(series, day, self.tasks(), edit, ulid_now())
+            targets, summary = _plan_targets(update)
+            followers = followers_targets(update, self.state.records[Collection.SERIES])
+            return [*targets, *((Collection.SERIES, found.id, found.to_record()) for found in followers)], summary
         if edit.repeats:
             raise InvalidInputError("Change how a task repeats for this and future occurrences")
         changed = current.edit(
@@ -974,7 +980,7 @@ class TankkeeperService:
         self._check_conversation(actor)
         entry = apply_changes(
             self._state,
-            plan_changes(self._state, self._derived_targets(targets, self._state.get, _dosed_products(self._state))),
+            plan_changes(self._state, self._derived_targets(targets, self._state, _dosed_products(self._state))),
             history_id=ulid_now(),
             now=self._clock(),
             source=actor.source,
@@ -986,13 +992,11 @@ class TankkeeperService:
         return entry
 
     def _derived_targets(
-        self,
-        targets: Iterable[Target],
-        current: Callable[[Collection, str], Record | None],
-        products: Mapping[str, str],
+        self, targets: Iterable[Target], state: TankState, products: Mapping[str, str]
     ) -> list[Target]:
         """The targets with what they imply: the log records of completed tasks, and repeating tasks moved on."""
-        return task_log_targets(series_shift_targets(targets, current, self.today()), current, products)
+        moved = series_shift_targets(targets, state.get, state.records[Collection.SERIES], self.today())
+        return task_log_targets(moved, state.get, products)
 
     async def async_roll_forward(self) -> HistoryEntry | None:
         """Move each open task from before today to today, or mark it missed, as roll_forward says.
@@ -1046,7 +1050,7 @@ class TankkeeperService:
             added = add_to_batch(
                 self._state,
                 batch.id,
-                self._derived_targets(targets, (view := batch_view(self._state, batch)).get, _dosed_products(view)),
+                self._derived_targets(targets, (view := batch_view(self._state, batch)), _dosed_products(view)),
                 now=self._clock(),
                 tool=tool,
                 summary=summary,
@@ -1057,7 +1061,7 @@ class TankkeeperService:
             return added
         proposal = propose(
             self._state,
-            plan_changes(self._state, self._derived_targets(targets, self._state.get, _dosed_products(self._state))),
+            plan_changes(self._state, self._derived_targets(targets, self._state, _dosed_products(self._state))),
             proposal_id=ulid_now(),
             code=self._code_factory(),
             now=self._clock(),

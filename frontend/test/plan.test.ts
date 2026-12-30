@@ -67,7 +67,21 @@ const series = [
     weekdays: ["mon", "sat"],
     until: "2026-12-31",
     skipped: [],
+    after: "s0",
     repeat: "every Mon and Sat until 2026-12-31",
+  },
+  {
+    id: "s0",
+    start: "2026-12-26",
+    slot: "task",
+    text: "Full test",
+    note: "",
+    every_days: 7,
+    weekdays: [],
+    until: null,
+    skipped: [],
+    after: "s1-old",
+    repeat: "every 7 days",
   },
 ];
 
@@ -406,7 +420,7 @@ describe("tk-plan", () => {
 
     const row = find(element, "li[data-task='s1@2026-11-28']");
     expect(findAll(row, "ha-svg-icon.repeat")).toHaveLength(1);
-    expect(text(row)).toContain("every Mon and Sat until 2026-12-31");
+    expect(text(row)).toContain("every Mon and Sat until 2026-12-31 · after Full test");
     expect(findAll(find(element, "li[data-task=t1]"), "ha-svg-icon.repeat")).toEqual([]);
   });
 
