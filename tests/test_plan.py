@@ -1,7 +1,7 @@
 """Tasks, reminder settings, event titles and importing a plan, with no Home Assistant."""
 
 from dataclasses import replace
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta, timezone
 
 import pytest
 
@@ -498,6 +498,30 @@ def _water(after: str | None = "test", series_id: str = "water") -> Series:
     return Series(
         id=series_id, start=date(2026, 11, 7), slot=Slot.TASK, text="Water change", weekdays=(Weekday.SAT,), after=after
     )
+
+
+def test_a_late_occurrence_done_before_today_moves_its_series_on_from_that_day() -> None:
+    leader = _co2()
+    follower = replace(_co2(), id="rinse", text="Rinse", after="co2")
+    late = replace(leader.occurrence(date(2026, 11, 22)), day=DAY, due=date(2026, 11, 22))
+    done = late.finish(TaskStatus.COMPLETE, None, datetime(2026, 11, 23, 23, 30, tzinfo=UTC)).to_record()
+    series = {found.id: found.to_record() for found in (leader, follower)}
+    current = lambda c, i: series.get(i)  # noqa: E731
+
+    targets = series_shift_targets(_targets((late.id, done)), current, series, DAY, timezone(timedelta(hours=1)))
+
+    assert targets[1:] == [
+        (Collection.SERIES, found.id, replace(found, start=date(2026, 11, 26)).to_record())
+        for found in (leader, follower)
+    ]
+
+
+def test_a_late_test_counts_a_tank_test_on_the_day_it_was_due() -> None:
+    late = _task("late", day=date(2026, 11, 24), text="Full test")
+    on_the_day = datetime(2026, 11, 24, 21, tzinfo=UTC)
+
+    [done] = roll_forward([late], {}, DAY, NOW, [on_the_day])
+    assert done.status is TaskStatus.COMPLETE
 
 
 def test_a_repeating_task_that_follows_another_moves_on_with_it() -> None:
