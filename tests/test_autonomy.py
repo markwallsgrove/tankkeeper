@@ -193,8 +193,8 @@ def test_a_known_dose_can_move_to_any_day_without_another_on_it(days: int) -> No
     dose = _task("Bio-CO2 3.6 ml", days=1)
     verdict = _judge(_records({"t2": dose}), _move("t2", dose, days))
 
-    # Moved into the past it no longer counts as open, so it is a dropped dose.
-    assert verdict == (Ask("It drops a dose") if days < 0 else Auto())
+    # Moved into the past it would roll back to today unchecked, so it waits.
+    assert verdict == (Ask("It plans a task on a day gone by") if days < 0 else Auto())
 
 
 TEXTS = ("Test pH", "Bio-CO2 3.6 ml", "Bio-CO2 5 ml", "Water change 25%", "Water change 40%", "Water change")
@@ -315,6 +315,13 @@ def test_a_task_after_the_plans_28_days_waits(days: int) -> None:
     verdict = _judge(_records(), _add("t9", _task("Test pH", days=days)))
 
     assert verdict == Ask("It changes a task after the plan's 28 days")
+
+
+@pytest.mark.parametrize("text", ["Bio-CO2 9 ml", "Water change 80%", "Test pH"])
+def test_a_task_left_open_on_a_day_gone_by_waits(text: str) -> None:
+    verdict = _judge(_records(), _add("t9", _task(text, days=-1)))
+
+    assert verdict == Ask("It plans a task on a day gone by")
 
 
 def test_a_water_change_next_to_a_routine_one_just_past_the_window_waits() -> None:

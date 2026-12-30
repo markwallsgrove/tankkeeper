@@ -37,7 +37,7 @@ def tasks(tc: hegel.TestCase) -> list[Task]:
                 day=tc.draw(days),
                 slot=Slot.DOSE if text.endswith(" ml") else Slot.TASK,
                 text=text,
-                status=tc.draw(gs.sampled_from(list(TaskStatus))),
+                status=tc.draw(gs.one_of(gs.just(TaskStatus.OPEN), gs.sampled_from(list(TaskStatus)))),
             )
         )
     return found
