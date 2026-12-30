@@ -467,27 +467,36 @@ def _test_overdue(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
     if not tests:
         return
     tested = [reading.time.astimezone(facts.tz).date() for reading in facts.readings if reading.source == "tank"]
-    done = [task.day for task in tests if task.status is TaskStatus.COMPLETE]
+    done = [task.planned for task in tests if task.status is TaskStatus.COMPLETE]
     late = [
         task
         for task in tests
         if task.status is TaskStatus.OPEN
-        and task.day < facts.today
-        and not any(day >= task.day for day in [*tested, *done])
+        and task.planned < facts.today
+        and not any(day >= task.planned for day in [*tested, *done])
     ]
     if not late:
         yield _on_course(Rule.TEST_OVERDUE, "No planned test is late.")
         return
-    oldest = late[0]
-    days = (facts.today - oldest.day).days
+    oldest = min(late, key=lambda task: task.planned)
+    days = (facts.today - oldest.planned).days
     level = _level(days >= settings.test_act_days, days >= settings.test_watch_days)
-    reason = f"The test '{oldest.text}' from {_day(oldest.day)} is {_count(days, 'day')} late."
+    reason = f"The test '{oldest.text}' from {_day(oldest.planned)} is {_count(days, 'day')} late."
     if level is Level.ON_COURSE:
         yield _on_course(Rule.TEST_OVERDUE, reason)
     else:
         yield RuleResult(
             rule=Rule.TEST_OVERDUE, level=level, reason=reason, action="Do the test and record the results."
         )
+
+
+_NOT_GIVEN = {TaskStatus.SKIP: "skipped", TaskStatus.MISSED: "missed"}
+
+
+def _not_given(run: list[Task]) -> str:
+    """Skipped or missed when every dose in the run was, not given when they differ."""
+    words = {_NOT_GIVEN[task.status] for task in run}
+    return words.pop() if len(words) == 1 else "not given"
 
 
 def _dose_skipped(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
@@ -505,7 +514,7 @@ def _dose_skipped(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
     runs: dict[str, list[Task]] = {}
     for task in finished:
         run = runs.setdefault(_AMOUNT.sub("", task.text.strip()), [])
-        if task.status is TaskStatus.SKIP:
+        if task.status.dropped:
             run.append(task)
         else:
             run.clear()
@@ -516,9 +525,9 @@ def _dose_skipped(facts: Facts, settings: RuleSettings) -> Iterable[RuleResult]:
         yield _on_course(Rule.DOSE_SKIPPED, "No planned dose was skipped.")
         return
     reasons = [
-        f"{product} was skipped on {_day(run[-1].day)}."
+        f"{product} was {_NOT_GIVEN[run[-1].status]} on {_day(run[-1].day)}."
         if len(run) == 1
-        else f"{product} was skipped {len(run)} times running, last on {_day(run[-1].day)}."
+        else f"{product} was {_not_given(run)} {len(run)} times running, last on {_day(run[-1].day)}."
         for product, run in skipped.items()
     ]
     action = (

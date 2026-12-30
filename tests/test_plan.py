@@ -5,14 +5,17 @@ from datetime import UTC, date, datetime, time
 
 import pytest
 
+from custom_components.tankkeeper.domain import Collection, Record
 from custom_components.tankkeeper.plan import (
     PlanEvent,
     Reminders,
+    Series,
     Slot,
     Task,
     TaskDose,
     TaskNotOpenError,
     TaskStatus,
+    Weekday,
     action_for,
     add_summary,
     change_summary,
@@ -26,13 +29,16 @@ from custom_components.tankkeeper.plan import (
     parse_title,
     parse_todo_description,
     remove_summary,
+    roll_forward,
+    roll_summary,
+    series_shift_targets,
+    shift_series,
     slot_for,
     sort_tasks,
     split_tasks,
     summary_for,
     tasks_due,
     tasks_open_on,
-    tasks_overdue,
     title_for,
     todo_description,
 )
@@ -298,32 +304,165 @@ def test_due_tasks_are_open_tasks_for_the_day_and_slot() -> None:
     assert [task.id for task in tasks_open_on(tasks, DAY, Reminders())] == ["a", "b"]
 
 
-def test_open_and_overdue_tasks_follow_the_plan_order() -> None:
+def test_open_tasks_follow_the_plan_order() -> None:
     reminders = Reminders(dose_time=time(8))
-    yesterday = date(2026, 11, 25)
-    tasks = [
-        _task("b", text="B"),
-        _task("a", text="A"),
-        _task("dose", slot=Slot.DOSE),
-        _task("old b", day=yesterday, text="B"),
-        _task("old a", day=yesterday, text="A"),
-        _task("old dose", day=yesterday, slot=Slot.DOSE),
-    ]
+    tasks = [_task("b", text="B"), _task("a", text="A"), _task("dose", slot=Slot.DOSE)]
 
     assert [task.id for task in tasks_open_on(tasks, DAY, reminders)] == ["dose", "a", "b"]
-    assert [task.id for task in tasks_overdue(tasks, DAY, lambda _: reminders)] == ["old dose", "old a", "old b"]
 
 
-def test_overdue_tasks_are_open_tasks_from_the_last_week() -> None:
-    tasks = [
-        _task("today"),
-        _task("yesterday", day=date(2026, 11, 25)),
-        _task("week", day=date(2026, 11, 19)),
-        _task("older", day=date(2026, 11, 18)),
-        _task("done", day=date(2026, 11, 25), status=TaskStatus.SKIP),
+def _co2(start: date = date(2026, 11, 20), every_days: int = 2) -> Series:
+    return Series(id="co2", start=start, slot=Slot.DOSE, text="Bio-CO2 3.6 ml", every_days=every_days)
+
+
+def _weekly(weekdays: tuple[Weekday, ...] = (Weekday.SAT,), until: date | None = None) -> Series:
+    return Series(id="test", start=date(2026, 11, 7), slot=Slot.TASK, text="Full test", weekdays=weekdays, until=until)
+
+
+def test_late_tasks_roll_forward_to_today_and_keep_the_day_they_were_due() -> None:
+    late = _task("late", day=date(2026, 11, 24), text="Full test")
+    tasks = [late, _task("done", day=date(2026, 11, 24), status=TaskStatus.COMPLETE), _task("today", text="B")]
+
+    assert roll_forward(tasks, {}, DAY, NOW) == [replace(late, day=DAY, due=date(2026, 11, 24))]
+
+
+def test_a_rolled_task_keeps_its_first_due_day_as_it_rolls_again() -> None:
+    rolled = replace(_task("late", day=date(2026, 11, 25)), due=date(2026, 11, 20))
+
+    assert roll_forward([rolled], {}, DAY, NOW) == [replace(rolled, day=DAY)]
+
+
+def test_a_late_task_is_missed_once_its_series_comes_round_again() -> None:
+    series = _co2()
+    late = series.occurrence(date(2026, 11, 22))
+    still = replace(_weekly().occurrence(date(2026, 11, 21)), id="test@2026-11-21")
+
+    changed = roll_forward([late, still], {"co2": series, "test": _weekly()}, DAY, NOW)
+
+    assert changed == [
+        replace(still, day=DAY, due=date(2026, 11, 21)),
+        replace(late, status=TaskStatus.MISSED, done_at=NOW.isoformat()),
     ]
 
-    assert [task.id for task in tasks_overdue(tasks, DAY, lambda _: Reminders())] == ["week", "yesterday"]
+
+def test_a_late_task_is_missed_when_the_same_task_is_planned_today() -> None:
+    late = _task("late", day=date(2026, 11, 25), text="Test  ammonia")
+    twice = [_task("first", day=date(2026, 11, 24), text="Trim"), _task("second", day=date(2026, 11, 25), text="Trim")]
+    tasks = [late, _task("today", text="test ammonia"), *twice]
+
+    changed = {task.id: task.status for task in roll_forward(tasks, {}, DAY, NOW)}
+
+    assert changed == {"late": TaskStatus.MISSED, "first": TaskStatus.OPEN, "second": TaskStatus.MISSED}
+
+
+def test_a_skipped_task_today_does_not_make_a_late_one_missed() -> None:
+    late = _task("late", day=date(2026, 11, 25))
+    skipped = _task("today", status=TaskStatus.SKIP)
+
+    assert [task.status for task in roll_forward([late, skipped], {}, DAY, NOW)] == [TaskStatus.OPEN]
+
+
+def test_roll_summary_names_what_moved_and_what_was_missed() -> None:
+    moved = _task("a", text="Full test")
+    missed = _task("b", text="Bio-CO2 3.6 ml", status=TaskStatus.MISSED)
+
+    assert roll_summary([moved, missed]) == "Move Full test to today; Miss Bio-CO2 3.6 ml"
+    assert roll_summary([moved]) == "Move Full test to today"
+    assert roll_summary([missed]) == "Miss Bio-CO2 3.6 ml"
+
+
+def test_every_n_days_counts_again_from_a_late_done_day() -> None:
+    series = replace(_co2(), skipped=(date(2026, 11, 26), date(2026, 12, 2)))
+
+    moved = shift_series(series, date(2026, 11, 24), DAY)
+
+    assert moved == replace(series, start=date(2026, 11, 28), skipped=(date(2026, 12, 2),))
+
+
+def test_a_task_done_on_time_moves_nothing() -> None:
+    assert shift_series(_co2(), DAY, DAY) is None
+    assert shift_series(_weekly(), date(2026, 11, 28), DAY) is None
+
+
+def test_every_n_days_near_its_end_skips_what_is_left() -> None:
+    series = replace(_co2(start=date(2026, 11, 22), every_days=3), until=date(2026, 11, 28))
+
+    assert shift_series(series, date(2026, 11, 25), DAY) == replace(series, skipped=(date(2026, 11, 28),))
+    assert shift_series(replace(series, until=date(2026, 11, 26)), date(2026, 11, 25), DAY) is None
+
+
+def test_weekly_keeps_its_day_and_drops_the_next_one_when_it_comes_too_soon() -> None:
+    series = _weekly()
+
+    assert shift_series(series, date(2026, 11, 21), date(2026, 11, 25)) == replace(
+        series, skipped=(date(2026, 11, 28),)
+    )
+    assert shift_series(series, date(2026, 11, 21), date(2026, 11, 24)) is None
+
+
+def test_weekly_on_two_days_uses_each_days_own_gap() -> None:
+    series = _weekly(weekdays=(Weekday.MON, Weekday.THU))
+    pair = _weekly(weekdays=(Weekday.MON, Weekday.TUE))
+
+    assert shift_series(series, date(2026, 11, 23), date(2026, 11, 25)) == replace(
+        series, skipped=(date(2026, 11, 26),)
+    )
+    assert shift_series(pair, date(2026, 11, 17), date(2026, 11, 22)) == replace(pair, skipped=(date(2026, 11, 23),))
+    assert shift_series(_weekly(until=date(2026, 11, 25)), date(2026, 11, 21), date(2026, 11, 25)) is None
+
+
+def _targets(*records: tuple[str, Record | None]) -> list[tuple[Collection, str, Record | None]]:
+    return [(Collection.TASKS, task_id, record) for task_id, record in records]
+
+
+def test_completing_a_late_occurrence_moves_its_series_on() -> None:
+    series = _co2()
+    late = replace(series.occurrence(date(2026, 11, 24)), day=DAY, due=date(2026, 11, 24))
+    done = late.edit(now=NOW, status=TaskStatus.COMPLETE).to_record()
+    stored = {(Collection.SERIES, "co2"): series.to_record(), (Collection.TASKS, late.id): late.to_record()}
+
+    targets = series_shift_targets(_targets((late.id, done)), lambda c, i: stored.get((c, i)), DAY)
+
+    assert targets == [
+        *_targets((late.id, done)),
+        (Collection.SERIES, "co2", replace(series, start=date(2026, 11, 28)).to_record()),
+    ]
+
+
+def test_only_a_task_turning_complete_moves_a_series() -> None:
+    series = _co2()
+    late = series.occurrence(date(2026, 11, 24))
+    done = late.edit(now=NOW, status=TaskStatus.COMPLETE).to_record()
+    skipped = late.edit(now=NOW, status=TaskStatus.SKIP).to_record()
+    one_off = _task("one", day=date(2026, 11, 24)).edit(now=NOW, status=TaskStatus.COMPLETE).to_record()
+    stored = {(Collection.SERIES, "co2"): series.to_record(), (Collection.TASKS, "was"): done}
+    current = lambda c, i: stored.get((c, i))  # noqa: E731
+
+    unchanged: list[list[tuple[Collection, str, Record | None]]] = [
+        _targets((late.id, skipped)),
+        _targets(("was", done)),
+        _targets(("one", one_off)),
+        _targets((late.id, None)),
+        [(Collection.LOG, "log", {})],
+        [*_targets((late.id, done)), (Collection.SERIES, "co2", None)],
+        _targets((late.id, {**done, "series": "gone"})),
+    ]
+    for given in unchanged:
+        assert series_shift_targets(given, current, DAY) == given
+
+
+def test_two_late_occurrences_of_one_series_shift_it_once_from_both() -> None:
+    series = _weekly()
+    first, second = (replace(series.occurrence(day), due=day) for day in (date(2026, 11, 14), date(2026, 11, 21)))
+    stored = {(Collection.SERIES, "test"): series.to_record()}
+    given = _targets(
+        *((task.id, task.edit(now=NOW, status=TaskStatus.COMPLETE).to_record()) for task in (first, second))
+    )
+
+    targets = series_shift_targets(given, lambda c, i: stored.get((c, i)), date(2026, 11, 25))
+
+    assert targets[-1] == (Collection.SERIES, "test", replace(series, skipped=(date(2026, 11, 28),)).to_record())
+    assert len(targets) == 3
 
 
 def test_sort_tasks_orders_by_day_then_slot_time_then_text() -> None:

@@ -146,6 +146,9 @@ from .plan import (
     plan_tasks,
     remove_from_series,
     remove_summary,
+    roll_forward,
+    roll_summary,
+    series_shift_targets,
     slot_for,
     summary_for,
     task_log_targets,
@@ -167,6 +170,9 @@ class Actor:
     source: Source
     user_id: str | None
     conversation_id: str | None
+
+
+PLAN_ACTOR = Actor(source=Source.PLAN, user_id=None, conversation_id=None)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -966,7 +972,7 @@ class TankkeeperService:
         self._check_conversation(actor)
         entry = apply_changes(
             self._state,
-            plan_changes(self._state, task_log_targets(targets, self._state.get, _dosed_products(self._state))),
+            plan_changes(self._state, self._derived_targets(targets, self._state.get, _dosed_products(self._state))),
             history_id=ulid_now(),
             now=self._clock(),
             source=actor.source,
@@ -976,6 +982,35 @@ class TankkeeperService:
         )
         await self._async_save()
         return entry
+
+    def _derived_targets(
+        self,
+        targets: Iterable[Target],
+        current: Callable[[Collection, str], Record | None],
+        products: Mapping[str, str],
+    ) -> list[Target]:
+        """The targets with what they imply: the log records of completed tasks, and repeating tasks moved on."""
+        return task_log_targets(series_shift_targets(targets, current, self.today()), current, products)
+
+    async def async_roll_forward(self) -> HistoryEntry | None:
+        """Move each open task from before today to today, or mark it missed, as roll_forward says.
+
+        Nothing moves on a day away: the away plan already placed those tasks. Filter care is left out, since
+        recording the care moves its due day. None when nothing changed.
+        """
+        today = self.today()
+        if self.away_on(today) is not None:
+            return None
+        series = {
+            series_id: Series.from_record(series_id, record)
+            for series_id, record in self.state.records[Collection.SERIES].items()
+        }
+        tasks = [task for task in self.tasks() if parse_care_task_id(task.id) is None]
+        changed = roll_forward(tasks, series, today, self._clock())
+        if not changed:
+            return None
+        targets = [(Collection.TASKS, task.id, task.to_record()) for task in changed]
+        return await self.async_set(targets, PLAN_ACTOR, roll_summary(changed))
 
     async def async_change(
         self,
@@ -1009,7 +1044,7 @@ class TankkeeperService:
             added = add_to_batch(
                 self._state,
                 batch.id,
-                task_log_targets(targets, (view := batch_view(self._state, batch)).get, _dosed_products(view)),
+                self._derived_targets(targets, (view := batch_view(self._state, batch)).get, _dosed_products(view)),
                 now=self._clock(),
                 tool=tool,
                 summary=summary,
@@ -1020,7 +1055,7 @@ class TankkeeperService:
             return added
         proposal = propose(
             self._state,
-            plan_changes(self._state, task_log_targets(targets, self._state.get, _dosed_products(self._state))),
+            plan_changes(self._state, self._derived_targets(targets, self._state.get, _dosed_products(self._state))),
             proposal_id=ulid_now(),
             code=self._code_factory(),
             now=self._clock(),

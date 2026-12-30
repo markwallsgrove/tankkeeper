@@ -1749,6 +1749,7 @@ def _task_json(task: Task, reminders: Reminders, products: Mapping[str, str]) ->
         "state": record["state"],
         "note": record["note"],
         "done_at": record["done_at"],
+        "due": None if task.due is None else task.due.isoformat(),
         "series_id": task.series_id,
         "pinned": task.pinned,
         "dose": None if dose is None else {"product": products[dose.product_id], "amount_ml": dose.amount_ml},

@@ -19,6 +19,7 @@ from .feeding_reminders import FeedingSender
 from .light_control import LightRunner
 from .llm import TankkeeperAPI
 from .photo_view import PhotoView
+from .plan_runner import PlanRunner
 from .proposal_notify import ProposalNotifier
 from .reminders import ReminderSender
 from .reviewer import ReviewRunner
@@ -65,6 +66,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: TankkeeperConfigEntry) -
     entry.runtime_data = service
     entry.async_on_unload(async_register_api(hass, TankkeeperAPI(hass, service)))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(PlanRunner(hass, service).start())
     entry.async_on_unload(ReminderSender(hass, service).start())
     entry.async_on_unload(FeedingSender(hass, service).start())
     entry.async_on_unload(LightRunner(hass, service).start())

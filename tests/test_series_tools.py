@@ -63,6 +63,7 @@ async def test_add_task_every_n_days_plans_occurrences(call: Caller) -> None:
             "state": "open",
             "note": "Use RO",
             "done_at": None,
+            "due": None,
             "series_id": series_id,
             "pinned": False,
             "dose": None,
@@ -383,7 +384,7 @@ async def test_reminders_go_out_for_occurrences_and_their_actions_work(
     await apply(call, await call.ok("set_reminders", notify=["mobile_app_phone"], reason="Phone"))
     series_id = await _repeat(call, every_days=1)
 
-    for moment in ("2026-11-26T21:00:00+00:00", "2026-11-27T09:00:00+00:00"):
+    for moment in ("2026-11-26T21:00:00+00:00", "2026-11-27T00:00:00+00:00", "2026-11-27T09:00:00+00:00"):
         freezer.move_to(moment)
         async_fire_time_changed(hass)
         await hass.async_block_till_done(wait_background_tasks=True)
@@ -391,9 +392,9 @@ async def test_reminders_go_out_for_occurrences_and_their_actions_work(
     first, occurrence = f"{series_id}@2026-11-26", f"{series_id}@2026-11-27"
     assert [(call.data.get("title"), dict_of(call.data["data"])["tag"]) for call in phone] == [
         ("Nano: not complete yet", f"tankkeeper-{first}"),
+        (None, f"tankkeeper-{first}"),
         ("Nano", f"tankkeeper-{series_id}@2026-11-28-prep"),
         ("Nano", f"tankkeeper-{occurrence}"),
-        ("Nano: not confirmed", f"tankkeeper-{first}"),
     ]
     hass.bus.async_fire(
         "mobile_app_notification_action", {"action": f"TANKKEEPER_COMPLETE|{occurrence}"}, context=Context(user_id="u")

@@ -8,6 +8,7 @@ const SOURCES: Record<string, string> = {
   rule: "Rule",
   review: "Review",
   camera: "Camera",
+  plan: "Plan",
 };
 
 export function pad(value: number): string {

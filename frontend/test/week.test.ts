@@ -14,6 +14,7 @@ function task(id: string, date: string, more: Partial<Task> = {}): Task {
     text: "Trim plants",
     state: "open",
     note: null,
+    due: null,
     series_id: null,
     pinned: false,
     dose: null,

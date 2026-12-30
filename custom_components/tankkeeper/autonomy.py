@@ -203,8 +203,8 @@ def _live(tasks: list[Task], today: date) -> list[Task]:
 
 
 def _open_or_done(tasks: list[Task]) -> list[Task]:
-    """Every task not skipped, overdue ones too, so removing an overdue dose counts as dropping it."""
-    return [task for task in tasks if task.status is not TaskStatus.SKIP]
+    """Every task not skipped or missed, overdue ones too, so removing an overdue dose counts as dropping it."""
+    return [task for task in tasks if not task.status.dropped]
 
 
 def _plan_verdict(before: list[Task], after: list[Task]) -> Verdict:

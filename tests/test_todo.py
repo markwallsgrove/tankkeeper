@@ -171,7 +171,7 @@ async def test_editing_a_done_item_keeps_it_done(
         await _update(hass, task_id, description="Skip: Away all week")
 
 
-async def test_the_list_moves_to_the_next_day_at_midnight(
+async def test_the_list_moves_to_the_next_day_at_midnight_and_brings_open_tasks(
     hass: HomeAssistant, call: Caller, freezer: FrozenDateTimeFactory
 ) -> None:
     await _task(call, "Today")
@@ -183,7 +183,7 @@ async def test_the_list_moves_to_the_next_day_at_midnight(
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
 
-    assert [item["summary"] for item in await _items(hass)] == ["Tomorrow"]
+    assert [item["summary"] for item in await _items(hass)] == ["Today", "Tomorrow"]
 
 
 async def test_the_edit_dialog_sends_the_due_time_back(

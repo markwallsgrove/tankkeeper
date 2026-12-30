@@ -24,6 +24,7 @@ const tasks = [
     text: "Test water",
     state: "open",
     note: null,
+    due: null,
     series_id: null,
     pinned: false,
     dose: null,

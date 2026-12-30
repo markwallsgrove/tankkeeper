@@ -96,7 +96,7 @@ def test_no_day_gets_a_dose_twice_it_did_not_already_have_open_or_done(tc: hegel
     after = _after(plan, _plan(period, plan, prep, catch_up))
 
     def doubled(items: list[Task]) -> set[tuple[date, str]]:
-        counts = Counter((task.day, task.text) for task in items if task.status is not TaskStatus.SKIP)
+        counts = Counter((task.day, task.text) for task in items if not task.status.dropped)
         return {key for key, count in counts.items() if count > 1}
 
     assert doubled(after) <= doubled(plan)
