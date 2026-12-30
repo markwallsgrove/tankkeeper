@@ -598,13 +598,14 @@ export class TkOverview extends TkView {
   }
 
   /**
-   * The Log button of a test or dose task. A dose task that names its product and amount completes, which logs that
-   * dose. Any other opens the Log's form for the task, and saving it completes the task.
+   * The Log button of a test or dose task. A dose task, with its product and amount, completes, which logs that dose;
+   * one whose product was removed can't until it is edited. Any other opens the Log's form for the task, and saving it
+   * completes the task.
    */
   private logButton(task: Task, form: "test" | "dose"): TemplateResult {
     return html`<button
       class="complete log"
-      ?disabled=${this.busy}
+      ?disabled=${this.busy || task.dose?.product === null}
       @click=${() => {
         if (form === "dose" && task.dose !== null) {
           void this.act((api) => api.call("complete_task", { task_id: task.id }));
@@ -673,7 +674,9 @@ export class TkOverview extends TkView {
       task.due === null
         ? null
         : `Due ${dayName(task.due, isoDate(new Date(), this.api?.timeZone))}`;
-    const parts = [task.time, filter === undefined ? null : "Filter care", due].filter(
+    const removed =
+      task.dose !== null && task.dose.product === null ? "Product removed: edit the task" : null;
+    const parts = [task.time, filter === undefined ? null : "Filter care", due, removed].filter(
       (part) => part !== null,
     );
     const meta = parts.length === 0 ? null : parts.join(" · ");

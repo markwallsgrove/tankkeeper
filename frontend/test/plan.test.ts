@@ -88,6 +88,7 @@ const series = [
 function connection(): FakeConnection {
   return new FakeConnection()
     .on("list_away", { away: [], away_today: null })
+    .on("list_products", { products: [{ id: "co2", name: "Bio-CO2" }] })
     .on("get_plan", {
       start: "2026-11-26",
       end: "2026-12-23",
@@ -393,7 +394,6 @@ describe("tk-plan", () => {
     expect(add.fields.map((field) => field.name)).toEqual([
       "text",
       "date",
-      "slot",
       "note",
       "every_days",
       "weekdays",
@@ -437,6 +437,8 @@ describe("tk-plan", () => {
     };
     expect(form.fields.map((field) => field.name)).toEqual([
       "text",
+      "product_id",
+      "amount_ml",
       "date",
       "slot",
       "state",
@@ -472,7 +474,106 @@ describe("tk-plan", () => {
     await edit("t1");
     expect(
       (find(element, selector) as unknown as { fields: { name: string }[] }).fields.length,
-    ).toBe(5);
+    ).toBe(7);
+  });
+
+  it("adds a dose of a product in use, which sends the product and amount and no text", async () => {
+    const conn = connection();
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
+    await settle(element);
+    find(element, "ha-icon-button.add").click();
+    await settle(element);
+    expect(find(element, ".kind button.todo").getAttribute("aria-pressed")).toBe("true");
+
+    find(element, ".kind button.dose").click();
+    await settle(element);
+    const add = find(element, "tk-dialog tk-form.add") as unknown as {
+      fields: { name: string; required?: boolean; labels?: Record<string, string> }[];
+    };
+    expect(add.fields.slice(0, 2)).toMatchObject([
+      { name: "product_id", required: true, labels: { co2: "Bio-CO2" } },
+      { name: "amount_ml", required: true },
+    ]);
+    expect(find(element, "tk-dialog p.muted").textContent).toContain("logs this dose");
+
+    save(element, "tk-dialog tk-form.add", { product_id: "co2", amount_ml: 1.5, every_days: 1 });
+    await settle(element);
+    expect(conn.last("add_task").args).toEqual({
+      every_days: 1,
+      dose: { product_id: "co2", amount_ml: 1.5 },
+    });
+
+    find(element, "ha-icon-button.add").click();
+    await settle(element);
+    expect(find(element, ".kind button.todo").getAttribute("aria-pressed")).toBe("true");
+    find(element, ".kind button.dose").click();
+    find(element, ".kind button.todo").click();
+    await settle(element);
+    expect(findAll(element, "tk-dialog p.muted")).toEqual([]);
+  });
+
+  it("says where to add a product when there is none to dose", async () => {
+    const conn = connection().on("list_products", { products: [] });
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
+    await settle(element);
+    find(element, "ha-icon-button.add").click();
+    await settle(element);
+    find(element, ".kind button.dose").click();
+    await settle(element);
+    expect(find(element, "tk-dialog p.muted").textContent).toContain("Tank page");
+  });
+
+  it("edits a dose's product and amount, sending the whole dose", async () => {
+    const dose = { product_id: "co2", product: "Bio-CO2", amount_ml: 1.5 };
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-23",
+      tasks: [...tasks.map((task) => (task.id === "t2" ? { ...task, dose } : task)), occurrence],
+      series,
+      reminders,
+    });
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
+    await settle(element);
+
+    await pick(element, "t2", "edit");
+    const selector = "tk-dialog.edit tk-form";
+    const form = find(element, selector) as unknown as {
+      fields: { name: string }[];
+      values: Record<string, unknown>;
+    };
+    expect(form.fields.map((field) => field.name)).toEqual([
+      "product_id",
+      "amount_ml",
+      "date",
+      "state",
+      "note",
+    ]);
+    expect(form.values).toMatchObject({ product_id: "co2", amount_ml: 1.5 });
+
+    save(element, selector, { amount_ml: 2 });
+    await settle(element);
+    expect(conn.last("update_task").args).toEqual({
+      task_id: "t2",
+      dose: { product_id: "co2", amount_ml: 2 },
+    });
+  });
+
+  it("turns a to-do into a dose once it has a product and amount", async () => {
+    const conn = connection();
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
+    await settle(element);
+    await pick(element, "t1", "edit");
+    save(element, "tk-dialog.edit tk-form", {
+      text: "ignored",
+      slot: "task",
+      product_id: "co2",
+      amount_ml: 3,
+    });
+    await settle(element);
+    expect(conn.last("update_task").args).toEqual({
+      task_id: "t1",
+      dose: { product_id: "co2", amount_ml: 3 },
+    });
   });
 
   it("removes one occurrence, or it and every later one", async () => {

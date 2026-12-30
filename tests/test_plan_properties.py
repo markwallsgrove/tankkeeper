@@ -19,10 +19,8 @@ from custom_components.tankkeeper.plan import (
     Weekday,
     _weekday_gap,
     action_for,
-    dose_for,
     format_time,
     import_tasks,
-    is_dose,
     occurrence_id,
     parse_action,
     parse_occurrence_id,
@@ -46,18 +44,29 @@ days = gs.temporal.dates(min_value=DAY - timedelta(days=10), max_value=DAY + tim
 
 
 @hegel.composite
+def doses(tc: hegel.TestCase) -> TaskDose | None:
+    """No dose, or a product and an amount over 0 ml."""
+    if tc.draw(gs.booleans()):
+        return None
+    amount = tc.draw(gs.floats(min_value=0.01, max_value=500, allow_nan=False, allow_infinity=False))
+    return TaskDose(product_id=tc.draw(gs.sampled_from(["co2", "green", "boost"])), amount_ml=amount)
+
+
+@hegel.composite
 def tasks(tc: hegel.TestCase) -> list[Task]:
-    """A few tasks around today."""
+    """A few tasks around today: to-dos in either slot, and doses."""
     count = tc.draw(gs.integers(min_value=0, max_value=6))
+    drawn = [tc.draw(doses()) for _ in range(count)]
     return [
         Task(
             id=f"t{index}",
             day=tc.draw(days),
-            slot=tc.draw(gs.sampled_from(list(Slot))),
+            slot=Slot.DOSE if dose is not None else tc.draw(gs.sampled_from(list(Slot))),
             text=tc.draw(words),
             status=tc.draw(statuses),
+            dose=dose,
         )
-        for index in range(count)
+        for index, dose in enumerate(drawn)
     ]
 
 
@@ -105,79 +114,15 @@ def test_actions_round_trip(tc: hegel.TestCase) -> None:
 
 
 @hegel.test
-def test_a_product_and_amount_is_a_dose(tc: hegel.TestCase) -> None:
-    product = tc.draw(gs.text(alphabet="abcXYZ-.+()", min_size=1, max_size=10))
-    amount = tc.draw(amounts)
-    extra = tc.draw(gs.text(alphabet="abc", min_size=1, max_size=5))
-
-    assert is_dose(f"{product} {amount} ml", [product])
-    assert not is_dose(f"{product} {amount} ml {extra}", [product])
-
-
-# Few words, so products often share their last words, as brands' product lines do.
-name_words = gs.sampled_from(["ARKA", "AquaCare", "Bio-CO2", "Bio", "Boost", "Plants", "Green"])
-amounts = gs.from_regex(r"[1-9][0-9]{0,2}(\.[0-9]{1,2})?|0\.[1-9]", fullmatch=True)
-
-
-@hegel.composite
-def products(tc: hegel.TestCase) -> dict[str, str]:
-    """A few products by id, named with one to three words."""
-    names = tc.draw(gs.lists(gs.lists(name_words, min_size=1, max_size=3), min_size=1, max_size=4))
-    return {f"p{index}": " ".join(words) for index, words in enumerate(names)}
-
-
-def _words(name: str) -> list[str]:
-    return name.casefold().split()
-
-
-def _ends_with(name: str, words: list[str]) -> bool:
-    return _words(name)[-len(words) :] == words
-
-
-@hegel.composite
-def dose_text(tc: hegel.TestCase, named: str) -> tuple[list[str], str, str]:
-    """A dose task for a product: its name or last words in any case, an amount and ml."""
-    words = named.split()
-    kept = words[tc.draw(gs.integers(min_value=0, max_value=len(words) - 1)) :]
-    name = " ".join(word.upper() if tc.draw(gs.booleans()) else word for word in kept)
-    amount = tc.draw(amounts)
-    return [word.casefold() for word in kept], amount, f"{name} {amount}{tc.draw(gs.sampled_from([' ', '']))}ml"
+def test_a_task_round_trips_through_its_record_with_its_dose(tc: hegel.TestCase) -> None:
+    for task in tc.draw(tasks()):
+        assert Task.from_record(task.id, task.to_record()) == task
 
 
 @hegel.test
-def test_a_dose_task_only_ever_names_a_product_that_ends_with_its_words(tc: hegel.TestCase) -> None:
-    catalogue = tc.draw(products())
-    words, amount, text = tc.draw(dose_text(tc.draw(gs.sampled_from(list(catalogue.values())))))
-
-    dose = dose_for(text, catalogue)
-
-    if dose is not None:
-        assert _ends_with(catalogue[dose.product_id], words)
-        assert dose.amount_ml == float(amount)
-
-
-@hegel.test
-def test_a_dose_task_finds_the_one_product_its_words_fit(tc: hegel.TestCase) -> None:
-    catalogue = tc.draw(products())
-    product_id = tc.draw(gs.sampled_from(list(catalogue)))
-    words, amount, text = tc.draw(dose_text(catalogue[product_id]))
-    exact = [pid for pid, name in catalogue.items() if _words(name) == words]
-    ending = [pid for pid, name in catalogue.items() if _ends_with(name, words)]
-    tc.assume(len(exact) == 1 or (not exact and len(ending) == 1))
-
-    assert dose_for(text, catalogue) == TaskDose(product_id=exact[0] if exact else product_id, amount_ml=float(amount))
-
-
-@hegel.test
-def test_a_dose_task_that_fits_several_products_names_none(tc: hegel.TestCase) -> None:
-    words: list[str] = tc.draw(gs.lists(name_words, min_size=1, max_size=2))
-    named = " ".join(words)
-    brands = tc.draw(gs.lists(gs.sampled_from(["ARKA", "AquaCare", "Easy"]), min_size=2, max_size=3, unique=True))
-    others: dict[str, str] = tc.draw(products())
-    catalogue = others | {brand: f"{brand} {named}" for brand in brands}
-    tc.assume(all(_words(name) != _words(named) for name in catalogue.values()))
-
-    assert dose_for(f"{named} {tc.draw(amounts)} ml", catalogue) is None
+def test_a_dose_task_is_always_in_the_dose_slot(tc: hegel.TestCase) -> None:
+    for task in tc.draw(tasks()):
+        assert task.dose is None or task.slot is Slot.DOSE
 
 
 @hegel.test
@@ -300,12 +245,12 @@ def test_import_never_duplicates_and_a_second_import_adds_nothing(tc: hegel.Test
     ]
     counter = itertools.count()
 
-    imported = import_tasks(existing, events, ["abc"], lambda: f"n{next(counter)}")
+    imported = import_tasks(existing, events, lambda: f"n{next(counter)}")
 
     keys = [(task.day, task.text.casefold()) for task in [*existing, *imported]]
     assert len(set(keys[len(existing) :])) == len(imported)
     assert not {(task.day, task.text.casefold()) for task in existing} & set(keys[len(existing) :])
-    assert import_tasks([*existing, *imported], events, ["abc"], lambda: f"n{next(counter)}") == []
+    assert import_tasks([*existing, *imported], events, lambda: f"n{next(counter)}") == []
 
 
 @hegel.composite
@@ -316,11 +261,13 @@ def series(tc: hegel.TestCase) -> Series:
     chosen: list[Weekday] = tc.draw(gs.lists(gs.sampled_from(list(Weekday)), min_size=1, max_size=7))
     skipped: list[date] = tc.draw(gs.lists(days, max_size=4))
     until = tc.draw(gs.one_of(gs.just(None), gs.temporal.dates(min_value=start, max_value=start + timedelta(days=60))))
+    dose = tc.draw(doses())
     return Series(
         id=tc.draw(gs.text(alphabet="0123456789ABC@", min_size=1, max_size=8)),
         start=start,
-        slot=Slot.TASK,
-        text="Water change",
+        slot=Slot.TASK if dose is None else Slot.DOSE,
+        text="Water change" if dose is None else dose.text("ARKA Bio-CO2"),
+        dose=dose,
         every_days=None if weekly else tc.draw(gs.integers(min_value=1, max_value=MAX_EVERY_DAYS)),
         weekdays=tuple(chosen) if weekly else (),
         until=until,
@@ -338,4 +285,5 @@ def test_series_dates_are_the_days_it_occurs_on_and_it_round_trips(tc: hegel.Tes
 
     assert repeating.dates(first, last) == [day for day in every_day if repeating.occurs_on(day)]
     assert Series.from_record(repeating.id, repeating.to_record()) == repeating
+    assert all(repeating.occurrence(day).dose == repeating.dose for day in repeating.dates(first, last))
     assert all(parse_occurrence_id(occurrence_id(repeating.id, day)) == (repeating.id, day) for day in every_day)

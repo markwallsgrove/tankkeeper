@@ -23,7 +23,6 @@ from .plan import (
     TaskEdit,
     add_summary,
     parse_title,
-    slot_for,
     sort_tasks,
     title_for,
 )
@@ -84,7 +83,7 @@ class TankkeeperCalendar(CalendarEntity):
         task = Task(
             id=ulid_now(),
             day=_day(start),
-            slot=_slot(start, self._service.reminders_on(_day(start)), slot_for(text, self._service.product_names())),
+            slot=_slot(start, self._service.reminders_on(_day(start)), Slot.TASK),
             text=text,
             note=str(kwargs.get("description") or ""),
         ).edit(status=status, pinned=pinned, now=self._service.now())

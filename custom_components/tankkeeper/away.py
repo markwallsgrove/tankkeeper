@@ -168,7 +168,6 @@ def plan_away(
     *,
     prep: Sequence[str],
     catch_up: Sequence[str],
-    slot_for: Callable[[str], Slot],
     new_id: Callable[[], str],
     today: date,
 ) -> list[Task]:
@@ -198,7 +197,7 @@ def plan_away(
             if day < today or _key(text) in planned_on.get(day, set()):
                 continue
             planned_on.setdefault(day, set()).add(_key(text))
-            changed.append(Task(id=new_id(), day=day, slot=slot_for(text), text=text.strip(), note=note))
+            changed.append(Task(id=new_id(), day=day, slot=Slot.TASK, text=text.strip(), note=note))
     return changed
 
 

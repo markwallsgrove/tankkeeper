@@ -12,7 +12,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 from custom_components.tankkeeper.domain import Collection, Source
 from custom_components.tankkeeper.service import TankkeeperService
 
-from .common import Caller, apply, dict_of, list_of, str_of
+from .common import Caller, add_dose, add_product, apply, dict_of, list_of, str_of
 
 pytestmark = [pytest.mark.freeze_time("2026-11-26T12:00:00+00:00")]
 
@@ -131,8 +131,7 @@ async def test_ticking_an_item_adds_the_task_to_the_log(
 async def test_ticking_a_dose_logs_the_dose_and_unticking_takes_it_out(
     hass: HomeAssistant, loaded_entry: MockConfigEntry, call: Caller
 ) -> None:
-    await apply(call, await call.ok("add_product", name="ARKA Plants Green", reason="Fertiliser"))
-    task_id = await _task(call, "Plants Green 9 ml")
+    task_id = await add_dose(call, await add_product(call, "ARKA Plants Green"), 9)
     await hass.async_block_till_done()
 
     await _update(hass, task_id, status="completed")

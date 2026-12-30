@@ -140,7 +140,6 @@ from .plan import (
     TaskEdit,
     TaskStatus,
     change_summary,
-    dose_for,
     edit_series,
     followers_targets,
     parse_occurrence_id,
@@ -150,7 +149,6 @@ from .plan import (
     roll_forward,
     roll_summary,
     series_shift_targets,
-    slot_for,
     summary_for,
     task_log_targets,
 )
@@ -368,6 +366,7 @@ class TankkeeperService:
             status=edit.status,
             note=edit.note,
             pinned=edit.pinned,
+            dose=edit.dose,
         )
         if changed == current:
             raise NothingToChangeError("The records already look like that")
@@ -427,14 +426,12 @@ class TankkeeperService:
                 stored.pop(task_id, None)
             else:
                 stored[task_id] = record
-        products = self.product_names()
         planned = self._tasks_from(stored, period.last_home, period.first_back)
         changed = plan_away(
             period,
             planned,
             prep=prep,
             catch_up=catch_up,
-            slot_for=lambda text: slot_for(text, products),
             new_id=ulid_now,
             today=today,
         )
@@ -718,12 +715,6 @@ class TankkeeperService:
         """The products still in use, by id and name, which dose tasks name."""
         return _dosed_products(self.state)
 
-    def product_names(self) -> list[str]:
-        """The name of every product, to tell doses from other tasks."""
-        return [
-            str(product["name"]) for product in self.state.records[Collection.PRODUCTS].values() if product.get("name")
-        ]
-
     def reminder_targets(self, reminders: Reminders) -> list[Target]:
         """The change that stores new reminder settings, or NothingToChangeError when they are the same."""
         if reminders == self.reminders():
@@ -939,13 +930,11 @@ class TankkeeperService:
     async def async_record_dose(self, record: Record, task_id: str, actor: Actor, summary: str) -> HistoryEntry:
         """Add a dose and complete the dose task it was for, as one change that undoes together.
 
-        A dose task is one in the dose slot or whose text names a dose. The dose is always kept: a task that is gone,
-        done or not a dose completes nothing.
+        A dose task is one in the dose slot. The dose is always kept: a task that is gone, done or not a dose completes
+        nothing.
         """
         task = self._open_task(task_id)
-        is_dose = task is not None and (
-            task.slot is Slot.DOSE or dose_for(task.text, self.dosed_products()) is not None
-        )
+        is_dose = task is not None and task.slot is Slot.DOSE
         return await self._record_completing(record, task if is_dose else None, actor, summary)
 
     async def _record_completing(self, record: Record, task: Task | None, actor: Actor, summary: str) -> HistoryEntry:

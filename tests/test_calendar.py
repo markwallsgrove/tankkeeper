@@ -11,7 +11,7 @@ from pytest_homeassistant_custom_component.typing import WebSocketGenerator
 from custom_components.tankkeeper.domain import Collection, Source
 from custom_components.tankkeeper.service import TankkeeperService
 
-from .common import Caller, apply, dict_of, list_of, str_of
+from .common import Caller, add_dose, add_product, apply, dict_of, list_of, str_of
 
 pytestmark = [pytest.mark.freeze_time("2026-11-26T12:10:00+00:00")]
 
@@ -68,8 +68,7 @@ async def test_calendar_belongs_to_the_tank(
 
 
 async def test_tasks_are_events_at_their_slot_times(hass: HomeAssistant, call: Caller) -> None:
-    await _product(call, "Bio-CO2")
-    dose = await _task(call, "Bio-CO2 1.5 ml")
+    dose = await add_dose(call, await add_product(call, "Bio-CO2"), 1.5)
     task = await _task(call, "Water change 25%", date="2026-11-27")
     await call.ok("complete_task", task_id=dose, note="Light was on")
     await hass.async_block_till_done()
@@ -126,7 +125,7 @@ async def test_create_from_the_calendar_ui(
     assert [(task["date"], task["slot"], task["text"], task["state"], task["note"]) for task in tasks] == [
         ("2026-11-28", "dose", "Feed", "open", ""),
         ("2026-11-28", "task", "Trim plants", "open", "Back left"),
-        ("2026-11-29", "dose", "Bio-CO2 1.5 ml", "skip", ""),
+        ("2026-11-29", "task", "Bio-CO2 1.5 ml", "skip", ""),
         ("2026-11-29", "task", "Test water", "open", ""),
     ]
     [latest] = _service(loaded_entry).history(Collection.TASKS, None, 1)

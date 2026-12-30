@@ -537,13 +537,33 @@ describe("tk-overview", () => {
     expect(conn.types().filter((type) => type.endsWith("complete_task"))).toEqual([]);
   });
 
-  it("logs a dose task that names its product and amount on Log, with no form", async () => {
+  it("holds back Log on a dose task whose product was removed, and says to edit it", async () => {
     const dose = {
       ...tasks[1],
       id: "t4",
       state: "open",
-      text: "Bio-CO2 3.6 ml",
-      dose: { product: "ARKA Bio-CO2", amount_ml: 3.6 },
+      text: "ARKA Bio-CO2 3.6 ml",
+      dose: { product_id: "co2", product: null, amount_ml: 3.6 },
+    };
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-03",
+      tasks: [dose],
+      reminders: {},
+    });
+    const element = await view(conn);
+
+    expect(find(element, "#today button.log").hasAttribute("disabled")).toBe(true);
+    expect(find(element, "#today .task").textContent).toContain("Product removed: edit the task");
+  });
+
+  it("logs a dose task on Log, with no form", async () => {
+    const dose = {
+      ...tasks[1],
+      id: "t4",
+      state: "open",
+      text: "ARKA Bio-CO2 3.6 ml",
+      dose: { product_id: "co2", product: "ARKA Bio-CO2", amount_ml: 3.6 },
     };
     const conn = connection().on("get_plan", {
       start: "2026-11-26",

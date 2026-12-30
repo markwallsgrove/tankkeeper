@@ -16,31 +16,40 @@ from custom_components.tankkeeper.autonomy import (
     WATER_CHANGE_GAP_DAYS,
     Ask,
     Auto,
-    Dose,
-    dose_of,
     is_water_change,
     judge,
     water_change_percent,
 )
 from custom_components.tankkeeper.domain import Change, Collection, Record
-from custom_components.tankkeeper.plan import Series, Slot, Task, TaskStatus, occurrence_id
+from custom_components.tankkeeper.plan import Series, Slot, Task, TaskDose, TaskStatus, occurrence_id
 
 TODAY = date(2026, 11, 26)
+PRODUCTS: dict[str, Record] = {"co2": {"name": "Bio-CO2"}, "flourish": {"name": "Seachem Flourish"}}
+# The dose tasks these tests plan, by their text. Any other text is a to-do.
+DOSES = {
+    "Bio-CO2 3.6 ml": TaskDose(product_id="co2", amount_ml=3.6),
+    "Bio-CO2 5 ml": TaskDose(product_id="co2", amount_ml=5),
+    "Bio-CO2 9 ml": TaskDose(product_id="co2", amount_ml=9),
+    "Seachem Flourish 1 ml": TaskDose(product_id="flourish", amount_ml=1),
+}
 
 
 def _task(text: str, days: int = 1, **fields: JsonValue) -> Record:
-    return {**Task(id="", day=TODAY + timedelta(days=days), slot=Slot.TASK, text=text).to_record(), **fields}
+    dose = DOSES.get(text)
+    slot = Slot.TASK if dose is None else Slot.DOSE
+    return {**Task(id="", day=TODAY + timedelta(days=days), slot=slot, text=text, dose=dose).to_record(), **fields}
 
 
 def _series(text: str, until: date | None = None) -> Record:
-    slot = Slot.TASK if dose_of(text) is None else Slot.DOSE
-    return Series(id="", start=TODAY, slot=slot, text=text, every_days=1, until=until).to_record()
+    dose = DOSES.get(text)
+    slot = Slot.TASK if dose is None else Slot.DOSE
+    return Series(id="", start=TODAY, slot=slot, text=text, every_days=1, until=until, dose=dose).to_record()
 
 
 def _records(
     tasks: dict[str, Record] | None = None, series: dict[str, Record] | None = None
 ) -> dict[Collection, dict[str, Record]]:
-    return {Collection.TASKS: tasks or {}, Collection.SERIES: series or {}}
+    return {Collection.TASKS: tasks or {}, Collection.SERIES: series or {}, Collection.PRODUCTS: PRODUCTS}
 
 
 def _add(record_id: str, record: Record, collection: Collection = Collection.TASKS) -> Change:
@@ -58,19 +67,6 @@ def _remove(record_id: str, record: Record, collection: Collection = Collection.
 
 def _judge(records: dict[Collection, dict[str, Record]], *changes: Change, applied_today: int = 0) -> Auto | Ask:
     return judge(records, changes, today=TODAY, applied_today=applied_today)
-
-
-@pytest.mark.parametrize(
-    ("text", "dose"),
-    [
-        ("Bio-CO2 3.6 ml", Dose(product="bio-co2", amount_ml=3.6)),
-        ("Easy-Life ProFito 2ml", Dose(product="easy-life profito", amount_ml=2.0)),
-        ("Test pH", None),
-        ("Water change 25%", None),
-    ],
-)
-def test_a_dose_is_a_product_and_an_amount_in_ml(text: str, dose: Dose | None) -> None:
-    assert dose_of(text) == dose
 
 
 @pytest.mark.parametrize(
@@ -244,10 +240,10 @@ def test_a_change_that_applies_itself_keeps_every_guardrail(tc: hegel.TestCase) 
     if _judge(_records(tasks), change) != Auto():
         return
     before, after = _open(tasks), _open(_after(tasks, change))
-    doses = [text for _, text in before if dose_of(text)]
+    doses = [text for _, text in before if text in DOSES]
     assert not any(record.get("pinned") for record in (change.before, change.after) if record is not None)
     assert all(doses.count(text) <= [t for _, t in after].count(text) for text in doses)
-    assert all(dose_of(text) is None or text in doses for _, text in after)
+    assert all(text not in DOSES or text in doses for _, text in after)
     for day, text in after:
         if is_water_change(text) and (day, text) not in before:
             percent = water_change_percent(text)
@@ -367,7 +363,27 @@ def test_removing_an_overdue_dose_waits() -> None:
 
 
 @pytest.mark.parametrize("collection", [Collection.TASKS, Collection.SERIES])
-def test_a_dose_slot_text_these_checks_cant_read_waits(collection: Collection) -> None:
+def test_a_to_do_in_the_dose_slot_waits(collection: Collection) -> None:
     record = _task("Flourish 2 tabs", slot=Slot.DOSE.value)
 
-    assert _judge(_records(), _add("x9", record, collection)) == Ask("It changes a dose TankKeeper can't read")
+    verdict = _judge(_records(), _add("x9", record, collection))
+
+    assert verdict == Ask("It changes a task in the dose slot with no product and amount")
+
+
+def test_a_to_do_that_reads_like_a_dose_is_not_a_known_dose() -> None:
+    records = _records({"t2": _task("Bio-CO2 3.6 ml", days=1)})
+    to_do = {**_task("Bio-CO2 3.6 ml", days=2), "slot": Slot.TASK.value}
+    to_do.pop("dose")
+
+    verdict = _judge(records, _add("t9", to_do))
+
+    assert verdict == Ask("Bio-CO2 3.6 ml is not a dose or water change TankKeeper can check")
+
+
+def test_a_dose_of_a_known_product_at_a_new_amount_waits_whatever_its_text() -> None:
+    records = _records({"t2": _task("Bio-CO2 3.6 ml", days=1)})
+    more: dict[str, JsonValue] = {"product_id": "co2", "amount_ml": 4.0}
+    renamed: dict[str, JsonValue] = {**_task("Bio-CO2 3.6 ml", days=3), "dose": more}
+
+    assert _judge(records, _add("t9", renamed)) == Ask("Bio-CO2 3.6 ml is a new dose")

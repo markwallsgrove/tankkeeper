@@ -22,7 +22,6 @@ TASK_LOG_PREFIX = "task_"
 TASK_DOSE_PREFIX = "dose_"
 _TIME = re.compile(r"(\d{1,2}):(\d{2})(?::00)?")
 _PREFIX = re.compile(r"(complete|skip|missed|to do):\s*", re.IGNORECASE)
-_DOSE_TEXT = re.compile(r"(?P<name>.+?)\s+(?P<amount>[0-9]+(?:\.[0-9]+)?)\s*ml", re.IGNORECASE)
 _SKIP = re.compile(r"skip\b:?\s*", re.IGNORECASE)
 _TEST = re.compile(r"\btest", re.IGNORECASE)
 PIN = "📌"
@@ -132,8 +131,53 @@ class Reminders:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class TaskDose:
+    """The product, by id, and the amount a dose task gives. Completing the task logs this dose."""
+
+    product_id: str
+    amount_ml: float
+
+    def __post_init__(self) -> None:
+        """Check it names a product and an amount over 0 ml."""
+        if not self.product_id:
+            raise InvalidInputError("A dose names a product")
+        if not self.amount_ml > 0:
+            raise InvalidInputError("A dose's amount_ml must be over 0")
+
+    def text(self, product: str) -> str:
+        """The task text for the dose, such as ARKA Bio-CO2 3.6 ml, from the product's name."""
+        return f"{product} {self.amount_ml:g} ml"
+
+    def to_record(self) -> Record:
+        """Serialise for storage."""
+        return {"product_id": self.product_id, "amount_ml": self.amount_ml}
+
+    @classmethod
+    def from_record(cls, record: JsonValue) -> TaskDose | None:
+        """Read from storage: None when the task has no dose."""
+        if not isinstance(record, dict):
+            return None
+        amount = record["amount_ml"]
+        if not isinstance(amount, int | float):
+            raise InvalidInputError(f"{amount!r} is not an amount in ml")
+        return cls(product_id=str(record["product_id"]), amount_ml=float(amount))
+
+
+def _check_dose_slot(dose: TaskDose | None, slot: Slot, text: str) -> None:
+    """A task or repeating task with a dose is in the dose slot."""
+    if dose is not None and slot is not Slot.DOSE:
+        raise InvalidInputError(f"{text} gives a dose, so it is in the dose slot")
+
+
+def _check_dose_text(current: TaskDose | None, text: str, new_text: str | None, new_dose: TaskDose | None) -> None:
+    """A dose task's text is its product and amount: it changes only with a new dose."""
+    if current is not None and new_dose is None and new_text is not None and new_text != text:
+        raise InvalidInputError(f"{text} is a dose: change its product or amount, not its text")
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class Task:
-    """One task in the plan."""
+    """One task in the plan. A dose task holds its dose; any other task is a to-do, which logs no dose."""
 
     id: str
     day: date
@@ -145,6 +189,11 @@ class Task:
     series_id: str | None = None
     pinned: bool = False
     due: date | None = None  # The day it was planned for, once rolled forward to a later day
+    dose: TaskDose | None = None
+
+    def __post_init__(self) -> None:
+        """Check a dose task is in the dose slot."""
+        _check_dose_slot(self.dose, self.slot, self.text)
 
     @property
     def planned(self) -> date:
@@ -167,6 +216,8 @@ class Task:
             record["pinned"] = True
         if self.due is not None:
             record["due"] = self.due.isoformat()
+        if self.dose is not None:
+            record["dose"] = self.dose.to_record()
         return record
 
     @classmethod
@@ -186,6 +237,7 @@ class Task:
             series_id=None if series_id is None else str(series_id),
             pinned=record.get("pinned") is True,
             due=None if due is None else date.fromisoformat(str(due)),
+            dose=TaskDose.from_record(record.get("dose")),
         )
 
     def finish(self, status: TaskStatus, note: str | None, now: datetime) -> Task:
@@ -215,8 +267,13 @@ class Task:
         status: TaskStatus | None = None,
         note: str | None = None,
         pinned: bool | None = None,
+        dose: TaskDose | None = None,
     ) -> Task:
-        """The task with the given fields changed. A new state sets the done time, or clears it when open."""
+        """The task with the given fields changed. A new state sets the done time, or clears it when open.
+
+        A dose task's text comes from its dose, so its text changes only with its dose.
+        """
+        _check_dose_text(self.dose, self.text, text, dose)
         new_status = self.status if status is None else status
         if new_status is self.status:
             done_at = self.done_at
@@ -231,6 +288,7 @@ class Task:
             note=self.note if note is None else note,
             done_at=done_at,
             pinned=self.pinned if pinned is None else pinned,
+            dose=self.dose if dose is None else dose,
         )
 
 
@@ -264,12 +322,14 @@ class Series:
     until: date | None = None
     skipped: tuple[date, ...] = ()
     after: str | None = None  # The repeating task it follows: it moves on when that one does
+    dose: TaskDose | None = None
 
     def __post_init__(self) -> None:
-        """Check it repeats one way, ends on or after its start and follows another task, not itself.
+        """Check it repeats one way, ends on or after its start, follows another task, not itself, and is valid.
 
-        Weekdays and skipped days are kept sorted.
+        A dose is in the dose slot. Weekdays and skipped days are kept sorted.
         """
+        _check_dose_slot(self.dose, self.slot, self.text)
         if (self.every_days is None) == (not self.weekdays):
             raise InvalidInputError("A repeating task repeats every some days or on some weekdays, not both")
         if self.every_days is not None and not 1 <= self.every_days <= MAX_EVERY_DAYS:
@@ -334,6 +394,7 @@ class Series:
             text=self.text,
             note=self.note,
             series_id=self.id,
+            dose=self.dose,
         )
 
     def repeat_text(self) -> str:
@@ -359,6 +420,8 @@ class Series:
         }
         if self.after is not None:
             record["after"] = self.after
+        if self.dose is not None:
+            record["dose"] = self.dose.to_record()
         return record
 
     @classmethod
@@ -380,6 +443,7 @@ class Series:
             until=None if until is None else date.fromisoformat(str(until)),
             skipped=tuple(date.fromisoformat(str(day)) for day in skipped) if isinstance(skipped, list) else (),
             after=None if after is None else str(after),
+            dose=TaskDose.from_record(record.get("dose")),
         )
 
 
@@ -396,6 +460,7 @@ class TaskEdit:
     status: TaskStatus | None = None
     note: str | None = None
     pinned: bool | None = None
+    dose: TaskDose | None = None  # A new dose comes with its text and the dose slot
     every_days: int | None = None
     weekdays: tuple[Weekday, ...] | None = None
     until: date | None = None
@@ -466,6 +531,7 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
     if edit.every_days is not None and edit.weekdays is not None:
         raise InvalidInputError("A repeating task repeats every some days or on some weekdays, not both")
     _check_not_ended(series, day)
+    _check_dose_text(series.dose, series.text, edit.text, edit.dose)
     tasks = list(tasks)
     start = day if edit.day is None else edit.day
     _refuse_pinned(series, tasks, day, start)
@@ -494,6 +560,7 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
         weekdays=weekdays,
         until=None if edit.endless else series.until if edit.until is None else edit.until,
         after=None if edit.alone else series.after if edit.after is None else edit.after,
+        dose=series.dose if edit.dose is None else edit.dose,
         skipped=(
             *(skipped for skipped in series.skipped if skipped >= start),
             *(kept_day for kept_day in kept if kept_day >= start),
@@ -601,8 +668,9 @@ def task_log_targets(
     """The targets with the log records that keep each completed task in the log.
 
     Completing a task adds its event, editing a completed task updates it and reopening or skipping takes it out.
-    A task whose text names a dose of one of the products, by id and name, logs that dose the same way, unless the
-    change records a dose itself. A repeating task's occurrence with no record of its own counts as open. A new or
+    A dose task logs its dose the same way, unless the change records a dose itself. products are the products in
+    use, by id and name: completing a dose of any other product is refused. A repeating task's occurrence with no
+    record of its own counts as open. A new or
     removed task changes nothing, and a target for a log record itself, as in an undo, wins.
     """
     given = list(targets)
@@ -623,12 +691,12 @@ def task_log_targets(
         log_id, dose_id = task_log_id(task_id), task_dose_id(task_id)
         if log_id not in logged:
             records.extend(_event_target(task, log_id, current(Collection.LOG, log_id), was_complete))
-        # A task that stays complete with the same text keeps its dose, even when its product has gone.
+        # A task that stays complete with the same dose keeps its logged dose, even when its product has gone.
         kept = (
             task.status is TaskStatus.COMPLETE
             and was_complete
             and before is not None
-            and before.get("text") == task.text
+            and before.get("dose") == after.get("dose")
         )
         if dose_id not in logged and not doses_given and not kept:
             records.extend(_dose_target(task, dose_id, current(Collection.LOG, dose_id), was_complete, products))
@@ -653,9 +721,12 @@ def _dose_target(
     A task that was already complete only updates a dose it logged, so one whose dose was recorded by hand never
     gets a second.
     """
-    dose = dose_for(task.text, products) if task.status is TaskStatus.COMPLETE else None
+    dose = task.dose if task.status is TaskStatus.COMPLETE else None
     if dose is not None and (logged is not None or not was_complete):
-        return [(Collection.LOG, dose_id, _task_dose(task, dose, products[dose.product_id]))]
+        product = products.get(dose.product_id)
+        if product is None:
+            raise InvalidInputError(f"{task.text}: that product is no longer in use, so change the task's dose")
+        return [(Collection.LOG, dose_id, _task_dose(task, dose, product))]
     if dose is None and logged is not None:
         return [(Collection.LOG, dose_id, None)]
     return []
@@ -775,41 +846,6 @@ def plan_tasks(tasks: Mapping[str, Record], series: Mapping[str, Record], first:
         if (occurrence := found.occurrence(day)).id not in stored
     ]
     return [*stored.values(), *occurrences]
-
-
-@dataclass(frozen=True, slots=True, kw_only=True)
-class TaskDose:
-    """The product and amount a dose task's text names."""
-
-    product_id: str
-    amount_ml: float
-
-
-def dose_for(text: str, products: Mapping[str, str]) -> TaskDose | None:
-    """The dose a task's text names, such as Bio-CO2 3.6 ml for the product ARKA Bio-CO2, from products by id and name.
-
-    The text names a product by its whole name or, with the brand left off, by its last words. A whole name wins.
-    None when the text is not a name and an amount over 0 ml, or when the name fits no product or more than one.
-    """
-    match = _DOSE_TEXT.fullmatch(text.strip())
-    if match is None or (amount := float(match["amount"])) <= 0:
-        return None
-    words = match["name"].casefold().split()
-    named = {product_id: name.casefold().split() for product_id, name in products.items()}
-    whole = [product_id for product_id, name in named.items() if name == words]
-    ending = [product_id for product_id, name in named.items() if name[-len(words) :] == words]
-    found = whole or ending
-    return TaskDose(product_id=found[0], amount_ml=amount) if len(found) == 1 else None
-
-
-def is_dose(text: str, products: Iterable[str]) -> bool:
-    """Whether the text is a product name, or its last words, and an amount in ml, such as Bio-CO2 1.5 ml."""
-    return dose_for(text, {name: name for name in products if name}) is not None
-
-
-def slot_for(text: str, products: Iterable[str]) -> Slot:
-    """The dose slot for a dose, the task slot for anything else."""
-    return Slot.DOSE if is_dose(text, products) else Slot.TASK
 
 
 def tasks_due(tasks: Iterable[Task], day: date, slot: Slot) -> list[Task]:
@@ -993,11 +1029,11 @@ def parse_action(action: str) -> tuple[TaskStatus, str] | None:
     return None
 
 
-def import_tasks(
-    existing: Iterable[Task], events: Iterable[PlanEvent], products: Iterable[str], new_id: Callable[[], str]
-) -> list[Task]:
-    """Tasks from another calendar's events, keeping Complete:, Skip: and 📌. Tasks already planned are left out."""
-    names = list(products)
+def import_tasks(existing: Iterable[Task], events: Iterable[PlanEvent], new_id: Callable[[], str]) -> list[Task]:
+    """To-dos from another calendar's events, keeping Complete:, Skip: and 📌. Tasks already planned are left out.
+
+    A calendar event is only text, so an imported dose is a to-do: give it its product and amount to make it a dose.
+    """
     seen = {(task.day, task.text.casefold()) for task in existing}
     imported: list[Task] = []
     for event in events:
@@ -1011,7 +1047,7 @@ def import_tasks(
                 Task(
                     id=new_id(),
                     day=event.day,
-                    slot=slot_for(part, names),
+                    slot=Slot.TASK,
                     text=part,
                     status=status,
                     note=event.description,

@@ -17,7 +17,7 @@ from custom_components.tankkeeper.proposal_notify import EXPIRE_AFTER, NOTIFY_AF
 from custom_components.tankkeeper.reviewer import DELAY_SECONDS
 
 from .agents import AI_TASK, Answer, FakeClaude
-from .common import Caller, apply, dict_of, list_of, str_of
+from .common import Caller, add_product, apply, dict_of, list_of, str_of
 
 pytestmark = [pytest.mark.freeze_time("2026-11-26T08:00:00+00:00")]
 
@@ -213,7 +213,7 @@ async def _review_proposal(
     """A review proposes a new dose, which waits for the owner."""
     await apply(call, await call.ok("set_claude", ai_task=AI_TASK, comments=True, reason="Reviews"))
     task: dict[str, JsonValueType] = {
-        "text": "Bio-CO2 5 ml",
+        "dose": {"product_id": await add_product(call, "Bio-CO2"), "amount_ml": 5},
         "date": "2026-11-28",
         "reason": "CO2 is low",
         "conversation_id": "x",

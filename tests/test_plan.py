@@ -21,11 +21,9 @@ from custom_components.tankkeeper.plan import (
     action_for,
     add_summary,
     change_summary,
-    dose_for,
     followers_targets,
     format_time,
     import_tasks,
-    is_dose,
     parse_action,
     parse_summary,
     parse_time,
@@ -36,7 +34,6 @@ from custom_components.tankkeeper.plan import (
     roll_summary,
     series_shift_targets,
     shift_series,
-    slot_for,
     sort_tasks,
     split_tasks,
     summary_for,
@@ -48,9 +45,7 @@ from custom_components.tankkeeper.plan import (
 
 DAY = date(2026, 11, 26)
 NOW = datetime(2026, 11, 26, 9, 30, tzinfo=UTC)
-PRODUCTS = ["Bio-CO2", "Plants Green"]
 # Products as the owner names them, with the brand first. Dose tasks often leave the brand off.
-BRANDED = {"co2": "ARKA Bio-CO2", "green": "ARKA Plants Green", "boost": "AquaCare Bio Boost"}
 
 
 def _task(
@@ -236,62 +231,55 @@ def test_split_tasks_splits_on_comma_space() -> None:
     ]
 
 
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ("Bio-CO2 1.5 ml", True),
-        ("plants green 2 ml", True),
-        ("Plants Green 10 ml", True),
-        ("Plants Green ml", False),
-        ("Plants Green 2 ml daily", False),
-        ("Water change 25%", False),
-        ("Bio-CO2", False),
-    ],
-)
-def test_is_dose_matches_a_product_and_amount(text: str, expected: bool) -> None:
-    assert is_dose(text, PRODUCTS) is expected
+CO2 = TaskDose(product_id="co2", amount_ml=3.6)
 
 
-def test_is_dose_escapes_product_names() -> None:
-    assert not is_dose("BioXCO2 1 ml", ["Bio.CO2"])
-    assert is_dose("Bio.CO2 1 ml", ["Bio.CO2"])
+def test_a_dose_names_its_text_from_the_product_and_amount() -> None:
+    assert CO2.text("ARKA Bio-CO2") == "ARKA Bio-CO2 3.6 ml"
+    assert TaskDose(product_id="boost", amount_ml=45).text("Bio Boost") == "Bio Boost 45 ml"
 
 
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ("ARKA Bio-CO2 3.6 ml", TaskDose(product_id="co2", amount_ml=3.6)),
-        ("Bio-CO2 3.6 ml", TaskDose(product_id="co2", amount_ml=3.6)),
-        ("plants green 9 ml", TaskDose(product_id="green", amount_ml=9)),
-        ("Bio Boost 45ml", TaskDose(product_id="boost", amount_ml=45)),
-        ("Bio-CO2 0 ml", None),
-        ("Bio-CO2 1..5 ml", None),
-        ("CO2 3.6 ml", None),
-        ("Green Bio-CO2 3.6 ml", None),
-        ("Bio-CO2 3.6 ml daily", None),
-        ("Trim plants", None),
-    ],
-)
-def test_dose_for_names_a_product_by_its_whole_name_or_without_its_brand(text: str, expected: TaskDose | None) -> None:
-    assert dose_for(text, BRANDED) == expected
+@pytest.mark.parametrize(("product_id", "amount_ml"), [("", 1.0), ("co2", 0.0), ("co2", -1.0)])
+def test_a_dose_needs_a_product_and_an_amount_over_0(product_id: str, amount_ml: float) -> None:
+    with pytest.raises(InvalidInputError):
+        TaskDose(product_id=product_id, amount_ml=amount_ml)
 
 
-def test_dose_for_prefers_the_whole_name_and_refuses_two_products() -> None:
-    products = {"short": "Bio-CO2", "long": "ARKA Bio-CO2", "other": "Easy Bio-CO2"}
-
-    assert dose_for("Bio-CO2 1 ml", products) == TaskDose(product_id="short", amount_ml=1)
-    assert dose_for("Bio-CO2 1 ml", {"long": "ARKA Bio-CO2", "other": "Easy Bio-CO2"}) is None
+def test_a_dose_record_needs_a_number() -> None:
+    with pytest.raises(InvalidInputError, match="not an amount"):
+        TaskDose.from_record({"product_id": "co2", "amount_ml": "3.6"})
 
 
-def test_is_dose_counts_a_product_without_its_brand() -> None:
-    assert is_dose("Bio-CO2 3.6 ml", BRANDED.values())
-    assert slot_for("Plants Green 9 ml", BRANDED.values()) is Slot.DOSE
+def test_a_dose_task_is_in_the_dose_slot() -> None:
+    with pytest.raises(InvalidInputError, match="dose slot"):
+        Task(id="t1", day=DAY, slot=Slot.TASK, text="ARKA Bio-CO2 3.6 ml", dose=CO2)
+    with pytest.raises(InvalidInputError, match="dose slot"):
+        Series(id="s1", start=DAY, slot=Slot.TASK, text="ARKA Bio-CO2 3.6 ml", every_days=2, dose=CO2)
 
 
-def test_slot_for_puts_doses_in_the_dose_slot() -> None:
-    assert slot_for("Bio-CO2 1.5 ml", PRODUCTS) is Slot.DOSE
-    assert slot_for("Trim plants", PRODUCTS) is Slot.TASK
-    assert slot_for("Bio-CO2 1.5 ml", []) is Slot.TASK
+def test_a_dose_task_keeps_its_dose_through_its_record() -> None:
+    task = Task(id="t1", day=DAY, slot=Slot.DOSE, text="ARKA Bio-CO2 3.6 ml", dose=CO2)
+
+    assert task.to_record()["dose"] == {"product_id": "co2", "amount_ml": 3.6}
+    assert Task.from_record("t1", task.to_record()) == task
+
+
+def test_a_dose_text_changes_only_with_its_dose() -> None:
+    task = Task(id="t1", day=DAY, slot=Slot.DOSE, text="ARKA Bio-CO2 3.6 ml", dose=CO2)
+    now = datetime(2026, 11, 26, 9, tzinfo=UTC)
+
+    with pytest.raises(InvalidInputError, match="is a dose"):
+        task.edit(now=now, text="Bio-CO2 4 ml")
+    assert task.edit(now=now, text=task.text) == task
+    more = TaskDose(product_id="co2", amount_ml=4)
+    assert task.edit(now=now, text="ARKA Bio-CO2 4 ml", dose=more).dose == more
+
+
+def test_an_occurrence_of_a_repeating_dose_carries_its_dose() -> None:
+    series = Series(id="s1", start=DAY, slot=Slot.DOSE, text="ARKA Bio-CO2 3.6 ml", every_days=2, dose=CO2)
+
+    assert series.occurrence(DAY).dose == CO2
+    assert Series.from_record("s1", series.to_record()) == series
 
 
 def test_due_tasks_are_open_tasks_for_the_day_and_slot() -> None:
@@ -629,7 +617,7 @@ def test_action_for_needs_complete_or_skip() -> None:
         action_for(TaskStatus.OPEN, "t1")
 
 
-def test_import_splits_events_keeps_state_and_picks_slots() -> None:
+def test_import_splits_events_into_to_dos_keeping_their_state() -> None:
     events = [
         PlanEvent(day=DAY, summary="To do: Bio-CO2 1.5 ml, Trim plants", description="Why: growth"),
         PlanEvent(day=date(2026, 11, 25), summary="Complete: Water change 25%", description="Complete: done"),
@@ -637,10 +625,10 @@ def test_import_splits_events_keeps_state_and_picks_slots() -> None:
     ]
     ids = iter(["n1", "n2", "n3", "n4"])
 
-    imported = import_tasks([], events, PRODUCTS, lambda: next(ids))
+    imported = import_tasks([], events, lambda: next(ids))
 
     assert imported == [
-        Task(id="n1", day=DAY, slot=Slot.DOSE, text="Bio-CO2 1.5 ml", note="Why: growth"),
+        Task(id="n1", day=DAY, slot=Slot.TASK, text="Bio-CO2 1.5 ml", note="Why: growth"),
         Task(id="n2", day=DAY, slot=Slot.TASK, text="Trim plants", note="Why: growth"),
         Task(
             id="n3",
@@ -650,7 +638,7 @@ def test_import_splits_events_keeps_state_and_picks_slots() -> None:
             status=TaskStatus.COMPLETE,
             note="Complete: done",
         ),
-        Task(id="n4", day=date(2026, 11, 24), slot=Slot.DOSE, text="Plants Green 2 ml", status=TaskStatus.SKIP),
+        Task(id="n4", day=date(2026, 11, 24), slot=Slot.TASK, text="Plants Green 2 ml", status=TaskStatus.SKIP),
     ]
 
 
@@ -661,7 +649,7 @@ def test_import_skips_tasks_already_in_the_plan() -> None:
         PlanEvent(day=DAY, summary="Test water", description=""),
     ]
 
-    imported = import_tasks(existing, events, PRODUCTS, lambda: "new")
+    imported = import_tasks(existing, events, lambda: "new")
 
     assert [(task.day, task.text) for task in imported] == [(DAY, "Test water")]
 
@@ -670,7 +658,7 @@ def test_import_keeps_a_pin_out_of_the_text() -> None:
     existing = [_task("old", text="Trim plants")]
     events = [PlanEvent(day=DAY, summary="📌 Trim plants, Test water", description="")]
 
-    imported = import_tasks(existing, events, PRODUCTS, lambda: "new")
+    imported = import_tasks(existing, events, lambda: "new")
 
     assert [(task.text, task.pinned) for task in imported] == [("Test water", True)]
 

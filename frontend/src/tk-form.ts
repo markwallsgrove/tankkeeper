@@ -197,7 +197,9 @@ export class TkForm extends LitElement {
         <option value="" ?selected=${value === ""}></option>
         ${(field.options ?? []).map(
           (option) =>
-            html`<option value=${option} ?selected=${option === value}>${option}</option>`,
+            html`<option value=${option} ?selected=${option === value}>
+              ${field.labels?.[option] ?? option}
+            </option>`,
         )}
       </select>`;
     }

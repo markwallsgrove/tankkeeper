@@ -18,7 +18,7 @@ from custom_components.tankkeeper.plan import Slot, Task
 from custom_components.tankkeeper.reminders import actions_for, url_for
 from custom_components.tankkeeper.service import TankkeeperService
 
-from .common import Caller, apply, dict_of, list_of, str_of
+from .common import Caller, add_dose, add_product, apply, dict_of, list_of, str_of
 
 pytestmark = [pytest.mark.freeze_time("2026-11-26T08:00:00+00:00")]
 
@@ -108,9 +108,9 @@ async def test_tasks_are_sent_at_the_task_time_and_doses_at_the_dose_time(
     tablet: list[ServiceCall],
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    await apply(call, await call.ok("add_product", name="Bio-CO2", reason="Fertiliser"))
+    product_id = await add_product(call, "Bio-CO2")
     water = await _task(call, "Water change 25%")
-    dose = await _task(call, "Bio-CO2 1.5 ml")
+    dose = await add_dose(call, product_id, 1.5)
     await _task(call, "Tomorrow", date="2026-11-27")
 
     await _at(hass, freezer, "2026-11-26T09:00:00+00:00")

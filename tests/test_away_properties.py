@@ -50,7 +50,6 @@ def _plan(period: Away, plan: list[Task], prep: list[str], catch_up: list[str], 
         plan,
         prep=prep,
         catch_up=catch_up,
-        slot_for=lambda text: Slot.DOSE if text.endswith(" ml") else Slot.TASK,
         new_id=lambda: next(ids),
         today=today,
     )
