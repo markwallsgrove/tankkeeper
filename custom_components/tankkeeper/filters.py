@@ -441,10 +441,11 @@ def parse_care_task_id(task_id: str) -> tuple[str, date] | None:
         return None
 
 
-def care_tasks(filters: Iterable[Filter], last: date, *, cycling: bool) -> list[Task]:
+def care_tasks(filters: Iterable[Filter], last: date, *, cycling: bool, today: date | None = None) -> list[Task]:
     """A task for each day up to the last one that a filter has care due. Held care makes no task.
 
-    The tasks are not stored: recording the care moves its due day, so the task moves with it.
+    The tasks are not stored: recording the care moves its due day, so the task moves with it. Given today, care
+    due before it shows on today and keeps its due day, as a late task rolled forward does. Its id keeps the due day.
     """
     tasks: list[Task] = []
     listed = list(filters)
@@ -454,7 +455,16 @@ def care_tasks(filters: Iterable[Filter], last: date, *, cycling: bool) -> list[
         for day in sorted({item.due_on for item in items if item.due_on <= last}):
             due = [item for item in items if item.due_on == day]
             text = f"{name}: {care_task_text(due)}"
-            tasks.append(Task(id=care_task_id(filter_.id, day), day=day, slot=Slot.TASK, text=text))
+            shown = day if today is None else max(day, today)
+            tasks.append(
+                Task(
+                    id=care_task_id(filter_.id, day),
+                    day=shown,
+                    slot=Slot.TASK,
+                    text=text,
+                    due=day if shown != day else None,
+                )
+            )
     return tasks
 
 

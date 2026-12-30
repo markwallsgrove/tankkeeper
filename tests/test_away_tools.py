@@ -518,7 +518,7 @@ async def test_a_water_change_on_an_away_day_is_not_announced(
     assert phone == []
 
 
-async def test_tasks_left_on_away_days_are_not_chased_on_the_first_day_back(
+async def test_a_task_left_on_an_away_day_rolls_to_the_first_day_back_and_is_reminded_there(
     hass: HomeAssistant, call: Caller, freezer: FrozenDateTimeFactory
 ) -> None:
     phone: list[ServiceCall] = async_mock_service(hass, "notify", "mobile_app_phone")
@@ -526,9 +526,13 @@ async def test_tasks_left_on_away_days_are_not_chased_on_the_first_day_back(
     await _away(call)
     await _task(call, "Rinse sponge", "2026-12-16")
 
+    for day in range(14, 19):
+        await _fire(hass, freezer, f"2026-12-{day}T23:59:00+00:00")
+    await _fire(hass, freezer, "2026-12-19T00:00:30+00:00")
+    assert phone == []
     await _fire(hass, freezer, "2026-12-19T09:00:00+00:00")
 
-    assert phone == []
+    assert [call.data["message"] for call in phone] == ["Rinse sponge"]
 
 
 async def test_the_water_change_announcement_clears_when_the_water_change_is_done(

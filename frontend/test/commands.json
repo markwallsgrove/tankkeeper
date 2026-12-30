@@ -158,11 +158,22 @@
   },
   "add_task": {
     "required": ["text"],
-    "optional": ["date", "every_days", "evidence", "note", "reason", "slot", "until", "weekdays"]
+    "optional": [
+      "after",
+      "date",
+      "every_days",
+      "evidence",
+      "note",
+      "reason",
+      "slot",
+      "until",
+      "weekdays"
+    ]
   },
   "update_task": {
     "required": ["task_id"],
     "optional": [
+      "after",
       "date",
       "every_days",
       "evidence",

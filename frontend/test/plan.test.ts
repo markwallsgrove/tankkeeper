@@ -24,6 +24,7 @@ const tasks = [
     text: "Test water",
     state: "open",
     note: null,
+    due: null,
     series_id: null,
     pinned: false,
     dose: null,
@@ -36,6 +37,7 @@ const tasks = [
     text: "Dose Easy Green",
     state: "complete",
     note: "Done",
+    due: null,
     series_id: null,
     pinned: false,
     dose: null,
@@ -49,6 +51,7 @@ const occurrence = {
   text: "Water change 25%",
   state: "open",
   note: null,
+  due: null,
   series_id: "s1",
   pinned: false,
   dose: null,
@@ -64,7 +67,21 @@ const series = [
     weekdays: ["mon", "sat"],
     until: "2026-12-31",
     skipped: [],
+    after: "s0",
     repeat: "every Mon and Sat until 2026-12-31",
+  },
+  {
+    id: "s0",
+    start: "2026-12-26",
+    slot: "task",
+    text: "Full test",
+    note: "",
+    every_days: 7,
+    weekdays: [],
+    until: null,
+    skipped: [],
+    after: "s1-old",
+    repeat: "every 7 days",
   },
 ];
 
@@ -331,6 +348,21 @@ describe("tk-plan", () => {
     expect(conn.last("skip_task").args).toEqual({ task_id: "t1" });
   });
 
+  it("shows the day a late task was due", async () => {
+    const late = { ...tasks[0], id: "late", due: "2026-11-24" };
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-23",
+      tasks: [late],
+      series: [],
+      reminders,
+    });
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
+    await settle(element);
+
+    expect(text(find(element, "li[data-task=late] .detail"))).toBe("Due Tue 24 Nov");
+  });
+
   it("pins a task from its ⋮ menu, shows the pin and unpins it", async () => {
     const pinned = { ...tasks[0], pinned: true };
     const conn = connection().on("get_plan", {
@@ -388,7 +420,7 @@ describe("tk-plan", () => {
 
     const row = find(element, "li[data-task='s1@2026-11-28']");
     expect(findAll(row, "ha-svg-icon.repeat")).toHaveLength(1);
-    expect(text(row)).toContain("every Mon and Sat until 2026-12-31");
+    expect(text(row)).toContain("every Mon and Sat until 2026-12-31 · after Full test");
     expect(findAll(find(element, "li[data-task=t1]"), "ha-svg-icon.repeat")).toEqual([]);
   });
 

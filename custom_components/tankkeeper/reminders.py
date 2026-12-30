@@ -22,7 +22,6 @@ from .plan import (
     parse_action,
     tasks_due,
     tasks_open_on,
-    tasks_overdue,
 )
 from .service import Actor, TankkeeperService
 
@@ -33,7 +32,6 @@ ACTION_EVENT = "mobile_app_notification_action"
 CLEAR_MESSAGE = "clear_notification"
 TODO_URL = f"/todo?entity_id=todo.{DOMAIN}_today"
 NOT_COMPLETE = "not complete yet"
-NOT_CONFIRMED = "not confirmed"
 URI_ACTION = "URI"
 RECORD_PARAMETER = "record"
 
@@ -125,10 +123,7 @@ class ReminderSender:
             await self._async_send_preps(today + timedelta(days=1))
         if away_on(periods, today) is not None:
             return
-        tasks = self._service.tasks()
-        overdue = tasks_overdue(tasks, today, self._service.reminders_on)
-        await self._async_send(tasks_due(tasks, today, Slot.TASK), None)
-        await self._async_send([task for task in overdue if away_on(periods, task.day) is None], NOT_CONFIRMED)
+        await self._async_send(tasks_due(self._service.tasks(), today, Slot.TASK), None)
 
     async def _async_dose_time(self, now: datetime) -> None:
         today = dt_util.as_local(now).date()

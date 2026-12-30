@@ -139,15 +139,16 @@ async def test_open_tasks_are_sent_again_at_the_resend_time(
 
 
 @pytest.mark.usefixtures("devices")
-async def test_open_tasks_from_earlier_days_are_followed_up_at_the_task_time(
+async def test_a_task_left_open_rolls_to_the_next_day_and_is_sent_again(
     hass: HomeAssistant, call: Caller, phone: list[ServiceCall], freezer: FrozenDateTimeFactory
 ) -> None:
-    old = await _task(call, "Water change 25%", date="2026-11-24")
-    await _task(call, "Too old", date="2026-11-10")
+    left = await _task(call, "Water change 25%")
+    await _at(hass, freezer, "2026-11-27T00:00:00+00:00")
+    phone.clear()
 
-    await _at(hass, freezer, "2026-11-26T09:00:00+00:00")
+    await _at(hass, freezer, "2026-11-27T09:00:00+00:00")
 
-    assert _sent(phone) == [_reminder(old, "Water change 25%", "Nano: not confirmed")]
+    assert _sent(phone) == [_reminder(left, "Water change 25%")]
 
 
 async def test_nothing_is_sent_without_devices(

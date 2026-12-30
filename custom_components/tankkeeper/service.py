@@ -142,10 +142,14 @@ from .plan import (
     change_summary,
     dose_for,
     edit_series,
+    followers_targets,
     parse_occurrence_id,
     plan_tasks,
     remove_from_series,
     remove_summary,
+    roll_forward,
+    roll_summary,
+    series_shift_targets,
     slot_for,
     summary_for,
     task_log_targets,
@@ -167,6 +171,9 @@ class Actor:
     source: Source
     user_id: str | None
     conversation_id: str | None
+
+
+PLAN_ACTOR = Actor(source=Source.PLAN, user_id=None, conversation_id=None)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -307,7 +314,9 @@ class TankkeeperService:
 
     def _tasks_from(self, stored: Mapping[str, Record], first: date, last: date) -> list[Task]:
         care = [
-            task for task in care_tasks(self.active_filters(), last, cycling=self.cycling()) if task.id not in stored
+            task
+            for task in care_tasks(self.active_filters(), last, cycling=self.cycling(), today=self.today())
+            if task.id not in stored
         ]
         return [*plan_tasks(stored, self.state.records[Collection.SERIES], first, last), *care]
 
@@ -318,7 +327,7 @@ class TankkeeperService:
             return Task.from_record(task_id, record)
         care = parse_care_task_id(task_id)
         if care is not None:
-            due = care_tasks(self.active_filters(), care[1], cycling=self.cycling())
+            due = care_tasks(self.active_filters(), care[1], cycling=self.cycling(), today=self.today())
             if (task := next((task for task in due if task.id == task_id), None)) is not None:
                 return task
         parsed = parse_occurrence_id(task_id)
@@ -343,7 +352,12 @@ class TankkeeperService:
         current = self.task(task_id)
         if scope is Scope.FUTURE:
             series, day = self._series_of(current)
-            return _plan_targets(edit_series(series, day, self.tasks(), edit, ulid_now()))
+            if edit.after is not None and self.state.get(Collection.SERIES, edit.after) is None:
+                raise InvalidInputError(f"No repeating task {edit.after} to follow")
+            update = edit_series(series, day, self.tasks(), edit, ulid_now())
+            targets, summary = _plan_targets(update)
+            followers = followers_targets(update, self.state.records[Collection.SERIES])
+            return [*targets, *((Collection.SERIES, found.id, found.to_record()) for found in followers)], summary
         if edit.repeats:
             raise InvalidInputError("Change how a task repeats for this and future occurrences")
         changed = current.edit(
@@ -966,7 +980,7 @@ class TankkeeperService:
         self._check_conversation(actor)
         entry = apply_changes(
             self._state,
-            plan_changes(self._state, task_log_targets(targets, self._state.get, _dosed_products(self._state))),
+            plan_changes(self._state, self._derived_targets(targets, self._state, _dosed_products(self._state))),
             history_id=ulid_now(),
             now=self._clock(),
             source=actor.source,
@@ -976,6 +990,33 @@ class TankkeeperService:
         )
         await self._async_save()
         return entry
+
+    def _derived_targets(
+        self, targets: Iterable[Target], state: TankState, products: Mapping[str, str]
+    ) -> list[Target]:
+        """The targets with what they imply: the log records of completed tasks, and repeating tasks moved on."""
+        moved = series_shift_targets(targets, state.get, state.records[Collection.SERIES], self.today())
+        return task_log_targets(moved, state.get, products)
+
+    async def async_roll_forward(self) -> HistoryEntry | None:
+        """Move each open task from before today to today, or mark it missed, as roll_forward says.
+
+        Nothing moves on a day away: the away plan already placed those tasks. Filter care is left out: it is not
+        stored, and late care already shows on today until it is recorded. None when nothing changed.
+        """
+        today = self.today()
+        if self.away_on(today) is not None:
+            return None
+        series = {
+            series_id: Series.from_record(series_id, record)
+            for series_id, record in self.state.records[Collection.SERIES].items()
+        }
+        tasks = [task for task in self.tasks() if parse_care_task_id(task.id) is None]
+        changed = roll_forward(tasks, series, today, self._clock())
+        if not changed:
+            return None
+        targets = [(Collection.TASKS, task.id, task.to_record()) for task in changed]
+        return await self.async_set(targets, PLAN_ACTOR, roll_summary(changed))
 
     async def async_change(
         self,
@@ -1009,7 +1050,7 @@ class TankkeeperService:
             added = add_to_batch(
                 self._state,
                 batch.id,
-                task_log_targets(targets, (view := batch_view(self._state, batch)).get, _dosed_products(view)),
+                self._derived_targets(targets, (view := batch_view(self._state, batch)), _dosed_products(view)),
                 now=self._clock(),
                 tool=tool,
                 summary=summary,
@@ -1020,7 +1061,7 @@ class TankkeeperService:
             return added
         proposal = propose(
             self._state,
-            plan_changes(self._state, task_log_targets(targets, self._state.get, _dosed_products(self._state))),
+            plan_changes(self._state, self._derived_targets(targets, self._state, _dosed_products(self._state))),
             proposal_id=ulid_now(),
             code=self._code_factory(),
             now=self._clock(),

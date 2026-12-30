@@ -119,6 +119,15 @@ def test_care_tasks_group_each_day_of_a_filter_up_to_the_last_day() -> None:
     assert care_tasks([EFX], date(2026, 12, 18), cycling=True)[1:] == []
 
 
+def test_late_care_shows_on_today_and_keeps_its_due_day_and_id() -> None:
+    tasks = care_tasks([EFX], date(2026, 12, 19), cycling=True, today=date(2026, 12, 10))
+
+    assert [(task.id, task.day, task.due) for task in tasks] == [
+        ("care-efx-20261205", date(2026, 12, 10), date(2026, 12, 5)),
+        ("care-efx-20261219", date(2026, 12, 19), None),
+    ]
+
+
 def test_a_care_task_names_the_filter_only_when_there_are_several() -> None:
     bare = replace(EFX, media=())
     other = replace(bare, id="hob", name="HOB 200", service=None)

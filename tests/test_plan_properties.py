@@ -1,22 +1,23 @@
 """Hegel properties for tasks, times, event titles, actions and importing a plan."""
 
-from datetime import date, time, timedelta
+from dataclasses import replace
+from datetime import UTC, date, datetime, time, timedelta
 import itertools
 
 import hegel
 from hegel import generators as gs
 
+from custom_components.tankkeeper.domain import Collection
 from custom_components.tankkeeper.plan import (
-    FOLLOW_UP_DAYS,
     MAX_EVERY_DAYS,
     PlanEvent,
-    Reminders,
     Series,
     Slot,
     Task,
     TaskDose,
     TaskStatus,
     Weekday,
+    _weekday_gap,
     action_for,
     dose_for,
     format_time,
@@ -28,14 +29,17 @@ from custom_components.tankkeeper.plan import (
     parse_summary,
     parse_time,
     parse_title,
+    roll_forward,
+    series_shift_targets,
+    shift_series,
     split_tasks,
     summary_for,
     tasks_due,
-    tasks_overdue,
     title_for,
 )
 
 DAY = date(2026, 11, 26)
+NOW = datetime(2026, 11, 26, 9, 30, tzinfo=UTC)
 words = gs.text(alphabet="abcXYZ0129 .,:%-", min_size=1, max_size=20)
 statuses = gs.sampled_from(list(TaskStatus))
 days = gs.temporal.dates(min_value=DAY - timedelta(days=10), max_value=DAY + timedelta(days=3))
@@ -177,20 +181,114 @@ def test_a_dose_task_that_fits_several_products_names_none(tc: hegel.TestCase) -
 
 
 @hegel.test
-def test_due_and_overdue_tasks_are_open_and_in_range(tc: hegel.TestCase) -> None:
+def test_due_tasks_are_open_and_today(tc: hegel.TestCase) -> None:
     plan = tc.draw(tasks())
     slot = tc.draw(gs.sampled_from(list(Slot)))
 
     due = tasks_due(plan, DAY, slot)
-    overdue = tasks_overdue(plan, DAY, lambda _: Reminders())
 
     assert all(task.status is TaskStatus.OPEN and task.day == DAY and task.slot is slot for task in due)
-    assert all(
-        task.status is TaskStatus.OPEN and DAY - timedelta(days=FOLLOW_UP_DAYS) <= task.day < DAY for task in overdue
-    )
     assert len(due) == sum(
         1 for task in plan if task.status is TaskStatus.OPEN and task.day == DAY and task.slot is slot
     )
+
+
+@hegel.composite
+def repeats(tc: hegel.TestCase) -> Series:
+    """A repeating task, every few days or on a few weekdays, that may end."""
+    start = tc.draw(gs.temporal.dates(min_value=DAY - timedelta(days=30), max_value=DAY))
+    until = tc.draw(gs.one_of(gs.just(None), gs.temporal.dates(min_value=start, max_value=DAY + timedelta(days=30))))
+    if tc.draw(gs.booleans()):
+        return Series(
+            id="s", start=start, slot=Slot.TASK, text="T", every_days=tc.draw(gs.integers(1, 14)), until=until
+        )
+    weekdays: list[Weekday] = tc.draw(gs.lists(gs.sampled_from(list(Weekday)), min_size=1, max_size=3))
+    return Series(id="s", start=start, slot=Slot.TASK, text="T", weekdays=tuple(weekdays), until=until)
+
+
+@hegel.test
+def test_roll_forward_leaves_no_open_task_before_today(tc: hegel.TestCase) -> None:
+    plan = tc.draw(tasks())
+
+    changed = {task.id: task for task in roll_forward(plan, {}, DAY, NOW)}
+    after = [changed.get(task.id, task) for task in plan]
+
+    assert not any(task.status is TaskStatus.OPEN and task.day < DAY for task in after)
+    assert all(task.id in changed for task in plan if task.status is TaskStatus.OPEN and task.day < DAY)
+    assert all(task.status in (TaskStatus.OPEN, TaskStatus.MISSED) for task in changed.values())
+    assert all(task.planned < DAY for task in changed.values())
+
+
+@hegel.test
+def test_roll_forward_leaves_one_open_copy_of_each_task_today(tc: hegel.TestCase) -> None:
+    plan = tc.draw(tasks())
+
+    changed = {task.id: task for task in roll_forward(plan, {}, DAY, NOW)}
+    rolled = [task for task in changed.values() if task.status is TaskStatus.OPEN]
+    planned_today = [task for task in plan if task.day == DAY and task.status is TaskStatus.OPEN]
+    texts = [" ".join(task.text.lower().split()) for task in [*rolled, *planned_today]]
+
+    assert len(texts) == len(set(texts))
+
+
+@hegel.test
+def test_a_late_occurrence_is_missed_exactly_when_its_series_comes_round_again(tc: hegel.TestCase) -> None:
+    series = tc.draw(repeats())
+    days = series.dates(series.start, DAY - timedelta(days=1))
+    tc.assume(days != [])
+    late = series.occurrence(tc.draw(gs.sampled_from(days)))
+
+    [changed] = roll_forward([late], {"s": series}, DAY, NOW)
+
+    assert (changed.status is TaskStatus.MISSED) == (series.dates(late.day + timedelta(days=1), DAY) != [])
+
+
+@hegel.test
+def test_shifting_a_series_never_brings_an_occurrence_too_close(tc: hegel.TestCase) -> None:
+    series = tc.draw(repeats())
+    days = series.dates(series.start, DAY - timedelta(days=1))
+    tc.assume(days != [])
+    planned = tc.draw(gs.sampled_from(days))
+    done = tc.draw(gs.temporal.dates(min_value=planned, max_value=DAY + timedelta(days=10)))
+
+    moved = shift_series(series, planned, done) or series
+    after = done + timedelta(days=1)
+    upcoming = moved.dates(after, after + timedelta(days=MAX_EVERY_DAYS * 2))
+
+    assert moved.until == series.until
+    assert moved.text == series.text
+    if done > planned and series.every_days is not None:
+        assert all((day - done).days >= series.every_days for day in upcoming)
+    if done > planned and series.weekdays:
+        assert {day.weekday() for day in upcoming} <= {day.number for day in series.weekdays}
+        assert all((day - done).days * 2 >= _weekday_gap(series, day) for day in upcoming[:1])
+
+
+@hegel.test
+def test_a_follower_on_the_same_repeat_moves_on_exactly_as_its_leader(tc: hegel.TestCase) -> None:
+    leader = tc.draw(repeats())
+    days = leader.dates(leader.start, DAY - timedelta(days=1))
+    tc.assume(days != [])
+    late = leader.occurrence(tc.draw(gs.sampled_from(days)))
+    done = replace(late, due=late.day).edit(now=NOW, status=TaskStatus.COMPLETE).to_record()
+    chain = [leader, *(replace(leader, id=f"f{n}", after=leader.id if n == 0 else f"f{n - 1}") for n in range(3))]
+    series = {found.id: found.to_record() for found in chain}
+
+    moved = series_shift_targets([(Collection.TASKS, late.id, done)], lambda c, i: series.get(i), series, DAY)
+
+    records = [
+        {**record, "after": None} for collection, _, record in moved if collection is Collection.SERIES and record
+    ]
+    assert len(records) in {0, len(chain)}
+    assert all(record == records[0] for record in records)
+
+
+@hegel.test
+def test_shifting_on_time_changes_nothing(tc: hegel.TestCase) -> None:
+    series = tc.draw(repeats())
+    planned = tc.draw(days)
+
+    assert shift_series(series, planned, planned - timedelta(days=tc.draw(gs.integers(0, 5)))) is None
 
 
 @hegel.test

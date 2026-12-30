@@ -181,7 +181,7 @@ def plan_away(
     note = f"Away {period.summary()}"
     planned_on: dict[date, set[str]] = {}
     for task in tasks:
-        if task.status is not TaskStatus.SKIP and not period.covers(task.day):
+        if not task.status.dropped and not period.covers(task.day):
             planned_on.setdefault(task.day, set()).add(_key(task.text))
     changed: list[Task] = []
     for task in sorted(tasks, key=lambda item: (item.day, item.id)):

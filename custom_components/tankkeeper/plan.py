@@ -4,12 +4,14 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta
 from enum import StrEnum
+import itertools
 import re
 
 from .domain import Collection, InvalidInputError, JsonValue, NothingToChangeError, Record, TankkeeperError
 
 REMINDERS_ID = "reminders"
 FOLLOW_UP_DAYS = 7
+DAYS_IN_WEEK = 7
 REPEAT_DAYS = 28
 MAX_EVERY_DAYS = 365
 OCCURRENCE_SEPARATOR = "@"
@@ -19,7 +21,7 @@ TASK_SEPARATOR = ", "
 TASK_LOG_PREFIX = "task_"
 TASK_DOSE_PREFIX = "dose_"
 _TIME = re.compile(r"(\d{1,2}):(\d{2})(?::00)?")
-_PREFIX = re.compile(r"(complete|skip|to do):\s*", re.IGNORECASE)
+_PREFIX = re.compile(r"(complete|skip|missed|to do):\s*", re.IGNORECASE)
 _DOSE_TEXT = re.compile(r"(?P<name>.+?)\s+(?P<amount>[0-9]+(?:\.[0-9]+)?)\s*ml", re.IGNORECASE)
 _SKIP = re.compile(r"skip\b:?\s*", re.IGNORECASE)
 _TEST = re.compile(r"\btest", re.IGNORECASE)
@@ -35,11 +37,17 @@ class Slot(StrEnum):
 
 
 class TaskStatus(StrEnum):
-    """Whether a task is still to do, done or skipped."""
+    """Whether a task is still to do, done, skipped, or missed: left undone until it came round again."""
 
     OPEN = "open"
     COMPLETE = "complete"
     SKIP = "skip"
+    MISSED = "missed"
+
+    @property
+    def dropped(self) -> bool:
+        """Whether the task was not done and never will be: skipped or missed."""
+        return self in (TaskStatus.SKIP, TaskStatus.MISSED)
 
 
 class Weekday(StrEnum):
@@ -136,6 +144,12 @@ class Task:
     done_at: str | None = None
     series_id: str | None = None
     pinned: bool = False
+    due: date | None = None  # The day it was planned for, once rolled forward to a later day
+
+    @property
+    def planned(self) -> date:
+        """The day it was planned for: its due day once rolled forward, else its day."""
+        return self.day if self.due is None else self.due
 
     def to_record(self) -> Record:
         """Serialise for storage. An occurrence of a repeating task keeps its series id; only a pin is stored."""
@@ -151,6 +165,8 @@ class Task:
             record["series"] = self.series_id
         if self.pinned:
             record["pinned"] = True
+        if self.due is not None:
+            record["due"] = self.due.isoformat()
         return record
 
     @classmethod
@@ -158,6 +174,7 @@ class Task:
         """Read from storage."""
         done_at = record.get("done_at")
         series_id = record.get("series")
+        due = record.get("due")
         return cls(
             id=task_id,
             day=date.fromisoformat(str(record["date"])),
@@ -168,6 +185,7 @@ class Task:
             done_at=None if done_at is None else str(done_at),
             series_id=None if series_id is None else str(series_id),
             pinned=record.get("pinned") is True,
+            due=None if due is None else date.fromisoformat(str(due)),
         )
 
     def finish(self, status: TaskStatus, note: str | None, now: datetime) -> Task:
@@ -245,15 +263,21 @@ class Series:
     weekdays: tuple[Weekday, ...] = ()
     until: date | None = None
     skipped: tuple[date, ...] = ()
+    after: str | None = None  # The repeating task it follows: it moves on when that one does
 
     def __post_init__(self) -> None:
-        """Check it repeats one way and ends on or after its start. Weekdays and skipped days are kept sorted."""
+        """Check it repeats one way, ends on or after its start and follows another task, not itself.
+
+        Weekdays and skipped days are kept sorted.
+        """
         if (self.every_days is None) == (not self.weekdays):
             raise InvalidInputError("A repeating task repeats every some days or on some weekdays, not both")
         if self.every_days is not None and not 1 <= self.every_days <= MAX_EVERY_DAYS:
             raise InvalidInputError(f"A task repeats every 1 to {MAX_EVERY_DAYS} days")
         if self.until is not None and self.until < self.start:
             raise InvalidInputError("A repeating task must end on or after its start")
+        if self.after == self.id:
+            raise InvalidInputError("A repeating task can't follow itself")
         object.__setattr__(self, "weekdays", tuple(sorted(set(self.weekdays), key=lambda day: day.number)))
         object.__setattr__(self, "skipped", tuple(sorted(set(self.skipped))))
 
@@ -322,8 +346,8 @@ class Series:
         return text if self.until is None else f"{text} until {self.until.isoformat()}"
 
     def to_record(self) -> Record:
-        """Serialise for storage."""
-        return {
+        """Serialise for storage. The task it follows is stored only when it follows one."""
+        record: Record = {
             "start": self.start.isoformat(),
             "slot": self.slot.value,
             "text": self.text,
@@ -333,6 +357,9 @@ class Series:
             "until": None if self.until is None else self.until.isoformat(),
             "skipped": [day.isoformat() for day in self.skipped],
         }
+        if self.after is not None:
+            record["after"] = self.after
+        return record
 
     @classmethod
     def from_record(cls, series_id: str, record: Record) -> Series:
@@ -341,6 +368,7 @@ class Series:
         until = record.get("until")
         weekdays = record.get("weekdays")
         skipped = record.get("skipped")
+        after = record.get("after")
         return cls(
             id=series_id,
             start=date.fromisoformat(str(record["start"])),
@@ -351,12 +379,16 @@ class Series:
             weekdays=tuple(Weekday(str(day)) for day in weekdays) if isinstance(weekdays, list) else (),
             until=None if until is None else date.fromisoformat(str(until)),
             skipped=tuple(date.fromisoformat(str(day)) for day in skipped) if isinstance(skipped, list) else (),
+            after=None if after is None else str(after),
         )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TaskEdit:
-    """The fields a change to a task gives. None leaves a field as it is; endless takes away the end day."""
+    """The fields a change to a task gives. None leaves a field as it is.
+
+    endless takes away the end day, and alone the repeating task it follows.
+    """
 
     text: str | None = None
     day: date | None = None
@@ -368,11 +400,20 @@ class TaskEdit:
     weekdays: tuple[Weekday, ...] | None = None
     until: date | None = None
     endless: bool = False
+    after: str | None = None
+    alone: bool = False
 
     @property
     def repeats(self) -> bool:
-        """Whether it changes how a repeating task repeats."""
-        return self.every_days is not None or self.weekdays is not None or self.until is not None or self.endless
+        """Whether it changes how a repeating task repeats, or the task it follows."""
+        return (
+            self.every_days is not None
+            or self.weekdays is not None
+            or self.until is not None
+            or self.endless
+            or self.after is not None
+            or self.alone
+        )
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -452,6 +493,7 @@ def edit_series(series: Series, day: date, tasks: Iterable[Task], edit: TaskEdit
         every_days=every_days,
         weekdays=weekdays,
         until=None if edit.endless else series.until if edit.until is None else edit.until,
+        after=None if edit.alone else series.after if edit.after is None else edit.after,
         skipped=(
             *(skipped for skipped in series.skipped if skipped >= start),
             *(kept_day for kept_day in kept if kept_day >= start),
@@ -646,7 +688,7 @@ def _task_event(task: Task) -> Record:
 
 
 def summary_for(task: Task) -> str:
-    """The text, with Complete: or Skip: in front once done, as in today's calendar."""
+    """The text, with Complete:, Skip: or Missed: in front once done, as in today's calendar."""
     if task.status is TaskStatus.OPEN:
         return task.text
     return f"{task.status.value.capitalize()}: {task.text}"
@@ -679,9 +721,10 @@ def remove_summary(task: Task) -> str:
 
 
 def todo_description(task: Task) -> str | None:
-    """The to-do item description: the note, with Skip in front for a skipped task."""
-    if task.status is TaskStatus.SKIP:
-        return f"Skip: {task.note}" if task.note else "Skip"
+    """The to-do item description: the note, with Skip or Missed in front for a skipped or missed task."""
+    if task.status.dropped:
+        label = task.status.value.capitalize()
+        return f"{label}: {task.note}" if task.note else label
     return task.note or None
 
 
@@ -695,13 +738,13 @@ def parse_todo_description(description: str | None) -> tuple[bool, str]:
 
 
 def parse_summary(summary: str) -> tuple[TaskStatus, str]:
-    """The state and text from an event title. Complete:, Skip: and To do: prefixes ignore case."""
+    """The state and text from an event title. Complete:, Skip:, Missed: and To do: prefixes ignore case."""
     stripped = summary.strip()
     match = _PREFIX.match(stripped)
     if match is None:
         return TaskStatus.OPEN, stripped
     prefix = match[1].casefold()
-    status = TaskStatus.COMPLETE if prefix == "complete" else TaskStatus.SKIP if prefix == "skip" else TaskStatus.OPEN
+    status = TaskStatus.OPEN if prefix == "to do" else TaskStatus(prefix)
     return status, stripped[match.end() :].strip()
 
 
@@ -781,12 +824,138 @@ def tasks_open_on(tasks: Iterable[Task], day: date, reminders: Reminders) -> lis
     )
 
 
-def tasks_overdue(tasks: Iterable[Task], day: date, reminders_on: Callable[[date], Reminders]) -> list[Task]:
-    """Open tasks from the days before, up to FOLLOW_UP_DAYS back, in plan order."""
-    oldest = day - timedelta(days=FOLLOW_UP_DAYS)
-    return sort_tasks(
-        (task for task in tasks if task.status is TaskStatus.OPEN and oldest <= task.day < day), reminders_on
+def roll_forward(tasks: Iterable[Task], series: Mapping[str, Series], today: date, now: datetime) -> list[Task]:
+    """Each open task from before today, moved to today or missed. A moved task keeps the day it was due.
+
+    A task is missed once it comes round again: its repeating task has an occurrence after the day it was due, up
+    to today, or a task with the same text is planned today. So no task shows twice and no dose doubles.
+    """
+    listed = list(tasks)
+    planned_today = {_same_task(task.text) for task in listed if task.day == today and not task.status.dropped}
+    late = sorted(
+        (task for task in listed if task.status is TaskStatus.OPEN and task.day < today),
+        key=lambda task: (task.planned, task.id),
     )
+    changed: list[Task] = []
+    for task in late:
+        repeat = None if task.series_id is None else series.get(task.series_id)
+        again = repeat is not None and bool(repeat.dates(task.planned + timedelta(days=1), today))
+        key = _same_task(task.text)
+        if again or key in planned_today:
+            changed.append(task.edit(now=now, status=TaskStatus.MISSED))
+            continue
+        planned_today.add(key)
+        changed.append(replace(task, day=today, due=task.planned))
+    return changed
+
+
+def roll_summary(changed: Iterable[Task]) -> str:
+    """The history summary for rolling late tasks forward."""
+    listed = list(changed)
+    moved = [task.text for task in listed if task.status is TaskStatus.OPEN]
+    missed = [task.text for task in listed if task.status is TaskStatus.MISSED]
+    parts = [f"Move {', '.join(moved)} to today"] if moved else []
+    parts.extend([f"Miss {', '.join(missed)}"] if missed else [])
+    return "; ".join(parts)
+
+
+def _same_task(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def shift_series(series: Series, planned: date, done: date) -> Series | None:
+    """The repeating task after its occurrence for the planned day was done late, on the done day. None: no change.
+
+    Every N days counts again from the done day. Weekly keeps its weekdays and drops the next occurrence when it
+    comes less than half its usual gap after the done day, so two never land close together.
+    """
+    if done <= planned:
+        return None
+    if series.every_days is not None:
+        start = done + timedelta(days=series.every_days)
+        if series.until is None or start <= series.until:
+            return replace(series, start=start, skipped=tuple(day for day in series.skipped if day >= start))
+        left = series.dates(done + timedelta(days=1), series.until)
+        return replace(series, skipped=(*series.skipped, *left)) if left else None
+    upcoming = series.dates(done + timedelta(days=1), done + timedelta(days=DAYS_IN_WEEK))
+    close = list(itertools.takewhile(lambda day: (day - done).days * 2 < _weekday_gap(series, day), upcoming))
+    return replace(series, skipped=(*series.skipped, *close)) if close else None
+
+
+def _weekday_gap(series: Series, day: date) -> int:
+    """The usual days to day from the series' weekday before it, 7 when it has one weekday."""
+    return min((day.weekday() - weekday.number - 1) % DAYS_IN_WEEK + 1 for weekday in series.weekdays)
+
+
+def series_shift_targets(
+    targets: Iterable[tuple[Collection, str, Record | None]],
+    current: Callable[[Collection, str], Record | None],
+    series: Mapping[str, Record],
+    today: date,
+) -> list[tuple[Collection, str, Record | None]]:
+    """The targets with each repeating task that completing a late occurrence today moves on, as shift_series says.
+
+    Only a task that turns complete in the change counts. A target for the repeating task itself wins. The
+    repeating tasks that follow a moved one, from series by id, move on with it, as though their occurrence for
+    the same planned day was done today too, and so on down the chain. One with no occurrence that day stays.
+    """
+    given = list(targets)
+    named = {record_id for collection, record_id, _ in given if collection is Collection.SERIES}
+    shifted: dict[str, Series] = {}
+    for collection, task_id, after in given:
+        if collection is not Collection.TASKS or after is None or after.get("state") != TaskStatus.COMPLETE.value:
+            continue
+        before = current(collection, task_id)
+        task = Task.from_record(task_id, after)
+        if (before is not None and before.get("state") == TaskStatus.COMPLETE.value) or task.series_id is None:
+            continue
+        record = current(Collection.SERIES, task.series_id)
+        if task.series_id in named or record is None:
+            continue
+        found = shifted.get(task.series_id) or Series.from_record(task.series_id, record)
+        moved = shift_series(found, task.planned, today)
+        if moved is not None:
+            shifted[task.series_id] = moved
+            for follower in _followers(task.series_id, series):
+                lagging = shifted.get(follower) or Series.from_record(follower, series[follower])
+                if follower in named or not lagging.dates(task.planned, task.planned):
+                    continue
+                if (moved_on := shift_series(lagging, task.planned, today)) is not None:
+                    shifted[follower] = moved_on
+    return [*given, *((Collection.SERIES, series_id, found.to_record()) for series_id, found in shifted.items())]
+
+
+def _followers(leader: str, series: Mapping[str, Record]) -> list[str]:
+    """The ids of the repeating tasks that follow the leader, and those that follow them, nearest first."""
+    found: list[str] = []
+    seen, leaders = {leader}, [leader]
+    while leaders:
+        current = leaders.pop(0)
+        for series_id, record in series.items():
+            if series_id not in seen and record.get("after") == current:
+                seen.add(series_id)
+                found.append(series_id)
+                leaders.append(series_id)
+    return found
+
+
+def followers_targets(update: PlanUpdate, series: Mapping[str, Record]) -> list[Series]:
+    """The repeating tasks that follow one the update ends and starts again under a new id, moved to the new one.
+
+    A split keeps the old id for the earlier part, so its followers would follow a task that has stopped.
+    """
+    set_ids = {series_id for series_id, _ in update.series}
+    renamed = {
+        old: new
+        for old, kept in update.series
+        for new, started in update.series
+        if kept is not None and started is not None and new != old and new not in series and old in series
+    }
+    return [
+        replace(Series.from_record(series_id, record), after=renamed[after])
+        for series_id, record in series.items()
+        if series_id not in set_ids and isinstance(after := record.get("after"), str) and after in renamed
+    ]
 
 
 def sort_tasks(tasks: Iterable[Task], reminders_on: Callable[[date], Reminders]) -> list[Task]:

@@ -159,8 +159,10 @@ export interface Task {
   slot: string;
   time: string | null;
   text: string;
-  state: "open" | "complete" | "skip";
+  state: "open" | "complete" | "skip" | "missed";
   note: string | null;
+  /** The day it was first due, when it rolled forward from an earlier day. */
+  due: string | null;
   series_id: string | null;
   /** The owner fixed it in place: TankKeeper leaves it as it is. */
   pinned: boolean;
@@ -193,6 +195,8 @@ export interface Series {
   weekdays: string[];
   until: string | null;
   skipped: string[];
+  /** The id of the repeating task this one follows, or null. */
+  after: string | null;
   repeat: string;
 }
 

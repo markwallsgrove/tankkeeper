@@ -146,8 +146,9 @@ def _task_reason(
 ) -> str | None:
     """Why a one-off task change must wait.
 
-    It is dated past the plan's 28 days, where the guardrails can't see, or it changes an occurrence of a routine
-    that matters: a routine's occurrences are the routine's to change.
+    It is dated past the plan's 28 days, where the guardrails can't see, or it leaves a task open on a day gone
+    by, which the guardrails don't count but which rolls to today. Or it changes an occurrence of a routine that
+    matters: a routine's occurrences are the routine's to change.
     """
     last = today + timedelta(days=PLAN_DAYS)
     for change in changes:
@@ -155,6 +156,13 @@ def _task_reason(
             continue
         if any(str(record.get("date", "")) > last.isoformat() for record in (change.before, change.after) if record):
             return "It changes a task after the plan's 28 days"
+        after = change.after
+        if (
+            after is not None
+            and after.get("state") == TaskStatus.OPEN.value
+            and str(after.get("date", "")) < today.isoformat()
+        ):
+            return "It plans a task on a day gone by"
         occurrence = parse_occurrence_id(change.record_id)
         if occurrence is None:
             continue
@@ -203,8 +211,8 @@ def _live(tasks: list[Task], today: date) -> list[Task]:
 
 
 def _open_or_done(tasks: list[Task]) -> list[Task]:
-    """Every task not skipped, overdue ones too, so removing an overdue dose counts as dropping it."""
-    return [task for task in tasks if task.status is not TaskStatus.SKIP]
+    """Every task not skipped or missed, overdue ones too, so removing an overdue dose counts as dropping it."""
+    return [task for task in tasks if not task.status.dropped]
 
 
 def _plan_verdict(before: list[Task], after: list[Task]) -> Verdict:

@@ -47,11 +47,17 @@ export const PLAN_DAYS = 28;
 const WEEK_DAYS = 7;
 
 const KIND_ICONS = { test: TEST, dose: DOSE, task: mdiCheckboxMarkedCircleOutline };
-const STATES: Record<Task["state"], string> = { open: "", complete: "Done", skip: "Skipped" };
+const STATES: Record<Task["state"], string> = {
+  open: "",
+  complete: "Done",
+  skip: "Skipped",
+  missed: "Missed",
+};
 const DONE: Record<Task["state"], string> = {
   open: "is still planned",
   complete: "is done",
   skip: "is skipped",
+  missed: "was missed",
 };
 
 /** A row on the rail: a day, or the days of an away period as one band. */
@@ -184,10 +190,12 @@ export class TkPlan extends TkView {
         border-color: var(--tk-accent, var(--primary-color));
       }
       .item.complete .name,
-      .item.skip .name {
+      .item.skip .name,
+      .item.missed .name {
         color: var(--secondary-text-color);
       }
-      .item.skip .name {
+      .item.skip .name,
+      .item.missed .name {
         text-decoration: line-through;
       }
       .name ha-svg-icon.repeat,
@@ -196,7 +204,8 @@ export class TkPlan extends TkView {
         color: var(--secondary-text-color);
         vertical-align: -2px;
       }
-      .item.skip .state {
+      .item.skip .state,
+      .item.missed .state {
         color: var(--secondary-text-color);
         background: var(--secondary-background-color, transparent);
       }
@@ -342,9 +351,15 @@ export class TkPlan extends TkView {
 
   private renderTask(task: Task): TemplateResult {
     const series = this.plan?.series.find((item) => item.id === task.series_id);
-    const detail = [awayNote(this.away, task.id, this.today), task.note, series?.repeat].filter(
-      (part) => part !== undefined && part !== null && part !== "",
-    );
+    const late = task.due === null ? undefined : `Due ${dayName(task.due, this.today)}`;
+    const leader = this.plan?.series.find((item) => item.id === series?.after);
+    const detail = [
+      late,
+      awayNote(this.away, task.id, this.today),
+      task.note,
+      series?.repeat,
+      leader === undefined ? undefined : `after ${leader.text}`,
+    ].filter((part) => part !== undefined && part !== null && part !== "");
     const kind = kindOf(task);
     const due = task.state === "open" && task.date <= this.today;
     return html`<li data-task=${task.id}>

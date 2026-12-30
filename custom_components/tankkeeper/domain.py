@@ -91,6 +91,7 @@ class Source(StrEnum):
     NOTIFICATION = "notification"
     REVIEW = "review"
     CAMERA = "camera"
+    PLAN = "plan"
 
 
 class ProposalState(StrEnum):
