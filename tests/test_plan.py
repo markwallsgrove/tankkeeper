@@ -1,7 +1,7 @@
 """Tasks, reminder settings, event titles and importing a plan, with no Home Assistant."""
 
 from dataclasses import replace
-from datetime import UTC, date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta, timezone
 
 import pytest
 
@@ -365,6 +365,25 @@ def test_a_skipped_task_today_does_not_make_a_late_one_missed() -> None:
     assert [task.status for task in roll_forward([late, skipped], {}, DAY, NOW)] == [TaskStatus.OPEN]
 
 
+def test_a_late_test_is_complete_from_the_first_tank_test_since_it_was_due() -> None:
+    late = _task("late", day=date(2026, 11, 24), text="Full test")
+    first, later = datetime(2026, 11, 25, 9, tzinfo=UTC), datetime(2026, 11, 25, 18, tzinfo=UTC)
+    tested = [later, datetime(2026, 11, 23, 9, tzinfo=UTC), first]
+
+    assert roll_forward([late], {}, DAY, NOW, tested) == [
+        replace(late, status=TaskStatus.COMPLETE, done_at=first.isoformat())
+    ]
+
+
+def test_a_late_task_rolls_when_no_tank_test_counts_for_it() -> None:
+    test, glass = _task("test", day=date(2026, 11, 24), text="Full test"), _task("glass", day=date(2026, 11, 24))
+    tested = [datetime(2026, 11, 23, 9, tzinfo=UTC), datetime(2026, 11, 25, 9, tzinfo=UTC)]
+
+    changed = roll_forward([test, glass], {}, DAY, NOW, tested[:1])
+    assert [task.status for task in changed] == [TaskStatus.OPEN, TaskStatus.OPEN]
+    assert [task.status for task in roll_forward([glass], {}, DAY, NOW, tested)] == [TaskStatus.OPEN]
+
+
 def test_roll_summary_names_what_moved_and_what_was_missed() -> None:
     moved = _task("a", text="Full test")
     missed = _task("b", text="Bio-CO2 3.6 ml", status=TaskStatus.MISSED)
@@ -372,6 +391,8 @@ def test_roll_summary_names_what_moved_and_what_was_missed() -> None:
     assert roll_summary([moved, missed]) == "Move Full test to today; Miss Bio-CO2 3.6 ml"
     assert roll_summary([moved]) == "Move Full test to today"
     assert roll_summary([missed]) == "Miss Bio-CO2 3.6 ml"
+    tested = _task("c", text="Full test", status=TaskStatus.COMPLETE)
+    assert roll_summary([moved, tested]) == "Move Full test to today; Complete Full test from the tests logged"
 
 
 def test_every_n_days_counts_again_from_a_late_done_day() -> None:
@@ -477,6 +498,30 @@ def _water(after: str | None = "test", series_id: str = "water") -> Series:
     return Series(
         id=series_id, start=date(2026, 11, 7), slot=Slot.TASK, text="Water change", weekdays=(Weekday.SAT,), after=after
     )
+
+
+def test_a_late_occurrence_done_before_today_moves_its_series_on_from_that_day() -> None:
+    leader = _co2()
+    follower = replace(_co2(), id="rinse", text="Rinse", after="co2")
+    late = replace(leader.occurrence(date(2026, 11, 22)), day=DAY, due=date(2026, 11, 22))
+    done = late.finish(TaskStatus.COMPLETE, None, datetime(2026, 11, 23, 23, 30, tzinfo=UTC)).to_record()
+    series = {found.id: found.to_record() for found in (leader, follower)}
+    current = lambda c, i: series.get(i)  # noqa: E731
+
+    targets = series_shift_targets(_targets((late.id, done)), current, series, DAY, timezone(timedelta(hours=1)))
+
+    assert targets[1:] == [
+        (Collection.SERIES, found.id, replace(found, start=date(2026, 11, 26)).to_record())
+        for found in (leader, follower)
+    ]
+
+
+def test_a_late_test_counts_a_tank_test_on_the_day_it_was_due() -> None:
+    late = _task("late", day=date(2026, 11, 24), text="Full test")
+    on_the_day = datetime(2026, 11, 24, 21, tzinfo=UTC)
+
+    [done] = roll_forward([late], {}, DAY, NOW, [on_the_day])
+    assert done.status is TaskStatus.COMPLETE
 
 
 def test_a_repeating_task_that_follows_another_moves_on_with_it() -> None:

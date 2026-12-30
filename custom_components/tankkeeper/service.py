@@ -995,11 +995,13 @@ class TankkeeperService:
         self, targets: Iterable[Target], state: TankState, products: Mapping[str, str]
     ) -> list[Target]:
         """The targets with what they imply: the log records of completed tasks, and repeating tasks moved on."""
-        moved = series_shift_targets(targets, state.get, state.records[Collection.SERIES], self.today())
+        moved = series_shift_targets(
+            targets, state.get, state.records[Collection.SERIES], self.today(), dt_util.get_default_time_zone()
+        )
         return task_log_targets(moved, state.get, products)
 
     async def async_roll_forward(self) -> HistoryEntry | None:
-        """Move each open task from before today to today, or mark it missed, as roll_forward says.
+        """Move each open task from before today to today, or mark it missed or tested, as roll_forward says.
 
         Nothing moves on a day away: the away plan already placed those tasks. Filter care is left out: it is not
         stored, and late care already shows on today until it is recorded. None when nothing changed.
@@ -1012,7 +1014,8 @@ class TankkeeperService:
             for series_id, record in self.state.records[Collection.SERIES].items()
         }
         tasks = [task for task in self.tasks() if parse_care_task_id(task.id) is None]
-        changed = roll_forward(tasks, series, today, self._clock())
+        tested = [dt_util.as_local(reading.time) for reading in self.readings() if reading.source == "tank"]
+        changed = roll_forward(tasks, series, today, self._clock(), tested)
         if not changed:
             return None
         targets = [(Collection.TASKS, task.id, task.to_record()) for task in changed]
