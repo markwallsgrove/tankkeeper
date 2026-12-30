@@ -897,7 +897,7 @@ def series_shift_targets(
 
     Only a task that turns complete in the change counts. A target for the repeating task itself wins. The
     repeating tasks that follow a moved one, from series by id, move on with it, as though their occurrence for
-    the same planned day was done today too, and so on down the chain.
+    the same planned day was done today too, and so on down the chain. One with no occurrence that day stays.
     """
     given = list(targets)
     named = {record_id for collection, record_id, _ in given if collection is Collection.SERIES}
@@ -918,7 +918,9 @@ def series_shift_targets(
             shifted[task.series_id] = moved
             for follower in _followers(task.series_id, series):
                 lagging = shifted.get(follower) or Series.from_record(follower, series[follower])
-                if follower not in named and (moved_on := shift_series(lagging, task.planned, today)) is not None:
+                if follower in named or not lagging.dates(task.planned, task.planned):
+                    continue
+                if (moved_on := shift_series(lagging, task.planned, today)) is not None:
                     shifted[follower] = moved_on
     return [*given, *((Collection.SERIES, series_id, found.to_record()) for series_id, found in shifted.items())]
 

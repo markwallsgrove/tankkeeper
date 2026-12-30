@@ -489,7 +489,8 @@ def test_a_repeating_task_that_follows_another_moves_on_with_it() -> None:
 
 def test_a_follower_stays_when_its_leader_does_not_move_or_the_change_sets_it() -> None:
     leader = replace(_weekly(), after="loop")
-    chain = (leader, _water(), _water(after="water", series_id="loop"), _water(series_id="named"))
+    other_day = replace(_water(series_id="sunday"), weekdays=(Weekday.SUN,))
+    chain = (leader, _water(), _water(after="water", series_id="loop"), _water(series_id="named"), other_day)
     series = {found.id: found.to_record() for found in chain}
     current = lambda c, i: series.get(i)  # noqa: E731
     task = leader.occurrence(date(2026, 11, 21))

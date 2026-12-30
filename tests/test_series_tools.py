@@ -177,6 +177,19 @@ async def test_a_task_that_follows_another_moves_on_when_that_one_is_done_late(c
     assert (series["Full test"]["start"], series["Full test"]["skipped"]) == ("2026-11-29", [])
 
 
+async def test_a_review_never_moves_a_follower_on_by_completing_the_task_it_follows(
+    loaded_entry: MockConfigEntry, call: Caller
+) -> None:
+    test_id = await _repeat(call, text="Test pH", date="2026-11-23", every_days=3)
+    await _repeat(call, date="2026-11-23", every_days=3, after=test_id)
+    proposal = await call.ok("update_task", task_id=f"{test_id}@2026-11-23", state="complete", reason="Done")
+    service = _service(loaded_entry)
+
+    assert await service.async_apply_reviewed([str_of(proposal["proposal_id"])]) == []
+    [waiting] = [dict_of(item) for item in list_of((await call.ok("list_proposals"))["proposals"])]
+    assert waiting["ask_reason"] == "It changes a finished task"
+
+
 async def test_a_task_follows_a_new_part_of_the_one_it_follows_and_can_stop_following(call: Caller) -> None:
     test_id = await _repeat(call, text="Full test", every_days=3)
     water_id = await _repeat(call, every_days=3, after=test_id)
