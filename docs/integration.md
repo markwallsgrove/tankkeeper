@@ -245,13 +245,13 @@ A repeating task repeats every N days (1 to 365) or weekly on chosen weekdays, f
 
 ### Late tasks
 
-Just after midnight, and when TankKeeper starts, each task still open from the last 7 days moves to today. It keeps the day it was first due (`due` in `get_plan`), so a repeating task moves on from that day when you complete it. A task is marked **missed** in place of moving when the same task comes round again: its repeating task has an occurrence since, or a task with the same text is open today. So doses never stack up. Filter care tasks don't move, as recording the care moves its due day. Nothing moves on an [away](#away-periods) day. The change shows in the history with the source Plan, and can be undone. The **Dose skipped** rule counts missed doses with skipped ones.
+Just after midnight, and when TankKeeper starts, each task still open from the last 7 days moves to today. It keeps the day it was first due (`due` in `get_plan`), so a repeating task moves on from that day when you complete it. A task is marked **missed** in place of moving when the same task comes round again: its repeating task has an occurrence since, or a task with the same text is open today. So doses never stack up. Late filter care shows on today too, with its due day, and stays until you record it or skip it: it never counts as missed. The Plan and Overview show a late task's due day, such as *Due Sat 26 Dec*. Nothing moves on an [away](#away-periods) day. The change shows in the history with the source Plan, and can be undone. The **Dose skipped** rule counts missed doses with skipped ones.
 
 ### Filter care tasks
 
 Each filter's care is a task on the day it is due: one task per filter per day, such as `AquaManta EFX 400: Clean Black sponge, Replace Carbon bag`. Held care has no task.
 
-- Its id is `care-`, the filter id and the day, such as `care-efx-20261219`.
+- Its id is `care-`, the filter id and the day it is due, such as `care-efx-20261219`. Late care keeps that id when it shows on today.
 - Recording filter care moves the dates, so the task moves too. Each open care task the check settles, up to the check's day, completes.
 - Completing the task records its care as done, with no flow. Skipping it leaves the care due.
 - It comes from the filter's care days, so it can't be removed: change the days with `set_filter`.

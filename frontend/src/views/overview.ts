@@ -669,10 +669,14 @@ export class TkOverview extends TkView {
   private renderTask(task: Task, buttons: boolean): TemplateResult {
     const filter = this.taskFilter(task);
     const open = buttons && task.state === "open";
-    const meta =
-      filter === undefined
-        ? task.time
-        : [task.time, "Filter care"].filter((part) => part !== null).join(" · ");
+    const due =
+      task.due === null
+        ? null
+        : `Due ${dayName(task.due, isoDate(new Date(), this.api?.timeZone))}`;
+    const parts = [task.time, filter === undefined ? null : "Filter care", due].filter(
+      (part) => part !== null,
+    );
+    const meta = parts.length === 0 ? null : parts.join(" · ");
     const actions = open ? this.taskActions(task, filter) : nothing;
     return html`<li
       class="task ${filter === undefined ? "" : "filter-task"} ${open ? "open" : ""}"

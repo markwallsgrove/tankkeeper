@@ -37,6 +37,7 @@ const tasks = [
     text: "Dose Easy Green",
     state: "complete",
     note: "Done",
+    due: null,
     series_id: null,
     pinned: false,
     dose: null,
@@ -50,6 +51,7 @@ const occurrence = {
   text: "Water change 25%",
   state: "open",
   note: null,
+  due: null,
   series_id: "s1",
   pinned: false,
   dose: null,
@@ -330,6 +332,21 @@ describe("tk-plan", () => {
 
     await pick(element, "t1", "skip");
     expect(conn.last("skip_task").args).toEqual({ task_id: "t1" });
+  });
+
+  it("shows the day a late task was due", async () => {
+    const late = { ...tasks[0], id: "late", due: "2026-11-24" };
+    const conn = connection().on("get_plan", {
+      start: "2026-11-26",
+      end: "2026-12-23",
+      tasks: [late],
+      series: [],
+      reminders,
+    });
+    const element = mount<TkPlan>("tk-plan", { api: new TankkeeperApi(conn) });
+    await settle(element);
+
+    expect(text(find(element, "li[data-task=late] .detail"))).toBe("Due Tue 24 Nov");
   });
 
   it("pins a task from its ⋮ menu, shows the pin and unpins it", async () => {

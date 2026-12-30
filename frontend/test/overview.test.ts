@@ -54,6 +54,7 @@ const tasks = [
     text: "Test water",
     state: "open",
     note: null,
+    due: null,
     dose: null,
   },
   {
@@ -64,6 +65,7 @@ const tasks = [
     text: "Easy Green 1 ml",
     state: "complete",
     note: null,
+    due: null,
     dose: null,
   },
   {
@@ -74,6 +76,7 @@ const tasks = [
     text: "Trim plants",
     state: "open",
     note: null,
+    due: null,
     dose: null,
   },
 ];
@@ -592,6 +595,7 @@ describe("tk-overview", () => {
       text: "Inspect the EFX 400",
       state: "open",
       note: null,
+      due: null,
       dose: null,
     };
 
@@ -606,11 +610,28 @@ describe("tk-overview", () => {
         });
     }
 
+    it("shows the day late filter care was due", async () => {
+      const element = await view(
+        connection()
+          .on("get_filter", filterInfo)
+          .on("get_plan", {
+            start: "2026-11-26",
+            end: "2026-12-03",
+            tasks: [{ ...filterTask, due: "2026-11-21" }],
+            reminders: {},
+          }),
+      );
+      expect(text(find(element, "#today li.filter-task"))).toContain(
+        "09:00 · Filter care · Due Sat 21 Nov",
+      );
+    });
+
     it("gives a task that names a filter the filter icon and one button to record it", async () => {
       const element = await view(withFilterTask());
       const task = find(element, "#today li.filter-task");
       expect(task.getAttribute("data-filter")).toBe("efx");
       expect(text(task)).toContain("09:00 · Filter care");
+      expect(text(task)).not.toContain("Due");
       expect(findAll(task, "button").map((button) => button.className)).toEqual([
         "skip",
         "record-care primary with-icon",

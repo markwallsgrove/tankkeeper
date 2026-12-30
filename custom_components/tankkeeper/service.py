@@ -313,7 +313,9 @@ class TankkeeperService:
 
     def _tasks_from(self, stored: Mapping[str, Record], first: date, last: date) -> list[Task]:
         care = [
-            task for task in care_tasks(self.active_filters(), last, cycling=self.cycling()) if task.id not in stored
+            task
+            for task in care_tasks(self.active_filters(), last, cycling=self.cycling(), today=self.today())
+            if task.id not in stored
         ]
         return [*plan_tasks(stored, self.state.records[Collection.SERIES], first, last), *care]
 
@@ -324,7 +326,7 @@ class TankkeeperService:
             return Task.from_record(task_id, record)
         care = parse_care_task_id(task_id)
         if care is not None:
-            due = care_tasks(self.active_filters(), care[1], cycling=self.cycling())
+            due = care_tasks(self.active_filters(), care[1], cycling=self.cycling(), today=self.today())
             if (task := next((task for task in due if task.id == task_id), None)) is not None:
                 return task
         parsed = parse_occurrence_id(task_id)
@@ -995,8 +997,8 @@ class TankkeeperService:
     async def async_roll_forward(self) -> HistoryEntry | None:
         """Move each open task from before today to today, or mark it missed, as roll_forward says.
 
-        Nothing moves on a day away: the away plan already placed those tasks. Filter care is left out, since
-        recording the care moves its due day. None when nothing changed.
+        Nothing moves on a day away: the away plan already placed those tasks. Filter care is left out: it is not
+        stored, and late care already shows on today until it is recorded. None when nothing changed.
         """
         today = self.today()
         if self.away_on(today) is not None:

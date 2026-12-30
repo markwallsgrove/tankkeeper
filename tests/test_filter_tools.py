@@ -269,6 +269,20 @@ async def test_care_that_is_due_is_a_task_in_the_plan(call: Caller) -> None:
     }
 
 
+async def test_late_care_shows_on_today_with_the_day_it_was_due(call: Caller) -> None:
+    filter_id = await _add(call)
+
+    plan = await call.ok("get_plan", start="2026-12-19", end="2026-12-19")
+    days = {
+        str_of(dict_of(task)["id"]): (dict_of(task)["date"], dict_of(task)["due"]) for task in list_of(plan["tasks"])
+    }
+
+    assert days == {
+        f"care-{filter_id}-20261205": ("2026-12-19", "2026-12-05"),
+        f"care-{filter_id}-20261219": ("2026-12-19", None),
+    }
+
+
 async def test_a_check_completes_the_care_tasks_it_settles(call: Caller, loaded_entry: MockConfigEntry) -> None:
     filter_id = await _add(call)
 
