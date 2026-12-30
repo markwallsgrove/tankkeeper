@@ -498,8 +498,8 @@ def test_a_follower_stays_when_its_leader_does_not_move_or_the_change_sets_it() 
     other_day = replace(_water(series_id="sunday"), weekdays=(Weekday.SUN,))
     twice = replace(_water(series_id="twice"), weekdays=(Weekday.WED, Weekday.SAT))
     every = Series(id="every", start=date(2026, 11, 20), slot=Slot.TASK, text="Rinse", every_days=2, after="test")
-    loop, named = _water(after="water", series_id="loop"), _water(series_id="named")
-    chain = (leader, _water(), loop, named, other_day, twice, every)
+    loop, same = _water(after="water", series_id="loop"), _water(series_id="named")
+    chain = (leader, _water(), loop, same, other_day, twice, every)
     series = {found.id: found.to_record() for found in chain}
     current = lambda c, i: series.get(i)  # noqa: E731
     task = leader.occurrence(date(2026, 11, 21))
