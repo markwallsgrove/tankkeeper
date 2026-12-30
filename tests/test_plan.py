@@ -14,6 +14,7 @@ from custom_components.tankkeeper.plan import (
     Slot,
     Task,
     TaskDose,
+    TaskEdit,
     TaskNotOpenError,
     TaskStatus,
     Weekday,
@@ -391,6 +392,9 @@ def test_every_n_days_near_its_end_skips_what_is_left() -> None:
 
     assert shift_series(series, date(2026, 11, 25), DAY) == replace(series, skipped=(date(2026, 11, 28),))
     assert shift_series(replace(series, until=date(2026, 11, 26)), date(2026, 11, 25), DAY) is None
+    assert shift_series(replace(series, until=date(2026, 11, 29)), date(2026, 11, 25), DAY) == replace(
+        series, start=date(2026, 11, 29), until=date(2026, 11, 29)
+    )
 
 
 def test_weekly_keeps_its_day_and_drops_the_next_one_when_it_comes_too_soon() -> None:
@@ -410,6 +414,8 @@ def test_weekly_on_two_days_uses_each_days_own_gap() -> None:
         series, skipped=(date(2026, 11, 26),)
     )
     assert shift_series(pair, date(2026, 11, 17), date(2026, 11, 22)) == replace(pair, skipped=(date(2026, 11, 23),))
+    half_gap = _weekly(weekdays=(Weekday.MON, Weekday.WED))
+    assert shift_series(half_gap, date(2026, 11, 23), date(2026, 11, 24)) is None
     assert shift_series(_weekly(until=date(2026, 11, 25)), date(2026, 11, 21), date(2026, 11, 25)) is None
 
 
@@ -491,7 +497,9 @@ def test_a_follower_stays_when_its_leader_does_not_move_or_the_change_sets_it() 
     leader = replace(_weekly(), after="loop")
     other_day = replace(_water(series_id="sunday"), weekdays=(Weekday.SUN,))
     twice = replace(_water(series_id="twice"), weekdays=(Weekday.WED, Weekday.SAT))
-    chain = (leader, _water(), _water(after="water", series_id="loop"), _water(series_id="named"), other_day, twice)
+    every = Series(id="every", start=date(2026, 11, 20), slot=Slot.TASK, text="Rinse", every_days=2, after="test")
+    loop, named = _water(after="water", series_id="loop"), _water(series_id="named")
+    chain = (leader, _water(), loop, named, other_day, twice, every)
     series = {found.id: found.to_record() for found in chain}
     current = lambda c, i: series.get(i)  # noqa: E731
     task = leader.occurrence(date(2026, 11, 21))
@@ -524,6 +532,12 @@ def test_a_repeating_task_keeps_the_task_it_follows_and_cannot_follow_itself() -
     assert "after" not in _weekly().to_record()
     with pytest.raises(InvalidInputError, match="can't follow itself"):
         _water(after="water")
+
+
+def test_following_another_task_or_none_changes_how_a_task_repeats() -> None:
+    assert TaskEdit(after="test").repeats
+    assert TaskEdit(alone=True).repeats
+    assert not TaskEdit(text="Rinse").repeats
 
 
 def test_sort_tasks_orders_by_day_then_slot_time_then_text() -> None:
@@ -657,6 +671,7 @@ def test_change_summaries_name_the_task_and_day() -> None:
         (TaskStatus.COMPLETE, "Cloudy", "Cloudy"),
         (TaskStatus.SKIP, "", "Skip"),
         (TaskStatus.SKIP, "Away", "Skip: Away"),
+        (TaskStatus.MISSED, "", "Missed"),
     ],
 )
 def test_todo_description_shows_skips(status: TaskStatus, note: str, expected: str | None) -> None:
