@@ -630,7 +630,13 @@ async def record_test(service: TankkeeperService, data: Record, actor: Actor) ->
         if task_id is None
         else await service.async_record_test(entry, task_id, actor, summary)
     )
-    return {**_recorded(recorded), "status": service.status().to_json()}
+    found = service.check_in()
+    this_test = found is not None and found.time == datetime.fromisoformat(str(entry["time"]))
+    return {
+        **_recorded(recorded),
+        "status": service.status().to_json(),
+        "check_in": found.to_json() if found is not None and this_test and data["source"] == "tank" else None,
+    }
 
 
 def new_content(data: Record) -> Record:
@@ -1997,6 +2003,8 @@ def proposal_json(proposal: Proposal, *, with_code: bool = False) -> JsonObjectT
     }
     if proposal.ask_reason is not None:
         result["ask_reason"] = proposal.ask_reason
+    if proposal.history_id is not None:
+        result["history_id"] = proposal.history_id
     if proposal.batch:
         result["setup"] = proposal.setup
         result["updated"] = proposal.last_change().isoformat()
@@ -2345,7 +2353,8 @@ SPECS: tuple[Spec, ...] = (
         annotations=RECORD,
         handler=record_test,
         description="Record water test results, straight away. ammonia, nitrite, nitrate and phosphate are in "
-        "mg/l (ppm), kh in dKH, gh in dGH.",
+        "mg/l (ppm), kh in dKH, gh in dGH. check_in says what this test changed in the status; it is null for a "
+        "tap test, or one older than the newest tank test.",
         schema={
             p.Required("values"): {p.Optional(name): NOT_NEGATIVE for name in TEST_VALUES} | {p.Optional("ph"): PH},
             p.Optional("source", default="tank"): p.In(["tank", "tap"]),

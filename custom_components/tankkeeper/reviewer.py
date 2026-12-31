@@ -45,6 +45,7 @@ from .tools import READ, SPECS, Spec, TankkeeperTool
 _LOGGER = logging.getLogger(__name__)
 
 DELAY_SECONDS = 120
+TEST_DELAY_SECONDS = 5
 COMMENT_TIMEOUT = 180.0
 MAX_TOOL_CALLS = 20
 REVIEW_API_ID = f"{DOMAIN}_review"
@@ -229,7 +230,8 @@ class ReviewRunner:
         if Trigger.TEST in chosen:
             self._tests |= tests
         self._stop_wait()
-        self._cancel_wait = async_call_later(self._hass, DELAY_SECONDS, self._due)
+        delay = TEST_DELAY_SECONDS if Trigger.TEST in self._pending else DELAY_SECONDS
+        self._cancel_wait = async_call_later(self._hass, delay, self._due)
 
     @callback
     def _due(self, now: datetime) -> None:
@@ -300,10 +302,11 @@ class ReviewRunner:
                     note=answer.note,
                     proposal_ids=tuple(proposal_id for proposal_id in made if proposal_id not in applied_ids),
                     applied_ids=tuple(proposal.id for proposal in applied),
+                    test_id=None if test is None else test[0],
                 )
-                await self._service.async_add_review(review)
                 if test is not None and answer.test_review is not None:
                     await self._service.async_review_test(test[0], test[1].get("values"), answer.test_review)
+                await self._service.async_add_review(review)
         await self._async_send(review, [(proposal.summary, proposal.reason) for proposal in applied])
         return review
 

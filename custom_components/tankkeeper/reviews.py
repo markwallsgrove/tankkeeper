@@ -25,6 +25,7 @@ class Review:
     """One review of the tank. asked says whether Claude was asked for a comment, which counts toward the cap.
 
     applied_ids are Claude's plan changes that applied themselves; proposal_ids are the ones that wait for the owner.
+    test_id is the test Claude wrote up, when a test started the review.
     """
 
     id: str
@@ -37,6 +38,7 @@ class Review:
     note: str | None
     proposal_ids: tuple[str, ...]
     applied_ids: tuple[str, ...] = ()
+    test_id: str | None = None
 
     def to_json(self) -> Record:
         """Serialise for storage and tools."""
@@ -51,6 +53,7 @@ class Review:
             "note": self.note,
             "proposal_ids": list(self.proposal_ids),
             "applied_ids": list(self.applied_ids),
+            "test_id": self.test_id,
         }
 
     @classmethod
@@ -67,6 +70,7 @@ class Review:
             note=_optional_str(data["note"]),
             proposal_ids=tuple(str(value) for value in _list(data["proposal_ids"])),
             applied_ids=tuple(str(value) for value in _list(data.get("applied_ids", []))),
+            test_id=_optional_str(data.get("test_id")),
         )
 
 

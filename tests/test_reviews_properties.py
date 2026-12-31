@@ -31,6 +31,7 @@ def review(tc: hegel.TestCase, minute: int = 0) -> Review:
         comment=tc.draw(gs.optional(words)),
         note=tc.draw(gs.optional(words)),
         proposal_ids=tuple(proposal_ids),
+        test_id=tc.draw(gs.optional(words)),
     )
 
 
@@ -75,3 +76,20 @@ def test_the_message_holds_the_result_the_comment_and_what_waits(tc: hegel.TestC
     assert (f"Claude: {item.comment}" in lines) is (item.comment is not None)
     waiting = [line for line in lines if line.startswith(f"{len(item.proposal_ids)} plan change")]
     assert len(waiting) == (1 if item.proposal_ids else 0)
+
+
+def test_a_review_stored_before_test_ids_reads_back_without_one() -> None:
+    stored = Review(
+        id="r1",
+        time=START,
+        triggers=(),
+        level=Level.ON_COURSE,
+        result="On course.",
+        asked=False,
+        comment=None,
+        note=None,
+        proposal_ids=(),
+    ).to_json()
+    del stored["test_id"]
+
+    assert Review.from_json(stored).test_id is None

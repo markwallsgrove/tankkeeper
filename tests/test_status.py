@@ -104,6 +104,36 @@ async def test_record_test_returns_the_rules_result(call: Caller) -> None:
     assert result["recorded"] is True
 
 
+async def test_record_test_says_what_the_test_changed(call: Caller) -> None:
+    await call.ok("record_test", values={"ammonia": 0.5}, time="2026-11-25T08:00:00+00:00")
+
+    result = await call.ok("record_test", values={"ammonia": 3})
+
+    assert result["check_in"] == {
+        "time": "2026-11-26T08:00:00+00:00",
+        "before": "on_course",
+        "after": "watch",
+        "values": [{"name": "ammonia", "before": 0.5, "after": 3}],
+        "rules": [
+            {
+                "rule": "ammonia",
+                "before": "on_course",
+                "after": "watch",
+                "reason": "Ammonia 3 ppm on 26 Nov is above the 2 ppm watch limit.",
+            }
+        ],
+    }
+
+
+async def test_record_test_has_no_check_in_for_a_tap_or_older_test(call: Caller) -> None:
+    await call.ok("record_test", values={"ammonia": 0.5})
+
+    tap = await call.ok("record_test", values={"ammonia": 8}, source="tap")
+    older = await call.ok("record_test", values={"ammonia": 3}, time="2026-11-25T08:00:00+00:00")
+
+    assert (tap["check_in"], older["check_in"]) == (None, None)
+
+
 async def test_tap_tests_do_not_change_the_status(hass: HomeAssistant, call: Caller) -> None:
     result = await call.ok("record_test", values={"ammonia": 8}, source="tap")
 

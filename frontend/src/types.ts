@@ -78,6 +78,8 @@ export interface Proposal {
   conversation_id?: string | null;
   changes: Change[];
   batch: boolean;
+  /** The change it made, once applied: what Undo takes back. */
+  history_id?: string;
 }
 
 /** The tank's Assist agent, and whether a conversation agent is chosen for it to pass chat to. */
@@ -529,6 +531,8 @@ export interface Review {
   note: string | null;
   proposal_ids: string[];
   applied_ids: string[];
+  /** The test Claude wrote up, when a test started the review. */
+  test_id?: string | null;
 }
 
 export interface PhotoCheck {
@@ -610,4 +614,12 @@ export interface FeedingInfo {
   today: string;
   meals_today: MealToday[];
   signs: FeedingSigns;
+}
+
+/** What record_test answers: the new test's log id, the status, and what the test changed (null for a tap or older test). */
+export interface RecordedTest {
+  record_id: string;
+  history_id: string;
+  status: Status;
+  check_in: CheckIn | null;
 }
