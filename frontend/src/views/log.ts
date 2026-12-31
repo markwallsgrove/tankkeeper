@@ -1,7 +1,7 @@
 import { mdiAirFilter, mdiFaucet, mdiNoteTextOutline, mdiWaves } from "@mdi/js";
 import { css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import type { TankkeeperApi } from "../api";
-import { TkView, openGallery, shared } from "../base";
+import { TkView, openGallery, recordDone, shared } from "../base";
 import { CAMERA, DOSE, TEST, icon, textButton } from "../buttons";
 import { LABELS, type TestValue } from "../charts";
 import { dayName, dayTitle, isoDate, pad, zoned } from "../format";
@@ -353,7 +353,10 @@ export class TkLog extends TkView {
       this.recordTask.form !== "care"
     )
       this.openDialog(this.recordTask.form);
-    if (changed.has("dialog") && this.dialog === undefined) this.recordTask = undefined;
+    if (changed.has("dialog") && this.dialog === undefined && this.recordTask !== undefined) {
+      this.recordTask = undefined;
+      recordDone(this);
+    }
   }
 
   protected override async load(api: TankkeeperApi): Promise<() => void> {

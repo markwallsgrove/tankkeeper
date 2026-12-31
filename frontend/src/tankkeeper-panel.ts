@@ -8,7 +8,7 @@ import {
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from "lit";
 import { keyed } from "lit/directives/keyed.js";
 import { TankkeeperApi } from "./api";
-import { CHAT, GALLERY, PAGE, RECORD, type ChatStart } from "./base";
+import { CHAT, GALLERY, PAGE, RECORD, RECORD_DONE, type ChatStart } from "./base";
 import { icon } from "./buttons";
 import { careTaskFilter } from "./filters";
 import { helpButton } from "./help";
@@ -309,6 +309,9 @@ export class TankkeeperPanel extends LitElement {
     });
     this.addEventListener(RECORD, (event) => {
       this.openRecord((event as CustomEvent<RecordRequest>).detail);
+    });
+    this.addEventListener(RECORD_DONE, () => {
+      this.recordTask = undefined;
     });
     this.page = "overview";
     this.recordTask = undefined;
