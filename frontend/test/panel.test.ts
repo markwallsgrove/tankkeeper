@@ -90,6 +90,7 @@ function connection(): FakeConnection {
     })
     .on("get_reviews", { reviews: [] })
     .on("list_photos", { photos: [] })
+    .on("record_test", { recorded: true })
     .on("get_claude", {
       agent: null,
       ai_task: null,
@@ -332,6 +333,29 @@ describe("tankkeeper-panel", () => {
     expect(selected(element)).toBe("log");
     expect((find(element, "tk-log") as TkLog).recordTask).toBe(request);
   });
+
+  it.each(["save", "close"])(
+    "keeps the reminder's form shut after a %s, when Home Assistant updates the panel",
+    async (how) => {
+      const element = await panelAt("/tankkeeper?record=t1");
+      const log = find(element, "tk-log") as TkLog;
+      if (how === "save") {
+        find(log, "tk-form.test").dispatchEvent(
+          new CustomEvent("tk-save", { detail: { nitrate: 40 }, bubbles: true, composed: true }),
+        );
+      } else {
+        find(log, "tk-dialog.test").dispatchEvent(new CustomEvent("tk-dialog-closed"));
+      }
+      await settle(element);
+      expect(findAll(log, "tk-dialog")).toEqual([]);
+
+      element.hass = hassWith(element.hass?.connection as FakeConnection);
+      await settle(element);
+
+      expect(findAll(log, "tk-dialog")).toEqual([]);
+      expect(log.recordTask).toBeUndefined();
+    },
+  );
 
   it("forgets the reminder's task once the Log is left", async () => {
     const element = await panelAt("/tankkeeper?record=t1");
