@@ -7,7 +7,8 @@ import { LABELS, type TestValue } from "../charts";
 import { dayName, dayTitle, isoDate, pad, zoned } from "../format";
 import { REASONS } from "../photo";
 import { railStyles } from "../rail";
-import type { Field, LogEntry, PhotoCheck, RecordRequest, Values } from "../types";
+import "../tk-test-result";
+import type { Field, LogEntry, PhotoCheck, RecordRequest, RecordedTest, Values } from "../types";
 
 export const LOG_LIMIT = 100;
 /** How many photo checks the timeline asks for. */
@@ -141,6 +142,7 @@ export class TkLog extends TkView {
     kind: { state: true },
     view: { state: true },
     products: { state: true },
+    testResult: { state: true },
   };
 
   static override styles = [
@@ -328,6 +330,8 @@ export class TkLog extends TkView {
   declare kind: Kind;
   declare view: View;
   declare products: string[];
+  /** The test just recorded, while its result shows. */
+  declare testResult: RecordedTest | undefined;
   /** The test or dose task the form completes, as when a reminder's Record or a task's Log opens the log. Each new request opens the form. */
   declare recordTask: RecordRequest | undefined;
 
@@ -339,6 +343,7 @@ export class TkLog extends TkView {
     this.kind = "all";
     this.view = "timeline";
     this.products = [];
+    this.testResult = undefined;
   }
 
   protected override reloadOn(): string[] {
@@ -403,7 +408,14 @@ export class TkLog extends TkView {
     const args: Values = { values: readings };
     if (source !== undefined) args.source = source;
     if (notes !== undefined) args.notes = notes;
-    return this.record("record_test", { ...args, ...this.taskFor("test") });
+    let recorded: RecordedTest | undefined;
+    const saved = await this.run(async (api) => {
+      recorded = await api.call<RecordedTest>("record_test", { ...args, ...this.taskFor("test") });
+    });
+    if (!saved) return false;
+    this.changed();
+    this.testResult = recorded;
+    return true;
   }
 
   /** The day and HH:MM of a time, in Home Assistant's time zone. */
@@ -736,6 +748,19 @@ export class TkLog extends TkView {
         submitIcon: TEST,
         save: (values) => this.recordTest(values),
       })}
+      ${
+        this.testResult === undefined
+          ? nothing
+          : html`<tk-dialog
+              class="result"
+              heading="Test recorded"
+              @tk-dialog-closed=${() => {
+                this.testResult = undefined;
+              }}
+            >
+              <tk-test-result .api=${this.api} .recorded=${this.testResult}></tk-test-result>
+            </tk-dialog>`
+      }
     `;
   }
 }

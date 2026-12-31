@@ -22,6 +22,7 @@ from custom_components.tankkeeper.reviewer import (
     MAX_TOOL_CALLS,
     REVIEW_ACTOR,
     TEST_COMMENT,
+    TEST_DELAY_SECONDS,
     UNDO,
     ReviewAPI,
 )
@@ -88,8 +89,8 @@ def _reviews_sent(calls: list[ServiceCall]) -> list[dict[str, object]]:
 async def test_a_test_starts_a_review_after_a_short_wait(
     hass: HomeAssistant, call: Caller, tablet: list[ServiceCall], freezer: FrozenDateTimeFactory
 ) -> None:
-    await call.ok("record_test", values={"ammonia": 3})
-    await _wait(hass, freezer, DELAY_SECONDS - 1)
+    recorded = await call.ok("record_test", values={"ammonia": 3})
+    await _wait(hass, freezer, TEST_DELAY_SECONDS - 1)
     assert await _reviews(call) == []
 
     await _wait(hass, freezer, 1)
@@ -97,7 +98,7 @@ async def test_a_test_starts_a_review_after_a_short_wait(
     [review] = await _reviews(call)
     assert review == {
         "id": review["id"],
-        "time": "2026-11-26T08:02:00+00:00",
+        "time": "2026-11-26T08:00:05+00:00",
         "triggers": ["test", "status"],
         "level": "watch",
         "result": WATCH,
@@ -106,6 +107,7 @@ async def test_a_test_starts_a_review_after_a_short_wait(
         "note": None,
         "proposal_ids": [],
         "applied_ids": [],
+        "test_id": recorded["record_id"],
     }
     assert _reviews_sent(tablet) == [
         {
@@ -125,9 +127,9 @@ async def test_events_close_together_give_one_review(
     hass: HomeAssistant, call: Caller, tablet: list[ServiceCall], freezer: FrozenDateTimeFactory
 ) -> None:
     await call.ok("record_test", values={"ammonia": 0})
-    await _wait(hass, freezer, 60)
+    await _wait(hass, freezer, TEST_DELAY_SECONDS - 1)
     await call.ok("record_test", values={"ammonia": 1})
-    await _wait(hass, freezer, DELAY_SECONDS - 1)
+    await _wait(hass, freezer, TEST_DELAY_SECONDS - 1)
     assert await _reviews(call) == []
 
     await _wait(hass, freezer, 1)
@@ -135,6 +137,19 @@ async def test_events_close_together_give_one_review(
     [review] = await _reviews(call)
     assert review["triggers"] == ["test"]
     assert review["result"] == "On course. Every rule is inside its limits."
+
+
+async def test_other_events_wait_the_longer_delay(
+    hass: HomeAssistant, call: Caller, freezer: FrozenDateTimeFactory
+) -> None:
+    await call.ok("add_content", type="plant", name="Moss", count=1)
+    await _wait(hass, freezer, DELAY_SECONDS - 1)
+    assert await _reviews(call) == []
+
+    await _wait(hass, freezer, 1)
+
+    [review] = await _reviews(call)
+    assert (review["triggers"], review["test_id"]) == (["contents"], None)
 
 
 async def test_a_finished_task_starts_a_review_but_a_new_task_does_not(
@@ -420,6 +435,8 @@ async def test_a_routine_plan_change_from_a_review_applies_itself(
     assert (review["proposal_ids"], review["applied_ids"]) == ([], [proposal["proposal_id"]])
     assert (proposal["source"], proposal["state"]) == ("review", "applied")
     assert "Test pH" in await _plan_texts(call)
+    history = [dict_of(entry) for entry in list_of((await call.ok("get_history"))["history"])]
+    assert proposal["history_id"] in [entry["id"] for entry in history if entry["source"] == "review"]
     [sent] = _reviews_sent(tablet)
     assert str(sent["message"]).endswith("Changed: Add the task Test pH on 2026-11-28. Test pH is due")
     assert _actions(sent)[0] == {"action": f"{UNDO}|{review['id']}", "title": "Undo"}

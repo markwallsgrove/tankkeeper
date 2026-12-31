@@ -90,7 +90,19 @@ function connection(): FakeConnection {
     })
     .on("get_reviews", { reviews: [] })
     .on("list_photos", { photos: [] })
-    .on("record_test", { recorded: true })
+    .on("record_test", {
+      record_id: "t9",
+      history_id: "h9",
+      status: {
+        status: "on_course",
+        checked: null,
+        rules: [],
+        check_in: null,
+        stage: null,
+        settings: {},
+      },
+      check_in: null,
+    })
     .on("get_claude", {
       agent: null,
       ai_task: null,
@@ -347,12 +359,12 @@ describe("tankkeeper-panel", () => {
         find(log, "tk-dialog.test").dispatchEvent(new CustomEvent("tk-dialog-closed"));
       }
       await settle(element);
-      expect(findAll(log, "tk-dialog")).toEqual([]);
+      expect(findAll(log, "tk-dialog.test")).toEqual([]);
 
       element.hass = hassWith(element.hass?.connection as FakeConnection);
       await settle(element);
 
-      expect(findAll(log, "tk-dialog")).toEqual([]);
+      expect(findAll(log, "tk-dialog.test")).toEqual([]);
       expect(log.recordTask).toBeUndefined();
     },
   );

@@ -4,7 +4,7 @@ import "../src/views/log";
 import { LOG_LIMIT, LOG_PHOTOS, type TkLog } from "../src/views/log";
 import { GALLERY } from "../src/base";
 import { DOSE, TEST } from "../src/buttons";
-import type { LogEntry, PhotoCheck } from "../src/types";
+import type { LogEntry, PhotoCheck, RecordedTest } from "../src/types";
 import { FakeConnection, find, findAll, mount, settle, text } from "./fake";
 
 const ENTRIES: LogEntry[] = [
@@ -106,8 +106,23 @@ function connection(): FakeConnection {
     .on("list_photos", { photos: [PHOTO, PRUNED] })
     .on("list_products", { products: [{ id: "p1", name: "Easy Green" }] })
     .on("record_dose", { recorded: true })
-    .on("record_test", { recorded: true });
+    .on("record_test", RECORDED)
+    .on("get_claude", { review_on: [] });
 }
+
+const RECORDED: RecordedTest = {
+  record_id: "t9",
+  history_id: "h9",
+  status: {
+    status: "on_course",
+    checked: null,
+    rules: [],
+    check_in: null,
+    stage: null,
+    settings: {},
+  },
+  check_in: null,
+};
 
 function save(element: Element, selector: string, detail: Record<string, unknown>): void {
   find(element, selector).dispatchEvent(
@@ -449,7 +464,7 @@ describe("tk-log", () => {
       values: { ph: 7.4, ammonia: 0 },
       notes: "Cloudy",
     });
-    expect(findAll(element, "tk-dialog")).toEqual([]);
+    expect(findAll(element, "tk-dialog").map((dialog) => dialog.className)).toEqual(["result"]);
 
     find(element, ".record button.test").click();
     await settle(element);
@@ -480,7 +495,7 @@ describe("tk-log", () => {
       values: { nitrate: 40 },
       task_id: "s1@2026-12-05",
     });
-    expect(findAll(element, "tk-dialog")).toEqual([]);
+    expect(findAll(element, "tk-dialog").map((dialog) => dialog.className)).toEqual(["result"]);
 
     find(element, ".record button.test").click();
     await settle(element);
@@ -505,7 +520,7 @@ describe("tk-log", () => {
       values: { nitrate: 5 },
       task_id: "t9",
     });
-    expect(findAll(element, "tk-dialog")).toEqual([]);
+    expect(findAll(element, "tk-dialog").map((dialog) => dialog.className)).toEqual(["result"]);
   });
 
   it("opens the dose form for a dose task with no product it names, and saving completes it", async () => {
