@@ -282,6 +282,13 @@ export function openRecord(from: HTMLElement, request: RecordRequest): void {
   );
 }
 
+export const RECORD_DONE = "tk-record-done";
+
+/** Tell the panel the form it opened for a task has closed, so it stops asking for it. */
+export function recordDone(from: HTMLElement): void {
+  from.dispatchEvent(new CustomEvent(RECORD_DONE, { bubbles: true, composed: true }));
+}
+
 export const GALLERY = "tk-gallery";
 
 /** Ask the panel to open the photo gallery, or go back from it, from an element inside it. */
