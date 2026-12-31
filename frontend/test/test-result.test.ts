@@ -266,6 +266,22 @@ describe("tk-test-result", () => {
     expect(text(find(element, "#status"))).toContain("This test does not change the tank's status");
   });
 
+  it("keeps asking after a request fails, and shows the review once it comes", async () => {
+    let calls = 0;
+    const conn = connection().on("get_reviews", () => {
+      calls += 1;
+      if (calls === 1) throw Object.assign(new Error("Lost connection"), { code: "unknown" });
+      return { reviews: [REVIEW] };
+    });
+    const element = await open(conn);
+    await poll(element);
+
+    expect(calls).toBeGreaterThan(1);
+
+    expect(text(find(element, ".claude"))).toBe("Claude's review Not ready for fish yet.");
+    expect(text(element)).not.toContain("Lost connection");
+  });
+
   it("stops asking once it is closed", async () => {
     const conn = connection();
     const element = await open(conn);

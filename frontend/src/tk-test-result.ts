@@ -156,8 +156,13 @@ export class TkTestResult extends TkView {
     const found = start.kind === "off" ? undefined : await this.find(api, recorded.record_id);
     return () => {
       this.result = polled(start, found, Date.now());
-      this.poll();
     };
+  }
+
+  /** Load, then ask again later while the review is to come: after a failed request too. */
+  override async reload(): Promise<void> {
+    await super.reload();
+    this.poll();
   }
 
   /** Claude's review of the test with its write-up and plan changes, or undefined while it is not ready. */
@@ -181,7 +186,8 @@ export class TkTestResult extends TkView {
   /** Ask again after a while, while the review is still to come. */
   private poll(): void {
     this.stopPolling();
-    if (this.result?.kind !== "waiting" || !this.isConnected) return;
+    const waiting = this.result === undefined || this.result.kind === "waiting";
+    if (!waiting || !this.isConnected) return;
     this.timer = setTimeout(() => {
       this.timer = undefined;
       void this.reload();
